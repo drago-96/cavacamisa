@@ -2,6 +2,7 @@
 
   import analysis as A
   run = A.load_run("runs/full")     # totals, histograms, records of a (partial) run
+  A.length_summary(run["steps"]), A.tail_fit(run["steps"])   # game lengths
   g = A.game("0030202030310000031000100200002000000010")
   cyc = A.known_cycles()            # infinite/known_cycles.txt
 
@@ -33,13 +34,16 @@ def _to_array(hist):
     return a
 
 
-def run_records(run_dir):
-    """Every line of records.txt in the checkpointed shards of a run, as
-    (deal number, deal, outcome, steps, captures): all infinite deals and the
-    finite games with at least 4096 steps or 1024 captures."""
+def run_records(run_dir, shards=None):
+    """Every line of records.txt in the checkpointed shards of a run (or only in the
+    shard indices `shards`), as (deal number, deal, outcome, steps, captures): all
+    infinite deals and the finite games with at least 4096 steps or 1024 captures."""
     plan = O.load_plan(run_dir)
+    want = None if shards is None else set(shards)
     out = []
     for i, sh in enumerate(plan["shards"]):
+        if want is not None and i not in want:
+            continue
         s = O.read_summary(os.path.join(O.shard_dir(run_dir, i), "summary.txt"))
         if s is None:
             continue
@@ -84,33 +88,83 @@ def all_cycles(run_dir=None, rule="empty"):
     return sorted(found.values(), key=lambda c: c["n"])
 
 
-def load_run(run_dir):
-    """Sums every checkpointed shard of an orchestrate.py run.
+def load_run(run_dir, shards=None):
+    """Sums every checkpointed shard of an orchestrate.py run (or only the shard
+    indices in `shards`).
 
-    Returns a dict with: plan, shards (checkpointed), masks, fraction (of the
-    plan's masks), counts {A, B, loop, limit, stopped, games}, steps and captures
-    (numpy arrays: index = steps or captures, value = number of finished games)
-    and records (every line of records.txt as (deal number, deal, outcome, steps,
-    captures)). The masks are in colex order, so a partial run is a biased sample.
+    Returns a dict with: plan, shards (checkpointed shards summed), masks, fraction
+    (of the plan's masks), space (deals in the plan's whole range), counts {A, B, loop,
+    limit, stopped, games}, steps and captures (numpy arrays: index = steps or
+    captures, value = number of finished games) and records (every line of
+    records.txt as (deal number, deal, outcome, steps, captures)). The masks are in
+    colex order, so a partial run is a biased sample.
     """
     plan = O.load_plan(run_dir)
+    want = None if shards is None else set(shards)
     counts = dict.fromkeys(("A", "B", "loop", "limit", "stopped", "games"), 0)
     steps, caps = {}, {}
-    shards = masks = 0
+    nshards = masks = 0
     for i, sh in enumerate(plan["shards"]):
+        if want is not None and i not in want:
+            continue
         s, done, _ = O.shard_state(run_dir, i, sh)
         if s is None:
             continue
-        shards += 1
+        nshards += 1
         masks += done
         for k in counts:
             counts[k] += s[k]
         d = O.shard_dir(run_dir, i)
         _read_hist(os.path.join(d, "steps_hist.csv"), steps)
         _read_hist(os.path.join(d, "captures_hist.csv"), caps)
-    return dict(plan=plan, shards=shards, masks=masks,
-                fraction=masks / sum(sh["count"] for sh in plan["shards"]),
-                counts=counts, steps=_to_array(steps), captures=_to_array(caps), records=run_records(run_dir))
+    all_masks = sum(sh["count"] for sh in plan["shards"])
+    return dict(plan=plan, shards=nshards, masks=masks, fraction=masks / all_masks, space=all_masks * O.NPAT,
+                counts=counts, steps=_to_array(steps), captures=_to_array(caps),
+                records=run_records(run_dir, shards))
+
+
+# ---------------------------------------------------------------- game lengths
+# A histogram here is a numpy array: index = steps (or captures), value = number of games.
+
+def survival(hist):
+    """S[n] = number of games lasting at least n (n = 0 .. len(hist) - 1)."""
+    return np.cumsum(np.asarray(hist)[::-1])[::-1]
+
+
+def length_summary(hist):
+    """games, mean, median, 99th and 99.9th percentiles (smallest n with at least that
+    share of games <= n) and max of a histogram."""
+    h = np.asarray(hist, dtype=np.int64)
+    N = int(h.sum())
+    n = np.arange(len(h))
+    cum = np.cumsum(h)
+    pct = lambda q: int(np.searchsorted(cum, q * N))  # noqa: E731
+    return dict(games=N, mean=float((n * h).sum() / N), median=pct(0.5), p99=pct(0.99),
+                p999=pct(0.999), max=int(n[h > 0][-1]))
+
+
+def tail_fit(hist, lo=None, hi=None, min_games=10**6):
+    """Exponential fit to the tail: least squares of ln P(length >= n) = a - decay * n
+    over lo <= n <= hi. Defaults: lo = the 90th percentile, hi = the last n with at
+    least `min_games` games lasting n or more (further out the observed tail bends
+    below the exponential, see notebooks/lengths.ipynb).
+
+    Returns dict(lo, hi, a, decay, halving = ln 2 / decay): P(length >= n) ~ exp(a - decay * n)."""
+    h = np.asarray(hist, dtype=np.float64)
+    S = survival(h)
+    N = S[0]
+    if lo is None:
+        lo = int(np.searchsorted(-S, -0.1 * N))  # first n with P(length >= n) < 10%
+    if hi is None:
+        hi = int(np.nonzero(S >= min_games)[0][-1])
+    n = np.arange(lo, hi + 1)
+    decay, a = np.polyfit(n, np.log(S[lo:hi + 1] / N), 1)
+    return dict(lo=lo, hi=hi, a=float(a), decay=float(-decay), halving=float(np.log(2) / -decay))
+
+
+def fit_longest(fit, games):
+    """The n at which the fit expects one game lasting n or more among `games` games."""
+    return (fit["a"] + np.log(games)) / fit["decay"]
 
 
 def replay(deal, rule="empty"):

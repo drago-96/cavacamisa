@@ -104,7 +104,7 @@
     <tbody>${rows}</tbody></table>`;
   let note = `${fmt(total)} infinite deals in ${DATA.cycles.length} cycles. Each count is exact: once one deal of a
     cycle is known, running the game backwards lists every deal that ends in it.`;
-  if (DATA.run) note += ` The search over all ${fmt(193582473082000)} deals is ${(100 * DATA.run.fraction).toFixed(1)}% done, so more cycles may appear.`;
+  if (DATA.run) note += ` The search over all ${fmt(DATA.run.space || 193584473082000)} deals is ${(100 * DATA.run.fraction).toFixed(1)}% done, so more cycles may appear.`;
   document.getElementById("cycles-note").textContent = note;
 
   const longest = DATA.presets.find((p) => p.label.startsWith("Long finite game"));

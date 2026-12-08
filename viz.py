@@ -3,8 +3,9 @@
 
   ./viz.py site [--out site] [--runs runs/full]   web/ + data/summary.js -> open site/index.html
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
+  ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
 
-More commands (hist, nearmiss, wins) come with VIZ_PLAN.md's milestones.
+More commands (nearmiss, wins) come with VIZ_PLAN.md's milestones.
 """
 import argparse
 import datetime
@@ -18,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEAL_2017 = "0030202030310000031000100200002000000010"
 
 # Same colors as web/style.css (light mode): card values 0-3, ink, loops.
-COLORS = dict(surface="#ffffff", ink="#191919", ink2="#666666", hair="#e7e7e7", loop="#6a4ce2",
-              cards=["#dcdcdc", "#257de0", "#f47230", "#00b894"])
+COLORS = dict(surface="#ffffff", ink="#191919", ink2="#666666", hair="#e7e7e7", axis="#c2c2c2",
+              loop="#6a4ce2", cards=["#dcdcdc", "#257de0", "#f47230", "#00b894"])
 
 
 def site_data(run_dir):
@@ -40,7 +41,8 @@ def site_data(run_dir):
     if run_dir and os.path.isdir(run_dir):
         plan = A.O.load_plan(run_dir)
         done = sum(A.O.shard_state(run_dir, i, sh)[1] for i, sh in enumerate(plan["shards"]))
-        out["run"] = dict(masks=done, fraction=done / sum(sh["count"] for sh in plan["shards"]))
+        all_masks = sum(sh["count"] for sh in plan["shards"])
+        out["run"] = dict(masks=done, fraction=done / all_masks, space=all_masks * A.O.NPAT)
     return out
 
 
@@ -152,6 +154,117 @@ def cmd_game(a):
     print(path)
 
 
+SUPER = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def sci(x, digits=2):
+    """1.23·10¹³"""
+    e = int(f"{x:e}".split("e")[1])
+    return f"{x / 10**e:.{digits}f}·10{str(e).translate(SUPER)}"
+
+
+LENGTHS = dict(steps=dict(title="Game length in cards played (steps)", unit="cards", axis="cards played, n", bin=10),
+               captures=dict(title="Game length in tricks (captures)", unit="tricks", axis="tricks, n", bin=2))
+
+
+def hist_figure(run, name):
+    """Two panels for one length measure: the distribution, and P(length >= n) with an
+    exponential fit to the tail and the levels of one game in the covered part and in
+    the whole space."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    C = COLORS
+    h = run[name]
+    st, fit = A.length_summary(h), A.tail_fit(h)
+    N, space, L = st["games"], run["space"], LENGTHS[name]
+    n = np.arange(len(h))
+    S = A.survival(h) / N
+    fit_cov = A.fit_longest(fit, N)
+    x_end = max(st["max"], A.fit_longest(fit, space)) * 1.04
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6), dpi=150)
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.74, bottom=0.12, wspace=0.14)
+    for ax in (ax1, ax2):
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            ax.spines[side].set_color(C["axis"])
+        ax.tick_params(colors=C["ink2"], labelsize=8, length=3)
+        ax.grid(axis="y", color=C["hair"], lw=0.6)
+        ax.set_axisbelow(True)
+        ax.set_xlim(0, x_end)
+        ax.set_xlabel(L["axis"], fontsize=8.5, color=C["ink2"])
+
+    # left: share of games per unit of length, in bins of L["bin"] (the far tail has 0-2 games per value)
+    w = L["bin"]
+    hb = np.add.reduceat(h, np.arange(0, len(h), w))
+    xb = np.arange(len(hb)) * w + (w - 1) / 2
+    ok = hb > 0
+    ax1.semilogy(xb[ok], hb[ok] / (N * w), color=C["ink"], lw=1.0, drawstyle="steps-mid")
+    ax1.set_title(f"Share of games lasting n {L['unit']} (bins of {w})", loc="left", fontsize=9.5, color=C["ink"])
+    ax1.text(0.98, 0.97, f"median {st['median']:,}   mean {st['mean']:.1f}\n99% of games ≤ {st['p99']:,}"
+             f"   99.9% ≤ {st['p999']:,}\nlongest {st['max']:,}", transform=ax1.transAxes, ha="right", va="top",
+             fontsize=8, color=C["ink2"], linespacing=1.5)
+
+    # right: share of games lasting at least n, with the exponential fit
+    ok = S > 0
+    ax2.semilogy(n[ok], S[ok], color=C["ink"], lw=1.6, label="observed")
+    xs = np.linspace(fit["lo"], x_end, 300)
+    ax2.semilogy(xs, np.exp(fit["a"] - fit["decay"] * xs), color=C["ink2"], lw=1.1, ls=(0, (5, 3)),
+                 label=f"exponential fit (n = {fit['lo']:,}–{fit['hi']:,}): halves every {fit['halving']:.1f} {L['unit']}")
+    for y, text, k, va in ((1 / N, f"1 game in the part covered so far ({sci(N)})", 1.6, "bottom"),
+                           (1 / space, f"1 game in the whole space ({sci(space)} deals)", 1 / 1.6, "top")):
+        ax2.axhline(y, color=C["axis"], lw=0.8, ls=":")
+        ax2.text(x_end * 0.01, y * k, text, fontsize=7.5, color=C["ink2"], va=va)
+    ax2.plot([st["max"]], [1 / N], "o", ms=4.5, color=C["ink"])
+    ax2.annotate(f"longest so far: {st['max']:,}", (st["max"], 1 / N), xytext=(-6, -14), textcoords="offset points",
+                 ha="right", fontsize=7.5, color=C["ink"])
+    ax2.set_ylim(1 / space / 40, 1.6)
+    ax2.set_title(f"Share of games lasting at least n {L['unit']}", loc="left", fontsize=9.5, color=C["ink"])
+    leg = ax2.legend(loc="upper right", fontsize=7.5, frameon=False, handlelength=2.6)
+    for t in leg.get_texts():
+        t.set_color(C["ink2"])
+
+    counts = run["counts"]
+    fig.text(0.06, 0.965, L["title"], fontsize=11.5, fontweight="bold", color=C["ink"], va="top")
+    fig.text(0.06, 0.905, f"{N:,} finished games so far: {run['fraction']:.1%} of the masks ({counts['loop']} infinite deals "
+             "not counted). This part is the start of the colex mask order, a biased sample.",
+             fontsize=8.5, color=C["ink2"], va="top")
+    fig.text(0.06, 0.86, f"P(length ≥ n) falls by half every {fit['halving']:.1f} {L['unit']}. Further out the "
+             f"observed tail bends lower: the fit expects the longest covered game near {fit_cov:,.0f} {L['unit']}, "
+             f"the longest is {st['max']:,}.", fontsize=8.5, color=C["ink2"], va="top")
+    return fig, st, fit
+
+
+def cmd_hist(a):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    run = A.load_run(a.dir)
+    os.makedirs(a.out, exist_ok=True)
+    rows = {}
+    for name in ("steps", "captures"):
+        fig, st, fit = hist_figure(run, name)
+        path = os.path.join(a.out, f"lengths_{name}.png")
+        fig.savefig(path, facecolor=COLORS["surface"])
+        plt.close(fig)
+        print(path)
+        rows[name] = dict(st, halving=fit["halving"], fit=f"{fit['lo']}-{fit['hi']}",
+                          naive=A.fit_longest(fit, run["space"]))
+    print(f"\n{run['shards']} shards, {run['fraction']:.2%} of the masks (biased: colex order), "
+          f"{run['counts']['games']:,} deals of {run['space']:,}")
+    fmt = dict(games="{:,}", mean="{:.2f}", median="{:,}", p99="{:,}", p999="{:,}", max="{:,}",
+               halving="{:.1f}", fit="{}", naive="{:,.0f}")
+    label = dict(games="finished games", mean="mean", median="median", p99="99th percentile",
+                 p999="99.9th percentile", max="longest", halving="tail halves every",
+                 fit="tail fit range", naive="fit's longest in space")
+    print(f"{'':24}{'steps':>20}{'captures':>20}")
+    for k, f in fmt.items():
+        print(f"{label[k]:24}{f.format(rows['steps'][k]):>20}{f.format(rows['captures'][k]):>20}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -163,8 +276,11 @@ def main():
     p.add_argument("--rule", choices=("empty", "must"), default="empty")
     p.add_argument("--laps", type=int, default=2, help="laps of the cycle to draw (infinite games)")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p = sub.add_parser("hist")
+    p.add_argument("--dir", default=os.path.join(HERE, "runs", "full"), help="run folder")
+    p.add_argument("--out", default=os.path.join(HERE, "figures"))
     a = ap.parse_args()
-    {"site": cmd_site, "game": cmd_game}[a.cmd](a)
+    {"site": cmd_site, "game": cmd_game, "hist": cmd_hist}[a.cmd](a)
 
 
 if __name__ == "__main__":
