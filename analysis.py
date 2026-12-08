@@ -378,3 +378,170 @@ def card_weights(sample, equal=False, iters=100):
     return dict(c=c, w=w, rel=rel, value=n1 + rel[1] * n2 + rel[2] * n3, total=float(total),
                 p=(1 / (1 + np.exp(-X @ b))).reshape(5, 5, 5),
                 curve=lambda v: 1 / (1 + np.exp(-(c + w[0] * (np.asarray(v) - total / 2)))))
+
+
+# ---------------------------------------------------------------- near-misses
+# A deal's neighbours: the 384 deals one swap of two different cards away
+# (28 x 12 swaps of a 0 with a court card, 3 x 16 of two different court cards).
+
+def swaps(deal):
+    """The neighbours of a deal: a list of (i, j, deal string), i < j, for every swap of two
+    different cards at positions i and j."""
+    d = R.parse_deal(deal)
+    out = []
+    for i in range(40):
+        for j in range(i + 1, 40):
+            if d[i] != d[j]:
+                e = d[:]
+                e[i], e[j] = e[j], e[i]
+                out.append((i, j, R.deal_str(e)))
+    return out
+
+
+def play_many(deals, rule="empty"):
+    """(outcome, steps, captures) for each deal string: with ./cvc_check if it is built (make;
+    checked against reference.py by make test), else with reference.py. Loops: steps = captures = -1."""
+    exe = os.path.join(HERE, "cvc_check")
+    out = []
+    if os.path.exists(exe):
+        import subprocess
+        lines = subprocess.run([exe, f"--rule={rule}"], input="\n".join(deals) + "\n", capture_output=True,
+                               text=True, check=True).stdout.splitlines()
+        assert len(lines) == len(deals)
+        for d, line in zip(deals, lines):
+            p = line.split()
+            assert p[0] == d
+            out.append(("loop", -1, -1) if p[1] == "loop" else
+                       (p[1], int(p[2].split("=")[1]), int(p[3].split("=")[1])))
+    else:
+        for d in deals:
+            r = R.play(R.parse_deal(d), rule)
+            out.append(("loop", -1, -1) if r["outcome"] == "loop" else (r["outcome"], r["steps"], r["captures"]))
+    return out
+
+
+def first_played(deal, rule="empty", max_steps=10**6):
+    """For each of the 40 cards of a deal (by position), the step at which it is first played
+    (the first card played is step 1), or 0 if it never is (the game ends first). The game after
+    swapping cards i and j plays exactly the same cards until step min(first[i], first[j])."""
+    from collections import deque
+    d = R.parse_deal(deal)
+    hands = [deque((d[i], i) for i in range(20)), deque((d[i], i) for i in range(20, 40))]
+    first, left = [0] * 40, 40
+    pile, cur, penalty, steps = [], 0, 0, 0
+    while left and steps < max_steps:
+        if not hands[cur]:  # only reachable with rule 'must'
+            break
+        card, pos = hands[cur].popleft()
+        pile.append((card, pos))
+        steps += 1
+        if not first[pos]:
+            first[pos], left = steps, left - 1
+        if penalty and card == 0:
+            penalty -= 1
+            if penalty == 0:
+                cur = 1 - cur
+                hands[cur].extend(pile)
+                pile = []
+        else:
+            penalty = card
+            cur = 1 - cur
+        if rule == "empty" and (not hands[0] or not hands[1]):
+            break
+    return first
+
+
+def matched_deals(deal, n, rng):
+    """n random deals with the same cards in each hand as `deal` (each hand shuffled): controls
+    for its neighbours. rng: a random.Random."""
+    d = R.parse_deal(deal)
+    out = []
+    for _ in range(n):
+        a, b = d[:20], d[20:]
+        rng.shuffle(a)
+        rng.shuffle(b)
+        out.append(R.deal_str(a + b))
+    return out
+
+
+def near_misses(deals, rule="empty", cycle_of=None):
+    """The neighbours of each deal in `deals`, played. Returns a dict of numpy arrays, one entry
+    per (deal, swap): src (index in deals), i, j, deal, outcome ('A', 'B' or 'loop'), steps,
+    captures (-1 for loops), cycle (for loops: cycle_of[deal], a dict deal -> cycle number,
+    or -1 if not in it: a cycle not in cycle_of), diverge (the step at which the game first
+    differs from the original's: min(first_played[i], first_played[j]), 0 if never)."""
+    rows = []
+    for k, deal in enumerate(deals):
+        first = first_played(deal, rule)
+        for i, j, e in swaps(deal):
+            fi, fj = first[i], first[j]
+            rows.append((k, i, j, e, min(fi, fj) if fi and fj else max(fi, fj)))
+    results = play_many([r[3] for r in rows], rule)
+    cycle_of = cycle_of or {}
+    out = dict(src=np.array([r[0] for r in rows]), i=np.array([r[1] for r in rows]), j=np.array([r[2] for r in rows]),
+               deal=np.array([r[3] for r in rows]), outcome=np.array([r[0] for r in results]),
+               steps=np.array([r[1] for r in results]), captures=np.array([r[2] for r in results]),
+               diverge=np.array([r[4] for r in rows]))
+    out["cycle"] = np.array([cycle_of.get(e, -1) if o == "loop" else 0 for e, o in zip(out["deal"], out["outcome"])])
+    return out
+
+
+def swap_search(cycle_list, rule="empty"):
+    """Looks for more cycles near the known infinite deals: plays every swap of every infinite
+    deal of `cycle_list` (from all_cycles); an infinite swap whose cycle is not in the list
+    brings in that cycle with its whole basin (cycles.basin), whose deals are searched in turn,
+    until nothing new turns up. Finds only cycles one swap away from a known infinite deal.
+
+    Returns the list extended with the new cycles, as all_cycles' dicts (known False, plus
+    found="swaps"), numbered after the others by period then id."""
+    out = list(cycle_list)
+    cycle_of = {d: c["id"] for c in out for d in c["deals"]}
+    todo, done = list(cycle_of), set()
+    new = []
+    while todo:
+        batch = [d for d in todo if d not in done]
+        done.update(batch)
+        nm = near_misses(batch, rule)
+        todo = []
+        for e in sorted(set(nm["deal"][nm["outcome"] == "loop"].tolist())):
+            if e in cycle_of:
+                continue
+            states, r = cycles.cycle_states(R.parse_deal(e), rule)
+            cid = cycles.cycle_id(states)
+            b = cycles.basin(states, rule)
+            deals = sorted((R.deal_str(L + F) for L, F in b if len(L) == 20), key=O.deal_key)
+            k = states.index(min(states))
+            new.append(dict(id=cid, period_steps=r["period_steps"], period_tricks=r["period_tricks"],
+                            swapped=r["swapped"], states=len(b), deals=deals, cycle=states[k:] + states[:k],
+                            basin=b, rule=rule, known=False, found="swaps"))
+            cycle_of.update((d, cid) for d in deals)
+            todo += deals
+    first = max((c["n"] for c in out), default=0) + 1
+    for k, c in enumerate(sorted(new, key=lambda c: (c["period_steps"], c["id"])), first):
+        c["n"] = k
+        out.append(c)
+    return out
+
+
+SWAP_TYPES = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+
+
+def near_miss_study(cycle_list, controls=10, seed=1, rule="empty"):
+    """The neighbours of every infinite deal of cycle_list (from all_cycles or swap_search), and
+    of `controls` random deals per infinite deal with the same cards in each hand (matched_deals,
+    random.Random(seed)): the baseline for them.
+
+    Returns dict: deals (the infinite deals), cycle (their cycle numbers), nb (near_misses of the
+    deals, with cycle numbers for the infinite ones), ctrl (near_misses of the controls: control
+    src // controls is the index of the deal it matches), controls, and for nb a swap type index
+    into SWAP_TYPES (nb["type"])."""
+    import random
+    deals = [d for c in cycle_list for d in c["deals"]]
+    cycle = np.array([c["n"] for c in cycle_list for _ in c["deals"]])
+    nb = near_misses(deals, rule, {d: c["n"] for c in cycle_list for d in c["deals"]})
+    rng = random.Random(seed)
+    ctrl = near_misses([m for d in deals for m in matched_deals(d, controls, rng)], rule)
+    vals = [R.parse_deal(d) for d in deals]
+    nb["type"] = np.array([SWAP_TYPES.index(tuple(sorted((vals[s][i], vals[s][j]))))
+                           for s, i, j in zip(nb["src"], nb["i"], nb["j"])])
+    return dict(deals=deals, cycle=cycle, nb=nb, ctrl=ctrl, controls=controls)

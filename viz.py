@@ -8,8 +8,8 @@
   ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
   ./viz.py wins [--dir runs/random] [--by 1] [--out figures]
                                                    P(A wins) by A's court cards, from cvc_sample: PNGs + table
-
-More commands (nearmiss) come with VIZ_PLAN.md's milestones.
+  ./viz.py nearmiss [--runs runs/full] [--sample runs/random] [--controls 10] [--no-search]
+                                                   swaps of two cards of every infinite deal: PNGs + table
 """
 import argparse
 import datetime
@@ -481,6 +481,174 @@ def cmd_wins(a):
               f"misses by up to {d.max():.1f} points, {np.average(d, weights=h['games']):.2f} on average")
 
 
+def nearmiss_lengths(st, sample=None):
+    """How long the neighbours of the infinite deals last: P(length >= n) against the neighbours
+    of matched random deals (and random deals, from cvc_sample), and deal by deal."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    C = COLORS
+    nb, ct, K = st["nb"], st["ctrl"], st["controls"]
+    nf, cf = nb["outcome"] != "loop", ct["outcome"] != "loop"
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 4.9), dpi=150, gridspec_kw=dict(width_ratios=[1.45, 1]))
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.75, bottom=0.12, wspace=0.16)
+    _style(ax)
+    _style(bx, grid="both")
+
+    curves = [("neighbours of the infinite deals", np.bincount(nb["steps"][nf]), C["ink"], "-", 2),
+              ("neighbours of matched random deals", np.bincount(ct["steps"][cf]), C["ink2"], (0, (5, 3)), 1.4)]
+    if sample is not None:
+        curves.append(("random deals (cvc_sample)", sample["steps"], C["axis"], (0, (1, 2)), 1.6))
+    x_end = 1500
+    for k, (label, h, color, ls, lw) in enumerate(curves):
+        S = A.survival(h) / h.sum()
+        n = np.arange(len(S))
+        ok = S > 0
+        ax.semilogy(n[ok], S[ok], color=color, ls=ls, lw=lw)
+        x = 560 + 260 * k
+        ax.annotate(label, (x, S[min(x, len(S) - 1)]), xytext=(6, 4), textcoords="offset points", fontsize=7.5,
+                    color=C["ink"] if k == 0 else C["ink2"])
+    ax.set_xlim(0, x_end)
+    ax.set_ylim(1e-5, 1.5)
+    ax.set_xlabel("cards played, n", fontsize=8.5, color=C["ink2"])
+    ax.set_ylabel("share of games lasting at least n", fontsize=8.5, color=C["ink2"])
+    ax.set_title("How long the swapped games last", loc="left", fontsize=9.5, color=C["ink"])
+
+    # deal by deal: median neighbour length against the median for its matched random deals
+    D = len(st["deals"])
+    med_nb = np.array([np.median(nb["steps"][nf & (nb["src"] == k)]) for k in range(D)])
+    med_ct = np.array([np.median(ct["steps"][cf & (ct["src"] // K == k)]) for k in range(D)])
+    lo, hi = 0.9 * min(med_nb.min(), med_ct.min()), 1.05 * max(med_nb.max(), med_ct.max())
+    bx.plot([lo, hi], [lo, hi], color=C["axis"], lw=0.9, ls=(0, (4, 3)))
+    bx.plot(med_ct, med_nb, "o", ms=4.5, color=C["ink"], markeredgecolor=C["surface"], markeredgewidth=1)
+    above = int((med_nb > med_ct).sum())
+    bx.text(0.03, 0.97, f"{above} of {D} deals above the diagonal:\ntheir swapped games last longer", transform=bx.transAxes,
+            fontsize=7.5, color=C["ink"], va="top")
+    bx.set_xlim(lo, hi)
+    bx.set_ylim(lo, hi)
+    bx.set_aspect("equal")
+    bx.set_xlabel(f"median, swaps of its {K} matched random deals", fontsize=8.5, color=C["ink2"])
+    bx.set_ylabel("median, swaps of the infinite deal", fontsize=8.5, color=C["ink2"])
+    bx.set_title("Deal by deal (cards played)", loc="left", fontsize=9.5, color=C["ink"])
+
+    q = lambda x: f"{np.median(x):.0f}"  # noqa: E731
+    fig.text(0.06, 0.965, "Near-misses: what happens when two cards of an infinite deal are swapped", fontsize=11.5,
+             fontweight="bold", color=C["ink"], va="top")
+    fig.text(0.06, 0.905, f"All 384 swaps of two different cards, for each of the {D} infinite deals known "
+             f"({len(nb['deal']):,} games, {int((~nf).sum())} of them infinite). Baseline: the swaps of {K} random deals per "
+             "infinite deal,", fontsize=8.5, color=C["ink2"], va="top")
+    fig.text(0.06, 0.86, f"with the same cards in each hand ({len(ct['deal']):,} games, so its tail reaches further). "
+             f"Median length {q(nb['steps'][nf])} cards against {q(ct['steps'][cf])}: slightly longer, but one swap gives "
+             "an ordinary game.", fontsize=8.5, color=C["ink2"], va="top")
+    return fig
+
+
+def nearmiss_swaps(st, sample=None):
+    """Which swaps keep an infinite deal infinite (by the two values swapped), and how long the
+    swapped games last after they part from the original (by the step where they do)."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    C = COLORS
+    nb, ct = st["nb"], st["ctrl"]
+    loop = nb["outcome"] == "loop"
+    src_cycle = st["cycle"][nb["src"]]
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(12, 4.6), dpi=150, gridspec_kw=dict(width_ratios=[1, 1.25]))
+    fig.subplots_adjust(left=0.07, right=0.985, top=0.74, bottom=0.13, wspace=0.28)
+    _style(ax, grid="x")
+    _style(bx)
+
+    # left: share of swaps that stay infinite, by the values swapped
+    labels, share, text = [], [], []
+    for t, (a, b) in enumerate(A.SWAP_TYPES):
+        m = nb["type"] == t
+        inf = int((loop & m).sum())
+        same = int((loop & m & (nb["cycle"] == src_cycle)).sum())
+        labels.append(f"{a} ↔ {b}")
+        share.append(100 * inf / m.sum())
+        text.append(f"{inf} of {m.sum():,}" + ("" if not inf else ", same cycle" if same == inf else
+                                                   ", other cycles" if same == 0 else f" ({same} same cycle)"))
+    y = np.arange(len(labels))[::-1]
+    ax.barh(y, share, height=0.6, color=C["ink"])
+    for yi, v, tx in zip(y, share, text):
+        ax.text(v + 0.15, yi, tx, va="center", fontsize=7.5, color=C["ink2"])
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels)
+    ax.set_xlim(0, max(share) * 1.6)
+    ax.set_xlabel("% of these swaps that stay infinite", fontsize=8.5, color=C["ink2"])
+    ax.set_title("Which swaps keep the deal infinite", loc="left", fontsize=9.5, color=C["ink"])
+
+    # right: median length after parting, by the step at which the swapped game parts
+    edges = np.arange(1, 49, 4)
+    for data, label, color, ls in ((nb, "swaps of the infinite deals", C["ink"], "-"),
+                                   (ct, "swaps of matched random deals", C["ink2"], (0, (5, 3)))):
+        f = data["outcome"] != "loop"
+        x, med = [], []
+        for a, b in zip(edges[:-1], edges[1:]):
+            m = f & (data["diverge"] >= a) & (data["diverge"] < b)
+            if m.sum() >= 200:
+                x.append((a + b - 1) / 2)
+                med.append(np.median(data["steps"][m] - data["diverge"][m]))
+        bx.plot(x, med, color=color, ls=ls, lw=2 if color == C["ink"] else 1.4, marker="o", ms=4,
+                markeredgecolor=C["surface"], markeredgewidth=1)
+        first = color == C["ink"]  # infinite deals: label above the start; baseline: below the end
+        bx.annotate(label, (x[0], med[0]) if first else (x[-1], med[-1]), xytext=(0, 9) if first else (0, -12),
+                    textcoords="offset points", fontsize=7.5, color=C["ink"] if first else C["ink2"],
+                    ha="left" if first else "right", va="bottom" if first else "top")
+    if sample is not None:
+        h = sample["steps"]
+        rand_med = int(np.searchsorted(np.cumsum(h), h.sum() / 2))
+        bx.axhline(rand_med, color=C["axis"], lw=0.9, ls=(0, (1, 2)))
+        bx.text(24, rand_med - 2, f"a whole random game: {rand_med}", fontsize=7.5, color=C["ink2"], va="top")
+    bx.set_ylim(0, 190)
+    bx.set_xlabel("card at which the swapped game parts from the original (first swapped card played)",
+                  fontsize=8.5, color=C["ink2"])
+    bx.set_ylabel("median cards played after that", fontsize=8.5, color=C["ink2"])
+    bx.set_title("After the swapped game parts from the original", loc="left", fontsize=9.5, color=C["ink"])
+
+    n23 = int((loop & (nb["type"] == 5)).sum())
+    fig.text(0.07, 0.965, "Near-misses: which swaps matter", fontsize=11.5, fontweight="bold", color=C["ink"], va="top")
+    fig.text(0.07, 0.905, f"{int(loop.sum())} of the {len(nb['deal']):,} swaps stay infinite, {n23} of them by swapping "
+             "a 2 and a 3; none lands outside the known cycles' basins.", fontsize=8.5, color=C["ink2"], va="top")
+    fig.text(0.07, 0.86, "A swapped game repeats the original until a swapped card is played (within the first "
+             f"{int(nb['diverge'].max())} cards); then, for an infinite deal, it lasts about as long as a whole new game.",
+             fontsize=8.5, color=C["ink2"], va="top")
+    return fig
+
+
+def cmd_nearmiss(a):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    cyc = A.all_cycles(a.runs)
+    if not a.no_search:
+        cyc = A.swap_search(cyc)
+    st = A.near_miss_study(cyc, controls=a.controls, seed=a.seed)
+    sample = A.load_sample(a.sample) if os.path.isdir(a.sample) else None
+    os.makedirs(a.out, exist_ok=True)
+    for name, fig in (("lengths", nearmiss_lengths(st, sample)), ("swaps", nearmiss_swaps(st, sample))):
+        path = os.path.join(a.out, f"nearmiss_{name}.png")
+        fig.savefig(path, facecolor=COLORS["surface"])
+        plt.close(fig)
+        print(path)
+    nb, ct = st["nb"], st["ctrl"]
+    loop = nb["outcome"] == "loop"
+    print(f"\n{len(cyc)} cycles ({sum(1 for c in cyc if c.get('found') == 'swaps')} found by the swap search), "
+          f"{len(st['deals'])} infinite deals, {len(nb['deal']):,} swaps; {len(ct['deal']):,} swaps of matched random deals")
+    print(f"{'cycle':>5} {'period':>8} {'deals':>6} {'swaps':>7} {'infinite':>9} {'same':>5} {'median':>7} {'baseline':>9}")
+    src_cycle = st["cycle"][nb["src"]]
+    ctrl_cycle = st["cycle"][ct["src"] // st["controls"]]
+    for c in cyc:
+        m, mc = src_cycle == c["n"], ctrl_cycle == c["n"]
+        f, fc = m & ~loop, mc & (ct["outcome"] != "loop")
+        print(f"{c['n']:>5} {c['period_steps']:>4}/{c['period_tricks']:<3} {len(c['deals']):>6} {int(m.sum()):>7} "
+              f"{int((m & loop).sum()):>9} {int((m & loop & (nb['cycle'] == c['n'])).sum()):>5} "
+              f"{np.median(nb['steps'][f]):>7.0f} {np.median(ct['steps'][fc]):>9.0f}")
+    print(f"infinite swaps outside the cycles' basins: {int((loop & (nb['cycle'] == -1)).sum())}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -500,11 +668,19 @@ def main():
     p.add_argument("--dir", default=os.path.join(HERE, "runs", "random"), help="output folder of cvc_sample")
     p.add_argument("--by", type=int, choices=(1, 2, 3), default=1, help="heatmap panels by the number of 1s, 2s or 3s")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p = sub.add_parser("nearmiss")
+    p.add_argument("--runs", default=os.path.join(HERE, "runs", "full"), help="run folder, for the new cycles")
+    p.add_argument("--sample", default=os.path.join(HERE, "runs", "random"), help="cvc_sample output, for random deals")
+    p.add_argument("--controls", type=int, default=10, help="matched random deals per infinite deal")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--no-search", action="store_true", help="only the cycles of known_cycles.txt and the run")
+    p.add_argument("--out", default=os.path.join(HERE, "figures"))
     p = sub.add_parser("hist")
     p.add_argument("--dir", default=os.path.join(HERE, "runs", "full"), help="run folder")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
     a = ap.parse_args()
-    {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins}[a.cmd](a)
+    {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins,
+     "nearmiss": cmd_nearmiss}[a.cmd](a)
 
 
 if __name__ == "__main__":
