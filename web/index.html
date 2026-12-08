@@ -28,7 +28,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a></nav>
+  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a></nav>
 </header>
 
 <div class="wrap">
@@ -56,9 +56,13 @@
         <a href="game.html?deal=random">A random deal →</a>
       </div>
     </section>
-    <section class="card soon">
+    <section class="card">
       <h2>Basins</h2>
-      <p>Every state that runs into each cycle, drawn as a tree around the loop. Coming next.</p>
+      <p>For each cycle, every position whose game ends in it, drawn as trees around the loop, with all its infinite deals.</p>
+      <div class="links">
+        <a href="basin.html?cycle=1">The basin of the 2017 cycle →</a>
+        <a href="#cycles-card">Every cycle: see the table below</a>
+      </div>
     </section>
     <section class="card soon">
       <h2>Near-misses</h2>
@@ -66,7 +70,7 @@
     </section>
   </div>
 
-  <section class="card">
+  <section class="card" id="cycles-card">
     <h2>Infinite games found so far</h2>
     <div id="cycles"></div>
     <p class="note" id="cycles-note"></p>
@@ -95,12 +99,15 @@
     return `<tr><td>Cycle ${c.n}${c.known ? "" : '<span class="new">new</span>'}</td>
       <td class="num">${fmt(c.period_steps)}</td><td class="num">${fmt(c.period_tricks)}</td>
       <td>${c.swapped ? "yes" : "no"}</td><td class="num">${fmt(c.deals)}</td><td class="num">${fmt(c.states)}</td>
-      <td>${p ? `<a href="game.html?deal=${p.deal}">watch →</a>` : ""}</td></tr>`;
+      <td class="num">${c.max_dist === undefined ? "" : fmt(c.max_dist)}</td>
+      <td><a href="basin.html?cycle=${c.n}">basin →</a></td>
+      <td>${p ? `<a href="game.html?deal=${p.deal}">watch one →</a>` : ""}</td></tr>`;
   }).join("");
   const total = DATA.cycles.reduce((s, c) => s + c.deals, 0);
   document.getElementById("cycles").innerHTML = `<table>
     <thead><tr><th>Cycle</th><th class="num">Period (cards)</th><th class="num">Period (tricks)</th>
-      <th>A and B swap each lap</th><th class="num">Infinite deals</th><th class="num">States in the basin</th><th></th></tr></thead>
+      <th>A and B swap each lap</th><th class="num">Infinite deals</th><th class="num">Positions in the basin</th>
+      <th class="num">Farthest (tricks)</th><th></th><th></th></tr></thead>
     <tbody>${rows}</tbody></table>`;
   let note = `${fmt(total)} infinite deals in ${DATA.cycles.length} cycles. Each count is exact: once one deal of a
     cycle is known, running the game backwards lists every deal that ends in it.`;

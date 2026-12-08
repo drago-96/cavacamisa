@@ -57,9 +57,11 @@ def run_records(run_dir, shards=None):
 def all_cycles(run_dir=None, rule="empty"):
     """Every cycle in infinite/known_cycles.txt or reached by an infinite deal of the
     run, with its whole basin (cycles.basin). Returns a list of dicts: n, id, known,
-    period_steps, period_tricks, swapped, states (boundary states in the basin) and
-    deals (the infinite deals, lowest first in the --stop-lower order). Known cycles
-    keep their number; new ones follow, ordered by period then id."""
+    period_steps, period_tricks, swapped, states (number of boundary states in the
+    basin), deals (the infinite deals, lowest first in the --stop-lower order), cycle
+    (its boundary states in playing order, starting from the one that names it), basin
+    (the set of boundary states) and rule. Known cycles keep their number; new ones
+    follow, ordered by period then id."""
     known = known_cycles()
     seeds = [c["deals"][0] for c in known.values()]
     if run_dir and os.path.isdir(run_dir):
@@ -76,8 +78,10 @@ def all_cycles(run_dir=None, rule="empty"):
             continue
         b = cycles.basin(states, rule)
         deals = sorted((R.deal_str(L + F) for L, F in b if len(L) == 20), key=O.deal_key)
+        k = states.index(min(states))  # start the cycle at the state that names it
         found[cid] = dict(id=cid, period_steps=r["period_steps"], period_tricks=r["period_tricks"],
-                          swapped=r["swapped"], states=len(b), deals=deals)
+                          swapped=r["swapped"], states=len(b), deals=deals,
+                          cycle=states[k:] + states[:k], basin=b, rule=rule)
         member.update(deals)
     numbers = {c["id"]: n for n, c in known.items()}
     new = sorted((c for c in found.values() if c["id"] not in numbers), key=lambda c: (c["period_steps"], c["id"]))
@@ -86,6 +90,42 @@ def all_cycles(run_dir=None, rule="empty"):
     for c in found.values():
         c["n"], c["known"] = numbers[c["id"]], c["id"] in {k["id"] for k in known.values()}
     return sorted(found.values(), key=lambda c: c["n"])
+
+
+def basin_graph(c):
+    """The basin of a cycle from all_cycles(), for drawing: a list of states
+    (leader's hand, follower's hand, next, dist). The cycle's states come first, in
+    playing order (state i leads to i + 1, the last one to 0), then the others by
+    distance. next = index of the state one trick later; dist = tricks until the game
+    reaches the cycle (0 on it). A state where the leader holds 20 cards is a deal."""
+    cyc = list(c["cycle"])
+    on = set(cyc)
+    rest = sorted((s for s in c["basin"] if s not in on), key=lambda s: (len(s[0]) + len(s[1]), s))
+    nxt = {}
+    for L, F in rest:
+        t = R.play_trick(L, F, c["rule"])
+        nxt[(L, F)] = (t[1], t[2])
+    dist = {s: 0 for s in cyc}
+
+    def d(s):
+        path = []
+        while s not in dist:
+            path.append(s)
+            s = nxt[s]
+        for k, p in enumerate(reversed(path), 1):
+            dist[p] = dist[s] + k
+        return dist[path[0]] if path else dist[s]
+
+    for s in rest:
+        d(s)
+    rest.sort(key=lambda s: (dist[s], s))
+    order = cyc + rest
+    index = {s: i for i, s in enumerate(order)}
+    out = []
+    for i, (L, F) in enumerate(order):
+        n = (i + 1) % len(cyc) if i < len(cyc) else index[nxt[(L, F)]]
+        out.append((R.deal_str(L), R.deal_str(F), n, dist[(L, F)]))
+    return out
 
 
 def load_run(run_dir, shards=None):

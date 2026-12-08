@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Figures (PNG) and the static web pages.
 
-  ./viz.py site [--out site] [--runs runs/full]   web/ + data/summary.js -> open site/index.html
+  ./viz.py site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
   ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
 
@@ -24,8 +24,11 @@ COLORS = dict(surface="#ffffff", ink="#191919", ink2="#666666", hair="#e7e7e7", 
 
 
 def site_data(run_dir):
-    """Presets and cycles for the pages (window.CVC_DATA)."""
+    """Presets and cycles for the pages (window.CVC_DATA), and every basin for
+    basin.html (window.CVC_BASINS: per cycle, states as [leader, follower, next, dist],
+    see analysis.basin_graph)."""
     cyc = A.all_cycles(run_dir)
+    graphs = {c["n"]: A.basin_graph(c) for c in cyc}
     presets = [dict(label="The first infinite game found (2017)", deal=DEAL_2017)]
     for c in cyc:
         presets.append(dict(label=f"Cycle {c['n']}{'' if c['known'] else ' (new)'}: "
@@ -36,14 +39,17 @@ def site_data(run_dir):
             presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal))
     cycles = [dict(n=c["n"], id=c["id"], known=c["known"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], states=c["states"],
-                   deals=len(c["deals"])) for c in cyc]
+                   deals=len(c["deals"]), max_dist=max(st[3] for st in graphs[c["n"]])) for c in cyc]
+    basins = [dict(n=c["n"], id=c["id"], known=c["known"], period_steps=c["period_steps"],
+                   period_tricks=c["period_tricks"], swapped=c["swapped"], rule=c["rule"],
+                   states=graphs[c["n"]]) for c in cyc]
     out = dict(generated=datetime.date.today().isoformat(), cycles=cycles, presets=presets)
     if run_dir and os.path.isdir(run_dir):
         plan = A.O.load_plan(run_dir)
         done = sum(A.O.shard_state(run_dir, i, sh)[1] for i, sh in enumerate(plan["shards"]))
         all_masks = sum(sh["count"] for sh in plan["shards"])
         out["run"] = dict(masks=done, fraction=done / all_masks, space=all_masks * A.O.NPAT)
-    return out
+    return out, basins
 
 
 def cmd_site(a):
@@ -51,9 +57,11 @@ def cmd_site(a):
         print("note: web/vendor/d3.min.js is missing (make vendor); pages that need D3 won't work")
     shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tests"))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
-    data = site_data(a.runs)
+    data, basins = site_data(a.runs)
     with open(os.path.join(a.out, "data", "summary.js"), "w") as f:
         f.write("window.CVC_DATA = " + json.dumps(data, indent=1) + ";\n")
+    with open(os.path.join(a.out, "data", "basins.js"), "w") as f:
+        f.write("window.CVC_BASINS = [\n" + ",\n".join(json.dumps(b, separators=(",", ":")) for b in basins) + "\n];\n")
     print(f"site written to {a.out}/ ({len(data['cycles'])} cycles, {len(data['presets'])} presets)"
           f" - open {os.path.join(a.out, 'index.html')}")
 

@@ -46,6 +46,9 @@ test-web:
 	python3 web/tests/make_fixture.py --random 10000 --runs runs/full > .test_web.txt
 	node web/tests/test_engine.mjs .test_web.txt
 	rm -f .test_web.txt
+	.venv/bin/python viz.py site --out .test_site > /dev/null
+	node web/tests/test_basins.mjs .test_site
+	rm -rf .test_site
 
 clean:
 	rm -f cvc_enum cvc_check cvc_gpu cvc_gpu_cpu

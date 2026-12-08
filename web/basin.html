@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basins · cavacamisa</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { --seq-lo: #b3a4f2; --seq-hi: #341a8c; }          /* leader's cards, few -> many (validated ramp) */
+  @media (prefers-color-scheme: dark) { :root { --seq-lo: #5a40c8; --seq-hi: #d4cbfa; } }
+  .topbar, .wrap { max-width: 1480px; }
+
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
+  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
+  .head h1 .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px;
+                  padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
+  .find { display: flex; gap: 0.4rem; flex: 0 1 30rem; }
+  .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
+  .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
+         border: 1px solid var(--border); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 1rem; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---- chart */
+  .chart-card { padding: 0.6rem; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 11rem); aspect-ratio: 1; margin: 0 auto;
+               cursor: grab; touch-action: none; }
+  .chart svg:active { cursor: grabbing; }
+  .chart .link { fill: none; stroke: var(--axis); stroke-width: 0.9; vector-effect: non-scaling-stroke; }
+  .chart .ring { fill: none; stroke: var(--loop); stroke-width: 2.5; vector-effect: non-scaling-stroke; opacity: 0.55; }
+  .chart .chev { fill: var(--loop); }
+  .chart .node { stroke: var(--surface); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+  .chart .node.deal { stroke: var(--ink); stroke-width: 1.6; }
+  .chart.has-sel .link, .chart.has-sel .node { opacity: 0.28; }
+  .chart .link, .chart .node { transition: opacity 0.25s; }
+  .chart.only-reached .unreached { opacity: 0.08; }
+  .chart .path-link { fill: none; stroke: var(--ink); stroke-width: 2.6; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+  .chart .path-node { stroke: var(--surface); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .chart .path-node.deal { stroke: var(--ink); stroke-width: 1.8; }
+  .chart .halo { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .chart .center-n { font-size: 30px; font-weight: 700; fill: var(--ink); text-anchor: middle; letter-spacing: -0.02em; }
+  .chart .center-t { font-size: 15px; fill: var(--ink-2); text-anchor: middle; }
+  .chart .ring-label { font-size: 13px; fill: var(--ink-2); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.8rem; display: none;
+         z-index: 2; max-width: 22rem; }
+  .tip .t { font-weight: 600; margin-bottom: 0.3rem; }
+  .tip .f { color: var(--ink-2); margin-top: 0.3rem; }
+  .hand-row { display: flex; align-items: center; gap: 0.4rem; margin: 0.15rem 0; }
+  .hand-row .who { width: 5.6rem; flex: none; color: var(--ink-2); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+  .hand-row .cards { display: flex; flex-wrap: wrap; gap: 1px; }
+  .mini { display: inline-block; width: 6px; height: 10px; border-radius: 1.5px; background: var(--v0); }
+  .mini.v1 { background: var(--v1); } .mini.v2 { background: var(--v2); } .mini.v3 { background: var(--v3); }
+  .chart-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; padding: 0.5rem 0.4rem 0.1rem;
+                font-size: 0.78rem; color: var(--ink-2); }
+  .ramp { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .ramp i { display: inline-block; width: 84px; height: 9px; border-radius: 2px;
+            background: linear-gradient(90deg, var(--seq-lo), var(--seq-hi)); }
+  .key { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .chart-foot .btn { height: 28px; font-size: 0.8rem; margin-left: auto; }
+  .switch { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--ink); cursor: pointer; }
+  .switch input { margin: 0; accent-color: var(--ink); cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .chart .link, .chart .node { transition: none; } }
+
+  /* ---- side */
+  .side h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+  .side p { font-size: 0.86rem; color: var(--ink-2); margin: 0.4rem 0; }
+  .side p b { color: var(--ink); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.6rem 0; }
+  .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.6rem; }
+  .stat .v { font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 0.72rem; color: var(--ink-2); }
+  .sel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+  .sel-head button { border: 0; background: none; color: var(--ink-2); cursor: pointer; font-size: 0.8rem; padding: 0; }
+  .sel .hand-row .who { width: 6.2rem; }
+  .sel .mini { width: 8px; height: 13px; border-radius: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+  .actions .btn { text-decoration: none; color: var(--ink); }
+  .actions .btn.primary { color: var(--surface); }
+  .actions .soon { font-size: 0.8rem; color: var(--ink-2); align-self: center; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem 0.5rem; align-items: center; font-size: 0.8rem;
+          font-variant-numeric: tabular-nums; margin: 0.4rem 0 0.8rem; }
+  .bars .lbl { color: var(--ink-2); }
+  .bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--ink); min-width: 2px; }
+  .bars .zero { height: 10px; }
+  .deal-list { max-height: 15.5rem; overflow: auto; border-top: 1px solid var(--hairline); margin: 0 -0.3rem; }
+  .deal-list button { display: flex; width: 100%; justify-content: space-between; gap: 0.5rem; border: 0; background: none;
+                      color: var(--ink); cursor: pointer; padding: 0.28rem 0.3rem; font: 0.74rem var(--mono); text-align: left;
+                      border-bottom: 1px solid var(--hairline); }
+  .deal-list button:hover, .deal-list button.on { background: var(--page); }
+  .deal-list button span:last-child { color: var(--ink-2); font-family: system-ui, sans-serif; white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">cavacamisa</a>
+  <nav><a href="index.html">Home</a><a href="game.html">Game watcher</a><a href="basin.html" aria-current="page">Basins</a></nav>
+</header>
+
+<div class="wrap">
+  <div class="head">
+    <h1 id="title">Basin</h1>
+    <select id="cycle" aria-label="Cycle"></select>
+    <form class="find" id="find" autocomplete="off">
+      <input type="text" id="deal" spellcheck="false" placeholder="Find a deal: A's 20 cards | B's 20 cards" aria-label="Find a deal">
+      <button class="btn" type="submit">Find</button>
+    </form>
+  </div>
+  <div class="msg" id="msg" hidden></div>
+
+  <div class="layout">
+    <section class="card chart-card">
+      <div class="chart" id="chart">
+        <svg id="svg" role="img" aria-label="The basin of the cycle, drawn as trees around a ring"></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="chart-foot">
+        <span class="ramp">leader's cards: few <i></i> many</span>
+        <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--seq-lo)" stroke="var(--ink)" stroke-width="1.6"/></svg>deal (20 cards each)</span>
+        <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg>the cycle, played clockwise</span>
+        <label class="switch"><input type="checkbox" id="only"> only positions that games reach</label>
+        <span>Scroll to zoom, drag to pan.</span>
+        <button class="btn" type="button" id="reset">Reset view</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card" id="about"></section>
+      <section class="card sel" id="sel" hidden></section>
+      <section class="card">
+        <h2>Infinite deals in this basin</h2>
+        <div class="bars" id="bars"></div>
+        <div class="deal-list" id="deals"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="vendor/d3.min.js" onerror="void 0"></script>
+<script src="cvc.js"></script>
+<script src="data/summary.js" onerror="void 0"></script>
+<script src="data/basins.js" onerror="void 0"></script>
+<script src="basin.js"></script>
+</body>
+</html>

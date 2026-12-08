@@ -137,7 +137,8 @@
       const c = DATA.cycles.find((x) => x.id === id);
       if (c) {
         explain += ` This is <b>cycle ${c.n}</b>${c.known ? "" : " (new: not yet in known_cycles.txt)"}:
-          ${plural(c.deals, "deal")} end in it.`;
+          ${plural(c.deals, "deal")} end in it.
+          <a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">See this deal in the basin →</a>`;
       } else if (DATA.cycles.length) {
         explain += " <b>This cycle is not in the list of known cycles.</b>";
       }

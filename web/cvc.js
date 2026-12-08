@@ -138,6 +138,23 @@ const CVC = (() => {
 
   // Cards played before trick i starts (the i-th trick boundary). Infinite games go on
   // forever: past the end of r.boundary the cycle repeats.
+  // One trick from a boundary state (leader's hand L, follower's hand F, pile empty), as
+  // reference.play_trick: {leaderWon, leader, follower, cards} with the next state's
+  // hands (the winner leads), or null if the game ends during the trick.
+  function playTrick(L, F, rule = "empty") {
+    let s = { hands: [L.slice(), F.slice()], pile: [], cur: 0, penalty: 0, steps: 0, captures: 0, over: null, last: null };
+    while (true) {
+      if (s.hands[s.cur].length === 0) return null;
+      s = step(s, rule);
+      if (s.last.capturedBy >= 0) {
+        if (s.over) return null;
+        const w = s.last.capturedBy;
+        return { leaderWon: w === 0, leader: s.hands[w], follower: s.hands[1 - w], cards: s.steps };
+      }
+      if (s.over) return null;
+    }
+  }
+
   function boundaryStep(r, i) {
     const n = r.boundary.length;
     if (i < n) return r.boundary[i].steps;
@@ -212,7 +229,7 @@ const CVC = (() => {
     return d;
   }
 
-  return { RULES, parseDeal, dealStr, play, initialState, step, boundaryStep, stateAt,
+  return { RULES, parseDeal, dealStr, play, initialState, step, playTrick, boundaryStep, stateAt,
            compareCards, cycleStates, cycleId, randomDeal };
 })();
 
