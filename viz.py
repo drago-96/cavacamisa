@@ -2,6 +2,8 @@
 """Figures (PNG) and the static web pages.
 
   ./viz.py site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
+       [--known-only] [--long N] [--artifact [--url URL]]
+                                                   only known_cycles.txt (+ N long games); for a claude.ai artifact
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
   ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
 
@@ -18,25 +20,32 @@ import analysis as A
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEAL_2017 = "0030202030310000031000100200002000000010"
 
+# D3 for the artifact build, from the CDN (the artifact's content policy allows it): the
+# version and SHA-256 pinned in the Makefile (make vendor), checked by the browser.
+D3_CDN = "https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"
+D3_SRI = "sha256-kSERCY6plQOm9JZzYdK73J2/WM+cZ4yOJ+WwLRoH8ME="
+
 # Same colors as web/style.css (light mode): card values 0-3, ink, loops.
 COLORS = dict(surface="#ffffff", ink="#191919", ink2="#666666", hair="#e7e7e7", axis="#c2c2c2",
               loop="#6a4ce2", cards=["#dcdcdc", "#257de0", "#f47230", "#00b894"])
 
 
-def site_data(run_dir):
+def site_data(run_dir, known_only=False, long_games=3):
     """Presets and cycles for the pages (window.CVC_DATA), and every basin for
     basin.html (window.CVC_BASINS: per cycle, states as [leader, follower, next, dist],
-    see analysis.basin_graph)."""
-    cyc = A.all_cycles(run_dir)
+    see analysis.basin_graph). known_only: only the cycles of known_cycles.txt and no run
+    progress; long_games: how many of the run's longest finite games become presets."""
+    have_run = bool(run_dir) and os.path.isdir(run_dir)
+    cyc = A.all_cycles(None if known_only else run_dir)
     graphs = {c["n"]: A.basin_graph(c) for c in cyc}
-    presets = [dict(label="The first infinite game found (2017)", deal=DEAL_2017)]
+    presets = [dict(label="The first infinite game found (2017)", deal=DEAL_2017, kind="start")]
     for c in cyc:
         presets.append(dict(label=f"Cycle {c['n']}{'' if c['known'] else ' (new)'}: "
-                                  f"repeats every {c['period_steps']} cards", deal=c["deals"][0]))
-    if run_dir and os.path.isdir(run_dir):
-        longest = sorted((r for r in A.run_records(run_dir) if r[2] != "loop"), key=lambda r: -r[3])[:3]
+                                  f"repeats every {c['period_steps']} cards", deal=c["deals"][0], kind="cycle"))
+    if have_run and long_games:
+        longest = sorted((r for r in A.run_records(run_dir) if r[2] != "loop"), key=lambda r: -r[3])[:long_games]
         for _, deal, outcome, steps, _ in longest:
-            presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal))
+            presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal, kind="long"))
     cycles = [dict(n=c["n"], id=c["id"], known=c["known"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], states=c["states"],
                    deals=len(c["deals"]), max_dist=max(st[3] for st in graphs[c["n"]])) for c in cyc]
@@ -44,7 +53,7 @@ def site_data(run_dir):
                    period_tricks=c["period_tricks"], swapped=c["swapped"], rule=c["rule"],
                    states=graphs[c["n"]]) for c in cyc]
     out = dict(generated=datetime.date.today().isoformat(), cycles=cycles, presets=presets)
-    if run_dir and os.path.isdir(run_dir):
+    if have_run and not known_only:
         plan = A.O.load_plan(run_dir)
         done = sum(A.O.shard_state(run_dir, i, sh)[1] for i, sh in enumerate(plan["shards"]))
         all_masks = sum(sh["count"] for sh in plan["shards"])
@@ -53,11 +62,23 @@ def site_data(run_dir):
 
 
 def cmd_site(a):
-    if not os.path.exists(os.path.join(HERE, "web", "vendor", "d3.min.js")):
+    if not a.artifact and not os.path.exists(os.path.join(HERE, "web", "vendor", "d3.min.js")):
         print("note: web/vendor/d3.min.js is missing (make vendor); pages that need D3 won't work")
-    shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tests"))
+    skip = ("tests", "vendor") if a.artifact else ("tests",)
+    shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
-    data, basins = site_data(a.runs)
+    long_games = a.long if a.long is not None else 0 if a.known_only else 3
+    data, basins = site_data(a.runs, a.known_only, long_games)
+    if a.artifact:
+        # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN.
+        data["artifact"] = True
+        if a.url:
+            data["site_url"] = a.url
+        path = os.path.join(a.out, "basin.html")
+        html = open(path).read()
+        tag = '<script src="vendor/d3.min.js" onerror="void 0"></script>'
+        assert tag in html
+        open(path, "w").write(html.replace(tag, f'<script src="{D3_CDN}" integrity="{D3_SRI}" crossorigin="anonymous"></script>'))
     with open(os.path.join(a.out, "data", "summary.js"), "w") as f:
         f.write("window.CVC_DATA = " + json.dumps(data, indent=1) + ";\n")
     with open(os.path.join(a.out, "data", "basins.js"), "w") as f:
@@ -279,6 +300,10 @@ def main():
     p = sub.add_parser("site")
     p.add_argument("--out", default=os.path.join(HERE, "site"))
     p.add_argument("--runs", default=os.path.join(HERE, "runs", "full"), help="run folder for new cycles and long games")
+    p.add_argument("--known-only", action="store_true", help="only the cycles of infinite/known_cycles.txt, no run data")
+    p.add_argument("--long", type=int, help="how many of the run's longest finite games to offer (default 3, 0 with --known-only)")
+    p.add_argument("--artifact", action="store_true", help="build for a claude.ai artifact (hash routing, D3 from the CDN)")
+    p.add_argument("--url", help="the artifact's address, for shareable links (with --artifact)")
     p = sub.add_parser("game")
     p.add_argument("deal")
     p.add_argument("--rule", choices=("empty", "must"), default="empty")

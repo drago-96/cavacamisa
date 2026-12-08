@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
+<meta name="claude:search" content="Home of an interactive explorer for cavacamisa, the Italian beggar-my-neighbour card game, and its deals that never end. Links to a card-by-card game watcher and to diagrams of every infinite deal, with a table of the cycles they fall into. Clean light pages with coloured card tiles.">
 <link rel="stylesheet" href="style.css">
 <style>
   .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
@@ -23,6 +24,10 @@
   .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.35rem; }
   .note { font-size: 0.82rem; color: var(--ink-2); margin: 0.7rem 0 0; }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 2rem; }
+  /* artifact build: the other pages are shown in a frame over this one (see nav.js) */
+  .view { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--page); }
+  body.viewing { overflow: hidden; }
+  body.viewing > :not(.view) { display: none; }
 </style>
 </head>
 <body>
@@ -80,11 +85,54 @@
 </div>
 
 <script src="cvc.js"></script>
+<script src="nav.js"></script>
 <script src="data/summary.js" onerror="void 0"></script>
 <script>
 (() => {
   const DATA = window.CVC_DATA;
   const fmt = (n) => n.toLocaleString("en-US");
+
+  // Published as a claude.ai artifact, this page is also the router that shows the other pages
+  // in a frame and keeps their state in its #hash (nav.js). Elsewhere #game-/#basin- links redirect.
+  function startRouter() {
+    let frame = null, shown = null;
+    const route = () => {
+      const h = location.hash.slice(1), r = CVCNav.fromHash(h);
+      document.body.classList.toggle("viewing", !!r);
+      if (!r) {
+        if (frame) { frame.remove(); frame = null; shown = null; }
+        document.title = "cavacamisa";
+        return;
+      }
+      if (frame && h === shown) return;
+      if (frame) frame.remove();
+      frame = document.createElement("iframe");
+      frame.name = "cvc-view";
+      frame.className = "view";
+      frame.title = r.page === "game" ? "Game watcher" : "Basins";
+      frame.allow = "clipboard-write";
+      frame.src = `${r.page}.html#${h}`;
+      document.body.appendChild(frame);
+      shown = h;
+    };
+    window.addEventListener("hashchange", route);
+    window.addEventListener("message", (e) => {
+      const m = e.data;
+      if (!frame || e.source !== frame.contentWindow || !m || !m.cvc) return;
+      if (m.cvc === "state") {
+        shown = m.hash;
+        if (location.hash.slice(1) !== m.hash) location.replace("#" + m.hash);
+        if (m.title) document.title = m.title;
+      } else if (m.cvc === "go") {
+        if (location.hash.slice(1) === m.hash) { shown = null; route(); } else location.hash = m.hash;
+      }
+    });
+    CVCNav.onLinks((h) => { location.hash = h; });
+    route();
+  }
+  const routed = CVCNav.fromHash(location.hash);
+  if (DATA && DATA.artifact) startRouter();
+  else if (routed) { location.replace(`${routed.page}.html?${routed.q}`); return; }
   const deal = "0030202030310000031000100200002000000010";
   document.getElementById("demo").innerHTML = [...deal].map((v, i) =>
     (i === 20 ? '<span style="width:10px"></span>' : "") + `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
@@ -114,11 +162,11 @@
   if (DATA.run) note += ` The search over all ${fmt(DATA.run.space || 193584473082000)} deals is ${(100 * DATA.run.fraction).toFixed(1)}% done, so more cycles may appear.`;
   document.getElementById("cycles-note").textContent = note;
 
-  const longest = DATA.presets.find((p) => p.label.startsWith("Long finite game"));
+  const longest = DATA.presets.find((p) => p.kind === "long" || p.label.startsWith("Long finite game"));
   if (longest) {
     const a = document.getElementById("longest");
     a.href = `game.html?deal=${longest.deal}`;
-    a.textContent = `The longest finite game found so far (${longest.label.split(": ")[1]}) →`;
+    a.textContent = `${DATA.run ? "The longest finite game found so far" : "A very long finite game"} (${longest.label.split(": ")[1]}) →`;
     a.hidden = false;
   }
   document.getElementById("footer").textContent = `Data generated ${DATA.generated}.`;

@@ -48,6 +48,7 @@ test-web:
 	rm -f .test_web.txt
 	.venv/bin/python viz.py site --out .test_site > /dev/null
 	node web/tests/test_basins.mjs .test_site
+	node web/tests/test_nav.mjs .test_site
 	rm -rf .test_site
 
 clean:

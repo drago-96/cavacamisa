@@ -274,7 +274,7 @@ if (typeof module !== "undefined" && module.exports) {
       if ($("only").checked) p.set("reached", "1");
       if (sel && sel.deal) p.set("deal", sel.L + sel.F);
       else if (sel) p.set("state", sel.i);
-      try { history.replaceState(null, "", "?" + p); } catch (e) { /* file:// in some browsers */ }
+      CVCNav.report("basin", p);
     }
 
     function nearest(e) {
@@ -363,7 +363,7 @@ if (typeof module !== "undefined" && module.exports) {
       });
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
 
-      const q = new URLSearchParams(location.search);
+      const q = CVCNav.params();
       setOnly(q.get("reached") === "1");
       show(+(q.get("cycle") || BASINS[0].n));
       if (q.get("deal")) find(q.get("deal"));

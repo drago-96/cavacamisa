@@ -66,11 +66,12 @@
     return true;
   }
 
-  function updateURL() {
+  function gameParams() {
     const p = new URLSearchParams({ deal: CVC.dealStr(game.deal) });
     if (game.rule !== "empty") p.set("rule", game.rule);
-    try { history.replaceState(null, "", "?" + p); } catch (e) { /* some browsers refuse on file:// */ }
+    return p;
   }
+  const updateURL = () => CVCNav.report("game", gameParams());
 
   // One row per trick start; infinite games get LAPS laps of the cycle,
   // finite games a last row with the hands at the end.
@@ -497,15 +498,16 @@
   }
 
   function copyLink() {
-    const url = location.href;
+    const url = CVCNav.shareLink("game", gameParams());
     const fallback = () => {
       const ta = document.createElement("textarea");
       ta.value = url;
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand("copy");
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { /* refused */ }
       ta.remove();
-      toast("Link copied");
+      toast(ok ? "Link copied" : "Couldn't copy the link: copy the address instead");
     };
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(url).then(() => toast("Link copied"), fallback);
@@ -592,7 +594,7 @@
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawStrip(); drawOverlay(); });
 
     sizeTiles();
-    const q = new URLSearchParams(location.search);
+    const q = CVCNav.params();
     if (q.get("rule")) setRule(q.get("rule"));
     const want = q.get("deal") === "random" ? CVC.dealStr(CVC.randomDeal()) : q.get("deal") || DATA.presets[0].deal;
     if (!load(want, +(q.get("t") || 0))) load(DEAL_2017);
