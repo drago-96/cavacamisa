@@ -4,13 +4,16 @@ NVCC ?= nvcc
 # GPU architecture for nvcc, e.g. ARCH=sm_90 (H100), sm_80 (A100), sm_89 (L4, 4090)
 ARCH ?= native
 
-all: cvc_enum cvc_check
+all: cvc_enum cvc_check cvc_sample
 
 cvc_enum: cvc_enum.c cvc_engine.h cvc_enum_common.h
 	$(CC) $(CFLAGS) -o $@ cvc_enum.c -lpthread
 
 cvc_check: cvc_check.c cvc_engine.h
 	$(CC) $(CFLAGS) -o $@ cvc_check.c
+
+cvc_sample: cvc_sample.c cvc_engine.h
+	$(CC) $(CFLAGS) -o $@ cvc_sample.c -lpthread
 
 # GPU enumerator (needs the CUDA toolkit)
 cvc_gpu: cvc_gpu.cu cvc_flat.h cvc_engine.h cvc_enum_common.h
@@ -27,6 +30,10 @@ test: cvc_check
 	./cvc_check < .test_deals.txt > .test_fast.txt
 	cmp .test_ref.txt .test_fast.txt && echo "engine matches reference on 20000 deals"
 	rm -f .test_deals.txt .test_ref.txt .test_fast.txt
+
+# Cross-check the random-deal sampler (cvc_sample) against reference.py, both rules.
+test-sample: cvc_sample
+	python3 tests/test_sample.py
 
 # D3 for the web pages (not committed): a pinned version, checked against its SHA-256.
 D3_VERSION = 7.9.2
@@ -52,6 +59,6 @@ test-web:
 	rm -rf .test_site
 
 clean:
-	rm -f cvc_enum cvc_check cvc_gpu cvc_gpu_cpu
+	rm -f cvc_enum cvc_check cvc_sample cvc_gpu cvc_gpu_cpu
 
-.PHONY: all test test-web vendor clean
+.PHONY: all test test-sample test-web vendor clean

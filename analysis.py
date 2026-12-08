@@ -278,3 +278,103 @@ def known_cycles(path=os.path.join(HERE, "infinite", "known_cycles.txt")):
         elif p:
             out[int(p[1])]["deals"].append(p[0])
     return out
+
+
+# ---------------------------------------------------------------- who wins (cvc_sample)
+# A hand is (n1, n2, n3): how many 1s, 2s and 3s A starts with (0-4 each). B holds the rest.
+
+def load_sample(sample_dir):
+    """Reads the output of cvc_sample (uniformly random deals).
+
+    Returns a dict with: summary (rule, seed, games, A, B, loop, ... and loop_deals),
+    hands (dict of 5x5x5 numpy arrays indexed [n1, n2, n3]: games, A, B, loop, and steps,
+    captures = sums over the finished games), steps and captures (histograms, as in
+    load_run: index = length, value = number of finished games). Unlike a partial run,
+    this is an unbiased sample of all deals."""
+    summary = dict(loop_deals=[])
+    for line in open(os.path.join(sample_dir, "summary.txt")):
+        k, v = line.split()
+        if k == "loop_deal":
+            summary["loop_deals"].append(v)
+        else:
+            summary[k] = v if k == "rule" else float(v) if k == "seconds" else int(v)
+    t = np.loadtxt(os.path.join(sample_dir, "wins.csv"), delimiter=",", skiprows=1, dtype=np.int64)
+    hands = {}
+    for j, name in enumerate(("games", "A", "B", "loop", "steps", "captures")):
+        a = np.zeros((5, 5, 5), dtype=np.int64)
+        a[t[:, 0], t[:, 1], t[:, 2]] = t[:, 3 + j]
+        hands[name] = a
+    steps, caps = {}, {}
+    _read_hist(os.path.join(sample_dir, "steps_hist.csv"), steps)
+    _read_hist(os.path.join(sample_dir, "captures_hist.csv"), caps)
+    assert hands["games"].sum() == summary["games"] and hands["A"].sum() == summary["A"]
+    return dict(summary=summary, hands=hands, steps=_to_array(steps), captures=_to_array(caps))
+
+
+def hand_probs():
+    """P(A starts with n1 1s, n2 2s, n3 3s) for a uniformly random deal, as a 5x5x5 array
+    (multivariate hypergeometric: A gets 20 of the 40 cards)."""
+    from math import comb
+    p = np.zeros((5, 5, 5))
+    for n1 in range(5):
+        for n2 in range(5):
+            for n3 in range(5):
+                p[n1, n2, n3] = (comb(4, n1) * comb(4, n2) * comb(4, n3) * comb(28, 20 - n1 - n2 - n3)
+                                 / comb(40, 20))
+    return p
+
+
+def court_count():
+    """How many court cards A holds (0-12), as a 5x5x5 array indexed [n1, n2, n3]."""
+    return np.indices((5, 5, 5)).sum(axis=0)
+
+
+def wilson(k, n, z=1.96):
+    """Wilson score interval for a proportion k / n (arrays fine): (low, high)."""
+    k, n = np.asarray(k, dtype=float), np.asarray(n, dtype=float)
+    p = k / n
+    c = (p + z * z / (2 * n)) / (1 + z * z / n)
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return c - h, c + h
+
+
+def wins_by_count(sample):
+    """P(A wins) by how many court cards A holds. Returns dict of arrays: x (0-12), games, A,
+    p, lo, hi (95% Wilson interval), share (of all deals, exact)."""
+    k = court_count()
+    h, prob = sample["hands"], hand_probs()
+    x = np.arange(k.max() + 1)
+    g = np.array([h["games"][k == i].sum() for i in x])
+    a = np.array([h["A"][k == i].sum() for i in x])
+    lo, hi = wilson(a, g)
+    return dict(x=x, games=g, A=a, p=a / g, lo=lo, hi=hi, share=np.array([prob[k == i].sum() for i in x]))
+
+
+def card_weights(sample, equal=False, iters=100):
+    """What each court card is worth: the maximum likelihood fit (Newton's method) of
+    logit P(A wins | n1, n2, n3) = c + w1 (n1 - 2) + w2 (n2 - 2) + w3 (n3 - 2) to the 125 hands.
+    n - 2 is half of (A's count - B's count), so c is the effect of leading when both hold the same.
+    A rough model: compare p with the observed values. With equal=True, w1 = w2 = w3: only the
+    number of court cards counts (the baseline to compare with).
+
+    Returns dict: c, w (w1, w2, w3), rel (w / w1: the worth of a 1, 2, 3 in 1s), value (5x5x5: A's
+    inferred value n1 + rel2 n2 + rel3 n3), total (all 12 court cards), p (5x5x5 model P(A wins)),
+    curve (model P(A wins) as a function of A's inferred value)."""
+    h = sample["hands"]
+    n = np.indices((5, 5, 5)).reshape(3, -1).T
+    X = np.c_[np.ones(len(n)), (n - 2).sum(axis=1)] if equal else np.c_[np.ones(len(n)), n - 2]
+    g, a = h["games"].ravel().astype(float), h["A"].ravel().astype(float)
+    b = np.zeros(X.shape[1])
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-X @ b))
+        step = np.linalg.solve(X.T @ (X * (g * p * (1 - p))[:, None]), X.T @ (a - g * p))
+        b += step
+        if np.abs(step).max() < 1e-12:
+            break
+    c, w = float(b[0]), np.repeat(b[1], 3) if equal else b[1:]
+    rel = w / w[0]
+    total = 4 * rel.sum()
+    n1, n2, n3 = np.indices((5, 5, 5))
+    return dict(c=c, w=w, rel=rel, value=n1 + rel[1] * n2 + rel[2] * n3, total=float(total),
+                p=(1 / (1 + np.exp(-X @ b))).reshape(5, 5, 5),
+                curve=lambda v: 1 / (1 + np.exp(-(c + w[0] * (np.asarray(v) - total / 2)))))

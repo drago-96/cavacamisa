@@ -6,8 +6,10 @@
                                                    only known_cycles.txt (+ N long games); for a claude.ai artifact
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
   ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
+  ./viz.py wins [--dir runs/random] [--by 1] [--out figures]
+                                                   P(A wins) by A's court cards, from cvc_sample: PNGs + table
 
-More commands (nearmiss, wins) come with VIZ_PLAN.md's milestones.
+More commands (nearmiss) come with VIZ_PLAN.md's milestones.
 """
 import argparse
 import datetime
@@ -28,6 +30,12 @@ D3_SRI = "sha256-kSERCY6plQOm9JZzYdK73J2/WM+cZ4yOJ+WwLRoH8ME="
 # Same colors as web/style.css (light mode): card values 0-3, ink, loops.
 COLORS = dict(surface="#ffffff", ink="#191919", ink2="#666666", hair="#e7e7e7", axis="#c2c2c2",
               loop="#6a4ce2", cards=["#dcdcdc", "#257de0", "#f47230", "#00b894"])
+# P(A wins): B wins more (plum) <- 50% (neutral #efefef) -> A wins more (green). Two arms of 5 steps,
+# interpolated in OKLab from the neutral to poles at OKLCH L 0.42, C 0.13, hues 330 and 130; lightness
+# symmetric and monotone. Not blue/orange/aqua, which are the card values. Under simulated colour
+# blindness the arms differ by OKLab dE 14 at the poles but only ~7 halfway, so cells carry their values.
+DIVERGING = ["#722c6e", "#8c5387", "#a579a1", "#be9fba", "#d7c6d5", "#efefef",
+             "#c7d0c0", "#a0b293", "#7b9467", "#57773b", "#345a00"]
 
 
 def site_data(run_dir, known_only=False, long_games=3):
@@ -294,6 +302,185 @@ def cmd_hist(a):
         print(f"{label[k]:24}{f.format(rows['steps'][k]):>20}{f.format(rows['captures'][k]):>20}")
 
 
+def _style(ax, grid="y"):
+    C = COLORS
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(C["axis"])
+    ax.tick_params(colors=C["ink2"], labelsize=8, length=3)
+    if grid:
+        ax.grid(axis=grid, color=C["hair"], lw=0.6)
+    ax.set_axisbelow(True)
+
+
+def _luminance(rgb):
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb[:3]]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def pct(p):
+    """49.7, but 0 and 100 only when exact."""
+    return "0" if p == 0 else "100" if p == 1 else f"{100 * p:.1f}"
+
+
+WORDS = ["no", "one", "two", "three", "all four"]
+
+
+def wins_heatmaps(sample, by=1):
+    """Five heatmaps of P(A wins), one per number of `by`s in A's hand (1, 2 or 3), the other two
+    counts as rows and columns; on the diverging ramp, values written in."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from matplotlib.colors import LinearSegmentedColormap
+
+    C, h, S = COLORS, sample["hands"], sample["summary"]
+    cmap = LinearSegmentedColormap.from_list("cvc_div", DIVERGING)
+    p = h["A"] / h["games"]
+    lo, hi = A.wilson(h["A"], h["games"])
+    k = by - 1
+    r, c = [i for i in range(3) if i != k]  # rows, columns: the other two counts
+    fig, axes = plt.subplots(1, 5, figsize=(13, 3.9), dpi=150)
+    fig.subplots_adjust(left=0.045, right=0.985, top=0.70, bottom=0.17, wspace=0.12)
+    for v, ax in enumerate(axes):
+        z = np.take(p, v, axis=k)  # [row count, column count]
+        ax.pcolormesh(np.arange(6) - 0.5, np.arange(6) - 0.5, z, cmap=cmap, vmin=0, vmax=1,
+                      edgecolors=C["surface"], linewidth=2)
+        for i in range(5):
+            for j in range(5):
+                white = (1.05 / (_luminance(cmap(z[i, j])) + 0.05)) >= 4.5
+                ax.text(j, i, pct(z[i, j]), ha="center", va="center", fontsize=7.5, color=C["surface"] if white else C["ink"])
+        ax.set_aspect("equal")
+        ax.set_xticks(range(5))
+        ax.set_yticks(range(5))
+        ax.tick_params(colors=C["ink2"], labelsize=8, length=0)
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.set_title(f"A holds {WORDS[v]} {by}{'' if v == 1 else 's'}", fontsize=9.5, color=C["ink"], loc="left")
+        ax.set_xlabel(f"{c + 1}s in A's hand", fontsize=8.5, color=C["ink2"])
+        if v == 0:
+            ax.set_ylabel(f"{r + 1}s in A's hand", fontsize=8.5, color=C["ink2"])
+        else:
+            ax.set_yticklabels([])
+
+    # scale legend: a strip of the ramp with its two meanings
+    cax = fig.add_axes([0.66, 0.80, 0.32, 0.028])
+    cax.imshow(np.linspace(0, 1, 256)[None, :], aspect="auto", cmap=cmap, extent=(0, 100, 0, 1))
+    cax.set_yticks([])
+    cax.set_xticks([0, 25, 50, 75, 100])
+    cax.set_xticklabels(["0%", "25%", "50%", "75%", "100%"])
+    cax.tick_params(colors=C["ink2"], labelsize=7.5, length=2)
+    for side in cax.spines.values():
+        side.set_visible(False)
+    cax.text(0, 1.5, "B wins more", fontsize=7.5, color=C["ink2"], ha="left", transform=cax.transAxes)
+    cax.text(1, 1.5, "A wins more", fontsize=7.5, color=C["ink2"], ha="right", transform=cax.transAxes)
+
+    fig.text(0.045, 0.965, "Who wins: P(A wins) by the court cards A starts with", fontsize=11.5, fontweight="bold",
+             color=C["ink"], va="top")
+    fig.text(0.045, 0.905, f"{S['games']:,} random deals (rule {S['rule']}). Each cell: % of games A wins, "
+             f"for A's {by}s (panels), {r + 1}s (rows) and {c + 1}s (columns); B holds the rest.",
+             fontsize=8.5, color=C["ink2"], va="top")
+    fig.text(0.045, 0.86, f"95% intervals: ±{100 * np.nanmax(hi - lo) / 2:.1f} points at most. A plays first; "
+             f"overall A wins {100 * S['A'] / S['games']:.2f}%.", fontsize=8.5, color=C["ink2"], va="top")
+    return fig
+
+
+def wins_totals(sample):
+    """Every hand's P(A wins) against two measures of A's court cards: how many there are, and
+    their inferred value (A.card_weights); with each measure's logistic model and how common it is."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    C, S, h = COLORS, sample["summary"], sample["hands"]
+    p = h["A"] / h["games"]
+    fc, fv = A.card_weights(sample, equal=True), A.card_weights(sample)
+    r2, r3 = fv["rel"][1], fv["rel"][2]
+    miss = {key: (100 * np.abs(f["p"] - p).max(), np.average(100 * np.abs(f["p"] - p), weights=h["games"]))
+            for key, f in (("count", fc), ("value", fv))}
+
+    fig, axes = plt.subplots(2, 2, figsize=(12, 5.8), dpi=150, sharex="col",
+                             gridspec_kw=dict(height_ratios=[3, 1], hspace=0.12))
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.77, bottom=0.10, wspace=0.14)
+    for ax in axes.ravel():
+        _style(ax)
+    axes[0, 0].set_ylabel("P(A wins)", fontsize=8.5, color=C["ink2"])
+    axes[1, 0].set_ylabel("% of deals", fontsize=8.5, color=C["ink2"])
+    four1, four3 = (4, 0, 0), (0, 0, 4)
+    for j, (f, title, label) in enumerate((
+            (fc, "Counting the court cards", "court cards in A's hand, n1 + n2 + n3 (of 12)"),
+            (fv, "Weighing them (inferred value)",
+             f"A's inferred value, in 1s: n1 + {r2:.2f}·n2 + {r3:.2f}·n3 (all 12 court cards: {fv['total']:.2f})"))):
+        ax, bx = axes[:, j]
+        v = f["value"]
+        xs = np.linspace(0, f["total"], 300)
+        ax.axhline(50, color=C["axis"], lw=0.8, ls=(0, (4, 3)))
+        ax.axvline(f["total"] / 2, color=C["axis"], lw=0.8, ls=(0, (4, 3)))
+        ax.plot(xs, 100 * f["curve"](xs), color=C["ink2"], lw=1.2, ls=(0, (5, 3)))
+        ax.plot(v.ravel(), 100 * p.ravel(), "o", ms=4.5, color=C["ink"], markeredgecolor=C["surface"], markeredgewidth=1)
+        ax.text(f["total"] / 2 + f["total"] / 120, 1, "equal", fontsize=7.5, color=C["ink2"])
+        ax.set_ylim(-3, 103)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
+        k = "count" if j == 0 else "value"
+        ax.set_title(f"{title}: misses by up to {miss[k][0]:.0f} points, {miss[k][1]:.1f} on average",
+                     loc="left", fontsize=9.5, color=C["ink"])
+        # the same two hands in both panels: 4 court cards each
+        for hand, text, dx, dy, ha, va in ((four1, "four 1s", -6 if j == 0 else 8, 4 if j == 0 else -3,
+                                            "right" if j == 0 else "left", "bottom" if j == 0 else "top"),
+                                           (four3, "four 3s", 8, -3, "left", "top")):
+            ax.annotate(f"{text}, nothing else: {pct(p[hand])}%", (v[hand], 100 * p[hand]), xytext=(dx, dy),
+                        textcoords="offset points", fontsize=7.5, color=C["ink"], va=va, ha=ha)
+        bins = np.arange(-0.25, 12.5, 0.5) if j == 0 else np.arange(0, f["total"] + 0.5, 0.5)
+        bx.hist(v.ravel(), bins=bins, weights=100 * A.hand_probs().ravel(), color=C["axis"], rwidth=0.8 if j else 1)
+        bx.set_xlabel(label, fontsize=8.5, color=C["ink2"])
+    axes[1, 0].set_xticks(range(13))
+
+    fig.text(0.06, 0.965, "Who wins: what are A's court cards worth?", fontsize=11.5, fontweight="bold",
+             color=C["ink"], va="top")
+    fig.text(0.06, 0.905, f"Each dot: one of the 125 starting hands ({S['games']:,} random deals, rule {S['rule']}; "
+             "95% intervals are smaller than the dots). Bars below: how common each value is (exact).",
+             fontsize=8.5, color=C["ink2"], va="top")
+    fig.text(0.06, 0.86, "Dashed: logit P(A wins) fitted as a straight line in each measure (maximum likelihood). "
+             f"The inferred weights, a 1 = 1, a 2 = {r2:.2f}, a 3 = {r3:.2f}, come from that fit.",
+             fontsize=8.5, color=C["ink2"], va="top")
+    return fig
+
+
+def cmd_wins(a):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    sample = A.load_sample(a.dir)
+    S, h = sample["summary"], sample["hands"]
+    os.makedirs(a.out, exist_ok=True)
+    suffix = ("" if S["rule"] == "empty" else "_" + S["rule"])
+    for name, fig in ((f"hands{'' if a.by == 1 else f'_by{a.by}s'}", wins_heatmaps(sample, a.by)),
+                      ("totals", wins_totals(sample))):
+        path = os.path.join(a.out, f"wins_{name}{suffix}.png")
+        fig.savefig(path, facecolor=COLORS["surface"])
+        plt.close(fig)
+        print(path)
+    n = S["games"]
+    lo, hi = A.wilson(S["A"], n)
+    expect = A.hand_probs() * n
+    chi2 = float(((h["games"] - expect) ** 2 / expect).sum())
+    print(f"\n{n:,} random deals, rule {S['rule']}, seed {S['seed']}: A wins {100 * S['A'] / n:.3f}% "
+          f"(95%: {100 * lo:.3f}-{100 * hi:.3f}), loops {S['loop']}")
+    print(f"hands vs exact probabilities: chi2 = {chi2:.1f} on 124 degrees of freedom")
+    w = A.wins_by_count(sample)
+    print("\nP(A wins) by how many court cards A holds:")
+    print("  " + "  ".join(f"{x:>5}" for x in w["x"]))
+    print("  " + "  ".join(f"{pct(q):>5}" for q in w["p"]))
+    p = h["A"] / h["games"]
+    for label, f in (("counting the court cards", A.card_weights(sample, equal=True)),
+                     ("inferred value", A.card_weights(sample))):
+        d = 100 * np.abs(f["p"] - p)
+        print(f"\nlogistic model, {label}: a 1, 2, 3 worth {', '.join(f'{x:.3f}' for x in f['rel'])}; "
+              f"misses by up to {d.max():.1f} points, {np.average(d, weights=h['games']):.2f} on average")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -309,11 +496,15 @@ def main():
     p.add_argument("--rule", choices=("empty", "must"), default="empty")
     p.add_argument("--laps", type=int, default=2, help="laps of the cycle to draw (infinite games)")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p = sub.add_parser("wins")
+    p.add_argument("--dir", default=os.path.join(HERE, "runs", "random"), help="output folder of cvc_sample")
+    p.add_argument("--by", type=int, choices=(1, 2, 3), default=1, help="heatmap panels by the number of 1s, 2s or 3s")
+    p.add_argument("--out", default=os.path.join(HERE, "figures"))
     p = sub.add_parser("hist")
     p.add_argument("--dir", default=os.path.join(HERE, "runs", "full"), help="run folder")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
     a = ap.parse_args()
-    {"site": cmd_site, "game": cmd_game, "hist": cmd_hist}[a.cmd](a)
+    {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 # build outputs
 cvc_enum
 cvc_check
+cvc_sample
 cvc_gpu
 cvc_gpu_cpu
 .test_*.txt
