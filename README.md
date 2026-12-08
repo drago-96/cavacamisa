@@ -23,7 +23,7 @@ and collect statistics on the finite ones along the way.
   infinite games are the same under both.
 
 There are C(40,12) × 12!/(4!·4!·4!) = 5,586,853,480 × 34,650 =
-**193,582,473,082,000** distinct deals.
+**193,584,473,082,000** distinct deals.
 
 ## Known infinite games
 

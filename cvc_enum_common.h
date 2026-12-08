@@ -4,7 +4,7 @@
 // Every deal is (M, V): M = positions of the 12 court cards among 40 (one of
 // C(40,12) = 5,586,853,480 masks, ranked in colex order = numeric order), V =
 // the sequence of their values (one of 12!/(4!4!4!) = 34,650 patterns).
-// Deal number = rank(M) * 34650 + pattern index; there are 193,582,473,082,000.
+// Deal number = rank(M) * 34650 + pattern index; there are 193,584,473,082,000.
 //
 // A run covers a range of mask ranks and produces, in its output directory:
 //   summary.txt        counts per outcome, next mask rank (used to resume)
