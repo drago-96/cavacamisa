@@ -6,6 +6,12 @@ cvc_gpu_cpu
 .test_*.txt
 __pycache__/
 
+# python environment; generated figures and site (viz.py)
+.venv/
+figures/
+site/
+web/vendor/
+
 # enumeration runs (orchestrate.py)
 runs/
 gpu_check_runs/

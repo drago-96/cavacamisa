@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cavacamisa</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+  code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+<h1>cavacamisa</h1>
+<p>Placeholder page (milestone 1 of VIZ_PLAN.md): the game watcher, basins and
+near-misses come next.</p>
+<p>Engine check, the 2017 infinite deal: <code id="result">running…</code></p>
+<script src="cvc.js"></script>
+<script>
+  const r = CVC.play(CVC.parseDeal("0030202030310000031000100200002000000010"));
+  document.getElementById("result").textContent = r.outcome === "loop"
+    ? `loop, period ${r.periodSteps} steps / ${r.periodTricks} tricks, entered after ${r.muTricks} tricks`
+    : `unexpected: ${r.outcome}`;
+</script>
+</body>
+</html>

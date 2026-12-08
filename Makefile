@@ -28,7 +28,26 @@ test: cvc_check
 	cmp .test_ref.txt .test_fast.txt && echo "engine matches reference on 20000 deals"
 	rm -f .test_deals.txt .test_ref.txt .test_fast.txt
 
+# D3 for the web pages (not committed): a pinned version, checked against its SHA-256.
+D3_VERSION = 7.9.2
+D3_SHA256 = 912111098ea99503a6f4967361d2bbdc9dbf58cf9c678c8e27e5b02d1a07f0c1
+
+web/vendor/d3.min.js:
+	mkdir -p web/vendor
+	curl -fsSL -o $@.tmp https://cdn.jsdelivr.net/npm/d3@$(D3_VERSION)/dist/d3.min.js
+	echo "$(D3_SHA256)  $@.tmp" | shasum -a 256 -c - || { rm -f $@.tmp; exit 1; }
+	mv $@.tmp $@
+
+vendor: web/vendor/d3.min.js
+	echo "$(D3_SHA256)  web/vendor/d3.min.js" | shasum -a 256 -c -
+
+# Cross-check the web pages' engine (web/cvc.js) against reference.py; needs node.
+test-web:
+	python3 web/tests/make_fixture.py --random 10000 --runs runs/full > .test_web.txt
+	node web/tests/test_engine.mjs .test_web.txt
+	rm -f .test_web.txt
+
 clean:
 	rm -f cvc_enum cvc_check cvc_gpu cvc_gpu_cpu
 
-.PHONY: all test clean
+.PHONY: all test test-web vendor clean

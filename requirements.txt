@@ -1,0 +1,10 @@
+# Python packages for analysis.py, viz.py and the notebooks.
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# The engine, enumerator and cycles.py need only the standard library.
+numpy
+matplotlib
+pandas
+scipy
+plotly
+nbformat   # plotly figures inside notebooks
+ipykernel  # use .venv as a Jupyter kernel
