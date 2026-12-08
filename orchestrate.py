@@ -7,6 +7,7 @@
   ./orchestrate.py run    --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
   ./orchestrate.py status --dir runs/full
   ./orchestrate.py merge  --dir runs/full                      # totals + infinite deals by cycle
+  ./orchestrate.py check  --dir runs/full                      # consistency + infinite deals vs basins
 
 The space is the 5,586,853,480 court-card masks (x 34,650 value patterns each).
 A shard is a range of masks run by ./cvc_enum (CPU) or ./cvc_gpu (GPU) in its
@@ -14,6 +15,7 @@ own folder, so shards can be run in any order, on different machines, and
 interrupted at any time.
 """
 import argparse
+import bisect
 import json
 import os
 import random
@@ -23,6 +25,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from math import comb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NMASKS = 5_586_853_480
@@ -42,6 +45,17 @@ def read_summary(path):
 
 def load_plan(run_dir):
     return json.load(open(os.path.join(run_dir, "plan.json")))
+
+
+def mask_rank(deal):
+    """Colex rank of a deal's court-card mask (bit i = position i), as in cvc_enum."""
+    return sum(comb(p, k) for k, p in enumerate((i for i, c in enumerate(deal) if c != "0"), 1))
+
+
+def deal_key(deal):
+    """The order --stop-lower uses (cvc_deal_less): mask, then values packed 2 bits per court card."""
+    vals = [int(c) for c in deal if c != "0"]
+    return mask_rank(deal), sum(v << (2 * k) for k, v in enumerate(vals))
 
 
 def shard_dir(run_dir, i):
@@ -188,6 +202,136 @@ def cmd_merge(a):
     print(f"infinite deals: {len(loops)} in {len(by_cycle)} cycles -> {out}/infinite.txt")
 
 
+def check_shard(d, sh, s, plan, bad):
+    """Checks one checkpointed shard; returns the infinite deals it found."""
+    lo, hi, end = s["first_rank"], s["next_rank"], s["end_rank"]
+    if (lo, end) != (sh["start"], sh["start"] + sh["count"]):
+        bad(f"mask ranks [{lo}, {end}), the plan says [{sh['start']}, {sh['start'] + sh['count']})")
+    flags = 2 if plan["stop_lower"] else 0  # CVC_STOP_LOWER
+    if s["rule"] != plan["rule"] or s["flags"] != flags:
+        bad(f"rule {s['rule']} flags {s['flags']}, the plan says rule {plan['rule']} flags {flags}")
+    if s["games"] != (hi - lo) * NPAT:
+        bad(f"{s['games']} games for {hi - lo} masks")
+    if sum(s[k] for k in ("A", "B", "loop", "limit", "stopped")) != s["games"]:
+        bad("A + B + loop + limit + stopped != games")
+    if s["limit"]:
+        bad(f"{s['limit']} step-limit games left unresolved")
+    if s["stopped"] and not plan["stop_lower"]:
+        bad(f"{s['stopped']} stopped games without --stop-lower")
+    # The histograms count every finished game; they are written before summary.txt,
+    # so a mismatch can also mean an interrupted checkpoint (resuming would double count).
+    for name in ("steps_hist.csv", "captures_hist.csv"):
+        n = sum(int(line.split(",")[1]) for line in open(os.path.join(d, name)).read().split()[1:])
+        if n != s["A"] + s["B"]:
+            bad(f"{name} counts {n} games, the summary has A + B = {s['A'] + s['B']}")
+    loops = []
+    for line in open(os.path.join(d, "records.txt")):
+        idx, deal, outcome = line.split()[:3]
+        idx = int(idx)
+        if hi < end and idx >= hi * NPAT:
+            continue  # written after the last checkpoint; dropped on resume
+        if not lo * NPAT <= idx < hi * NPAT or idx // NPAT != mask_rank(deal):
+            bad(f"record {idx} {deal} is outside the shard or has the wrong mask")
+        if outcome == "loop":
+            loops.append(deal)
+    if len(loops) != s["loop"]:
+        bad(f"{len(loops)} loop records, the summary has {s['loop']}")
+    return loops
+
+
+def cmd_check(a):
+    """Checks every checkpointed shard, then compares the infinite deals found with
+    the basins of their cycles and of the known cycles (cycles.py). A missed deal is
+    caught only if its cycle is known or has some other deal found."""
+    sys.path.insert(0, HERE)
+    import cycles
+    import reference as R
+
+    plan = load_plan(a.dir)
+    problems, covered, found = [], [], set()
+    complete = started = 0
+    for i, sh in enumerate(plan["shards"]):
+        d = shard_dir(a.dir, i)
+        s = read_summary(os.path.join(d, "summary.txt"))
+        if s is None:
+            started += os.path.isdir(d)
+            continue
+        bad = lambda msg, i=i: problems.append(f"shard {i}: {msg}")
+        try:
+            found.update(check_shard(d, sh, s, plan, bad))
+        except (OSError, ValueError, KeyError) as e:
+            bad(f"unreadable: {e!r}")
+        covered.append((s["first_rank"], s["next_rank"]))
+        complete += s["next_rank"] >= s["first_rank"] + sh["count"]
+
+    covered.sort()
+    starts = [lo for lo, _ in covered]
+
+    def is_covered(deal):
+        r = mask_rank(deal)
+        j = bisect.bisect_right(starts, r) - 1
+        return j >= 0 and r < covered[j][1]
+
+    masks = sum(hi - lo for lo, hi in covered)
+    n = len(plan["shards"])
+    print(f"shards: {complete} complete, {len(covered) - complete} checkpointed, "
+          f"{started} started without a checkpoint, {n - len(covered) - started} not started (of {n})")
+    print(f"masks done: {masks:,} ({100 * masks / sum(s['count'] for s in plan['shards']):.4f}% of the plan)")
+
+    # Seeds: every infinite deal found, plus the known cycles.
+    known, seeds = {}, [(deal, True) for deal in sorted(found)]
+    for line in open(os.path.join(HERE, "infinite", "known_cycles.txt")):
+        if line.startswith("# cycle"):
+            p = line.split()
+            known[p[3]] = p[2].rstrip(":")
+        elif line.strip():
+            seeds.append((line.split()[0], False))
+
+    basins, member = {}, set()
+    for deal, from_run in seeds:
+        if deal in member:
+            continue
+        states, r = cycles.cycle_states(R.parse_deal(deal), plan["rule"])
+        if states is None:
+            if from_run:
+                problems.append(f"{deal} is recorded as infinite but ends ({r['outcome']})")
+            continue
+        cid = cycles.cycle_id(states)
+        if cid in basins:
+            problems.append(f"{deal} reaches cycle {cid} but is not in its basin")
+            continue
+        b = [R.deal_str(L + F) for L, F in cycles.basin(states, plan["rule"]) if len(L) == 20]
+        basins[cid] = (r, b)
+        member.update(b)
+
+    print("cycles (deals in the basin / in the masks done / found):")
+    order = sorted(basins, key=lambda c: (c not in known, int(known.get(c, 0)), c))
+    missing = []
+    for cid in order:
+        r, b = basins[cid]
+        in_range = [x for x in b if is_covered(x)]
+        if plan["stop_lower"]:  # only the lowest deal of a basin is sure to be played to the end
+            low = min(b, key=deal_key)
+            expected = [low] if is_covered(low) else []
+        else:
+            expected = in_range
+        missing += [x for x in expected if x not in found]
+        label = f"known {known[cid]}" if cid in known else "NEW"
+        print(f"  {label:<8} {r['period_steps']:>4} steps / {r['period_tricks']:>2} tricks"
+              f"  {len(b):>4} / {len(in_range):>4} / {sum(x in found for x in b):>4}  {cid}")
+    problems += [f"{x} is infinite and in the masks done, but was not found" for x in missing]
+    new = sum(c not in known for c in basins)
+    print(f"infinite deals found: {len(found)}, in {sum(any(x in found for x in basins[c][1]) for c in basins)} "
+          f"cycles; {new} cycle(s) not in infinite/known_cycles.txt")
+
+    if problems:
+        print(f"{len(problems)} problem(s):")
+        for p in problems[:50]:
+            print("  " + p)
+        sys.exit(1)
+    print("OK: no problems")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -205,10 +349,10 @@ def main():
     p.add_argument("--hours", type=float)
     p.add_argument("--exe", help="enumerator binary (default ./cvc_enum; ./cvc_gpu for NVIDIA GPUs)")
     p.add_argument("--gpus", help="comma separated CUDA devices, one worker each (e.g. 0,1,2,3)")
-    for name in ("status", "merge"):
+    for name in ("status", "merge", "check"):
         sub.add_parser(name).add_argument("--dir", required=True)
     a = ap.parse_args()
-    {"plan": cmd_plan, "run": cmd_run, "status": cmd_status, "merge": cmd_merge}[a.cmd](a)
+    {"plan": cmd_plan, "run": cmd_run, "status": cmd_status, "merge": cmd_merge, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":

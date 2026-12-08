@@ -82,6 +82,7 @@ make test       # engine vs reference.py on 20000 random deals
 ./orchestrate.py run --dir runs/full --hours 8        # interrupt and rerun any time
 ./orchestrate.py status --dir runs/full
 ./orchestrate.py merge --dir runs/full                # totals, histograms, infinite.txt
+./orchestrate.py check --dir runs/full                # consistency + infinite deals vs basins
 ```
 
 ## Running on a GPU server
