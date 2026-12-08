@@ -4,22 +4,118 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
+<link rel="stylesheet" href="style.css">
 <style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
-  code { font-size: 0.9em; }
+  .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
+  .hero h1 { font-size: 2rem; letter-spacing: -0.02em; margin: 0 0 0.3rem; }
+  .hero .lead { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 1rem; }
+  .hero p { margin: 0 0 0.7rem; }
+  .deal-demo { display: flex; flex-wrap: wrap; gap: 2px; margin: 0.9rem 0 0.2rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .grid h2, section > h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
+  .grid p { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.92rem; }
+  .links { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.92rem; }
+  .soon { opacity: 0.7; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 0.8rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--axis); }
+  td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.35rem; }
+  .note { font-size: 0.82rem; color: var(--ink-2); margin: 0.7rem 0 0; }
+  footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 2rem; }
 </style>
 </head>
 <body>
-<h1>cavacamisa</h1>
-<p>Placeholder page (milestone 1 of VIZ_PLAN.md): the game watcher, basins and
-near-misses come next.</p>
-<p>Engine check, the 2017 infinite deal: <code id="result">running…</code></p>
+<header class="topbar">
+  <a class="brand" href="index.html">cavacamisa</a>
+  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a></nav>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Cavacamisa</h1>
+    <p class="lead">The Italian beggar-my-neighbour. Can a game go on forever?</p>
+    <p>A 40-card Italian deck is split between two players, A and B, who take turns playing the top card
+      of their hand onto a pile. Only aces, twos and threes matter (<b>1</b>, <b>2</b>, <b>3</b>): after one,
+      the opponent must pay that many cards. If they turn up one of those cards themselves, the roles swap;
+      otherwise whoever played the last 1, 2 or 3 takes the pile and puts it under their hand. You lose when you run out of cards.</p>
+    <p>There is no choice anywhere: the deal decides everything. Most games last about 190 cards, but a
+      few deals never end. This site lets you watch any game and explore those that loop.</p>
+    <div class="deal-demo" id="demo" aria-hidden="true"></div>
+    <div class="legend"><span><i class="swatch v0"></i>0 (other cards)</span><span><i class="swatch v1"></i>1</span>
+      <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span></div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Game watcher</h2>
+      <p>Any deal, card by card and trick by trick, with the cycle marked for infinite games.</p>
+      <div class="links">
+        <a href="game.html?deal=0030202030310000031000100200002000000010">The first infinite game found (2017) →</a>
+        <a id="longest" href="game.html" hidden></a>
+        <a href="game.html?deal=random">A random deal →</a>
+      </div>
+    </section>
+    <section class="card soon">
+      <h2>Basins</h2>
+      <p>Every state that runs into each cycle, drawn as a tree around the loop. Coming next.</p>
+    </section>
+    <section class="card soon">
+      <h2>Near-misses</h2>
+      <p>What happens to an infinite deal when you swap two of its cards. Coming later.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Infinite games found so far</h2>
+    <div id="cycles"></div>
+    <p class="note" id="cycles-note"></p>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
 <script src="cvc.js"></script>
+<script src="data/summary.js" onerror="void 0"></script>
 <script>
-  const r = CVC.play(CVC.parseDeal("0030202030310000031000100200002000000010"));
-  document.getElementById("result").textContent = r.outcome === "loop"
-    ? `loop, period ${r.periodSteps} steps / ${r.periodTricks} tricks, entered after ${r.muTricks} tricks`
-    : `unexpected: ${r.outcome}`;
+(() => {
+  const DATA = window.CVC_DATA;
+  const fmt = (n) => n.toLocaleString("en-US");
+  const deal = "0030202030310000031000100200002000000010";
+  document.getElementById("demo").innerHTML = [...deal].map((v, i) =>
+    (i === 20 ? '<span style="width:10px"></span>' : "") + `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
+
+  if (!DATA) {
+    document.getElementById("cycles").innerHTML =
+      '<p class="muted">No data: run <code>./viz.py site</code> and open the generated <code>site/index.html</code>.</p>';
+    return;
+  }
+  const rows = DATA.cycles.map((c) => {
+    const p = DATA.presets.find((x) => x.label.startsWith(`Cycle ${c.n}`));
+    return `<tr><td>Cycle ${c.n}${c.known ? "" : '<span class="new">new</span>'}</td>
+      <td class="num">${fmt(c.period_steps)}</td><td class="num">${fmt(c.period_tricks)}</td>
+      <td>${c.swapped ? "yes" : "no"}</td><td class="num">${fmt(c.deals)}</td><td class="num">${fmt(c.states)}</td>
+      <td>${p ? `<a href="game.html?deal=${p.deal}">watch →</a>` : ""}</td></tr>`;
+  }).join("");
+  const total = DATA.cycles.reduce((s, c) => s + c.deals, 0);
+  document.getElementById("cycles").innerHTML = `<table>
+    <thead><tr><th>Cycle</th><th class="num">Period (cards)</th><th class="num">Period (tricks)</th>
+      <th>A and B swap each lap</th><th class="num">Infinite deals</th><th class="num">States in the basin</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+  let note = `${fmt(total)} infinite deals in ${DATA.cycles.length} cycles. Each count is exact: once one deal of a
+    cycle is known, running the game backwards lists every deal that ends in it.`;
+  if (DATA.run) note += ` The search over all ${fmt(193582473082000)} deals is ${(100 * DATA.run.fraction).toFixed(1)}% done, so more cycles may appear.`;
+  document.getElementById("cycles-note").textContent = note;
+
+  const longest = DATA.presets.find((p) => p.label.startsWith("Long finite game"));
+  if (longest) {
+    const a = document.getElementById("longest");
+    a.href = `game.html?deal=${longest.deal}`;
+    a.textContent = `The longest finite game found so far (${longest.label.split(": ")[1]}) →`;
+    a.hidden = false;
+  }
+  document.getElementById("footer").textContent = `Data generated ${DATA.generated}.`;
+})();
 </script>
 </body>
 </html>

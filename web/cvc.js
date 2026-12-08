@@ -32,6 +32,13 @@ const CVC = (() => {
   // periodTricks, swapped (the repeated state has the other player leading).
   function play(deal, { rule = "empty", maxSteps = null } = {}) {
     if (!RULES.includes(rule)) throw new Error(`unknown rule ${rule}`);
+    const r = playRaw(deal, rule, maxSteps);
+    r.deal = deal.slice();
+    r.rule = rule;
+    return r;
+  }
+
+  function playRaw(deal, rule, maxSteps) {
     const hands = [deal.slice(0, 20), deal.slice(20)];
     let pile = [];
     let cur = 0, penalty = 0, steps = 0, captures = 0;
@@ -86,6 +93,94 @@ const CVC = (() => {
     }
   }
 
+  // ---- Card by card, for the player. A state is
+  //   {hands: [A, B], pile, cur (0 = A to play), penalty (cards still owed),
+  //    steps, captures, over ('A' / 'B' winner, or null), last (event or null)}
+  // where last = {card, by (0/1), capturedBy (0/1, or -1), taken (pile size captured)}
+  // describes the card just played.
+
+  function initialState(deal) {
+    return { hands: [deal.slice(0, 20), deal.slice(20)], pile: [], cur: 0, penalty: 0,
+             steps: 0, captures: 0, over: null, last: null };
+  }
+
+  function isOver(hands, cur, rule) {
+    if (rule === "empty") return hands[0].length === 0 ? "B" : hands[1].length === 0 ? "A" : null;
+    return hands[cur].length === 0 ? "AB"[1 - cur] : null;
+  }
+
+  // The state after the next card (same rules as play).
+  function step(s, rule = "empty") {
+    if (s.over) return s;
+    const hands = [s.hands[0].slice(), s.hands[1].slice()];
+    let pile = s.pile.slice(), cur = s.cur, penalty = s.penalty, captures = s.captures;
+    const by = cur;
+    let capturedBy = -1, taken = 0;
+    const card = hands[cur].shift();
+    pile.push(card);
+    if (penalty && card === 0) {
+      penalty--;
+      if (penalty === 0) {
+        cur = 1 - cur;
+        capturedBy = cur;
+        taken = pile.length;
+        hands[cur].push(...pile);
+        pile = [];
+        captures++;
+      }
+    } else {
+      penalty = card;
+      cur = 1 - cur;
+    }
+    return { hands, pile, cur, penalty, steps: s.steps + 1, captures,
+             over: isOver(hands, cur, rule), last: { card, by, capturedBy, taken } };
+  }
+
+  // Cards played before trick i starts (the i-th trick boundary). Infinite games go on
+  // forever: past the end of r.boundary the cycle repeats.
+  function boundaryStep(r, i) {
+    const n = r.boundary.length;
+    if (i < n) return r.boundary[i].steps;
+    if (r.outcome !== "loop") return r.steps;
+    const k = i - r.muTricks;
+    return r.boundary[r.muTricks + (k % r.periodTricks)].steps + Math.floor(k / r.periodTricks) * r.periodSteps;
+  }
+
+  // The state after t cards of the game r = play(...). For infinite games t can be
+  // any number; lap = how many times the cycle has been completed (-1 before it starts).
+  function stateAt(r, t) {
+    let lap = -1, tt = t;
+    if (r.outcome === "loop") {
+      if (t >= r.muSteps) {
+        lap = Math.floor((t - r.muSteps) / r.periodSteps);
+        tt = r.muSteps + ((t - r.muSteps) % r.periodSteps);
+      }
+    } else {
+      tt = t = Math.max(0, Math.min(t, r.steps));
+    }
+    let lo = 0, hi = r.boundary.length - 1;  // last boundary with steps <= tt
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (r.boundary[mid].steps <= tt) lo = mid; else hi = mid - 1;
+    }
+    const b = r.boundary[lo];
+    const hands = b.leaderLabel === 0 ? [b.leader.slice(), b.follower.slice()] : [b.follower.slice(), b.leader.slice()];
+    let s = { hands, pile: [], cur: b.leaderLabel, penalty: 0, steps: b.steps, captures: b.tricks,
+              over: isOver(hands, b.leaderLabel, r.rule), last: null };
+    while (s.steps < tt && !s.over) s = step(s, r.rule);
+    if (lap > 0) {
+      const flip = r.swapped && lap % 2 === 1;
+      s = { ...s, steps: t, captures: s.captures + lap * r.periodTricks };
+      if (flip) {
+        s.hands = [s.hands[1], s.hands[0]];
+        s.cur = 1 - s.cur;
+        if (s.last) s.last = { ...s.last, by: 1 - s.last.by, capturedBy: s.last.capturedBy < 0 ? -1 : 1 - s.last.capturedBy };
+      }
+    }
+    s.lap = lap;
+    return s;
+  }
+
   // Lexicographic order on arrays of values, a prefix first: Python's tuple order.
   function compareCards(a, b) {
     const n = Math.min(a.length, b.length);
@@ -117,7 +212,8 @@ const CVC = (() => {
     return d;
   }
 
-  return { RULES, parseDeal, dealStr, play, compareCards, cycleStates, cycleId, randomDeal };
+  return { RULES, parseDeal, dealStr, play, initialState, step, boundaryStep, stateAt,
+           compareCards, cycleStates, cycleId, randomDeal };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = CVC;

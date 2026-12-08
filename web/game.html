@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game watcher · cavacamisa</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .topbar, .wrap { max-width: 1480px; }
+
+  /* ---- controls row */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 1rem; }
+  .controls #deal { flex: 1 1 26rem; min-width: 0; font-family: var(--mono); letter-spacing: 0.04em; }
+  .controls select { max-width: 22rem; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; }
+  .seg label { display: flex; align-items: center; padding: 0 0.7rem; cursor: pointer; font-size: 0.88rem; color: var(--ink-2); background: var(--surface); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--ink); font-weight: 600; }
+  .seg label:has(input:checked) { background: var(--page); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--v1); outline-offset: -2px; }
+  .error { color: var(--critical); font-size: 0.88rem; margin: -0.5rem 0 0.8rem; }
+  .error::before { content: "⚠ "; }
+
+  /* ---- layout: the table in the middle, the tricks overview on the right */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 1.25rem; align-items: start; }
+  .main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .side { position: sticky; top: 0.75rem; }
+  @media (max-width: 1180px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; }
+  }
+
+  /* ---- summary */
+  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; }
+  .outcome { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.01em; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 0.5rem;
+           border-radius: 999px; font-size: 1rem; font-weight: 700; border: 1.5px solid var(--ink); }
+  .badge.loop { border-color: var(--loop); color: var(--loop); font-size: 1.25rem; }
+  .stats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.65rem; }
+  .stat .v { font-size: 1.05rem; font-weight: 650; }
+  .stat .k { font-size: 0.74rem; color: var(--ink-2); }
+  .explain { flex-basis: 100%; font-size: 0.9rem; color: var(--ink-2); margin: 0; }
+  .explain b { color: var(--ink); font-weight: 600; }
+
+  /* ---- the table */
+  .table { --tw: 20px; --th: 29px; padding: 1rem 1.2rem 0.9rem; }
+  .player { display: flex; align-items: baseline; gap: 0.6rem; min-height: 1.6rem; }
+  .player .name { font-weight: 700; font-size: 1.05rem; }
+  .player .count { color: var(--ink-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .player .turn { visibility: hidden; font-size: 0.72rem; font-weight: 600; color: var(--surface); background: var(--ink);
+                  border-radius: 4px; padding: 0.05rem 0.4rem; }
+  .player.to-play .turn { visibility: visible; }
+  .hand { display: flex; gap: 2px; min-height: var(--th); margin: 0.35rem 0; }
+  .felt { position: relative; display: flex; align-items: center; justify-content: center; min-height: calc(var(--th) * 2.4);
+          margin: 0.9rem 0; border: 1.5px dashed var(--hairline); border-radius: 12px; background: var(--page); }
+  .felt .empty { position: absolute; color: var(--ink-2); font-size: 0.85rem; }
+  .felt .owed { position: absolute; right: 0.7rem; bottom: 0.45rem; font-size: 0.78rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .felt .owed b { color: var(--ink); }
+  .pile { display: flex; align-items: center; padding: 0.5rem 1rem; }
+  .pile .tile + .tile { margin-left: calc(var(--tw) * -0.28); }
+  .table .tile { position: relative; flex: none; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * 0.18);
+                 font-size: calc(var(--tw) * 0.58); box-shadow: 0 0 0 1px var(--surface); will-change: transform; }
+  .table .tile.moving { z-index: 3; }
+  .table .tile.next { outline: 2px solid var(--ink); outline-offset: 1px; z-index: 4; }  /* outline above its neighbours, moving or not */
+  .table .tile.fresh { box-shadow: 0 0 0 1px var(--surface), 0 3px 8px rgba(0, 0, 0, 0.25); }
+  .table .tile.won { animation: won 0.9s ease-out; }
+  @keyframes won { 0%, 40% { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3px var(--ink); } 100% { box-shadow: 0 0 0 1px var(--surface); } }
+  .table-note { font-size: 0.78rem; color: var(--ink-2); margin: 0.5rem 0 0; }
+  .narration { min-height: 2.8em; margin: 0.2rem 0 0; font-size: 0.98rem; }
+
+  /* ---- transport */
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+              border: 1px solid var(--border); background: var(--surface); border-radius: 8px; cursor: pointer; padding: 0; color: var(--ink); }
+  .icon-btn:hover { border-color: var(--axis); }
+  .icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .icon-btn.play { width: 48px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .speed { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.8rem; color: var(--ink-2); }
+  .speed input { width: 110px; margin: 0; }
+  #speed-v { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+  .scrub { display: block; width: 100%; margin: 0.8rem 0 0.15rem; }
+  .scrub, .speed input { cursor: pointer; accent-color: var(--ink); }
+  .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
+  .status { font-size: 0.82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .keys { font-size: 0.76rem; color: var(--ink-2); }
+  kbd { font: 0.72rem var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.25rem; }
+
+  /* ---- tricks overview (strip) */
+  .strip-card { padding: 0.85rem 0.6rem 0.7rem 0.85rem; }
+  .strip-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 0.8rem; align-items: baseline; margin: 0 0.25rem 0.5rem 0; }
+  .strip-head h2 { font-size: 0.98rem; margin: 0; }
+  .strip-head .legend { gap: 0.25rem 0.7rem; font-size: 0.76rem; }
+  .strip-wrap { position: relative; overflow: auto; max-height: calc(100vh - 10.5rem); overscroll-behavior: contain; }
+  @media (max-width: 1180px) { .strip-wrap { max-height: 75vh; } }
+  .strip-wrap canvas { display: block; }
+  #overlay { position: absolute; left: 0; top: 0; cursor: pointer; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 0.76rem;
+         padding: 0.3rem 0.5rem; border-radius: 6px; white-space: nowrap; display: none;
+         font-variant-numeric: tabular-nums; z-index: 2; }
+  .caption { font-size: 0.78rem; color: var(--ink-2); margin: 0.6rem 0.25rem 0 0; }
+
+  @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">cavacamisa</a>
+  <nav><a href="index.html">Home</a><a href="game.html" aria-current="page">Game watcher</a></nav>
+</header>
+
+<div class="wrap">
+  <form class="controls" id="form" autocomplete="off">
+    <input type="text" id="deal" spellcheck="false" aria-label="Deal: A's 20 cards | B's 20 cards, top card first"
+           placeholder="A's 20 cards | B's 20 cards, top first (0-3)">
+    <button class="btn primary" type="submit">Watch</button>
+    <button class="btn" type="button" id="random">Random deal</button>
+    <select id="presets" aria-label="Interesting deals"></select>
+    <div class="seg" role="radiogroup" aria-label="End rule">
+      <label title="You lose as soon as your hand is empty (the rule used everywhere in this project)">
+        <input type="radio" name="rule" value="empty" checked><span>Empty hand loses</span></label>
+      <label title="You lose only when you must play and have no cards">
+        <input type="radio" name="rule" value="must"><span>Can't play loses</span></label>
+    </div>
+    <button class="btn" type="button" id="copy" title="Copy a link to this game">Copy link</button>
+  </form>
+  <div class="error" id="error" hidden></div>
+
+  <div class="layout">
+    <div class="main">
+      <section class="card summary" aria-live="polite">
+        <div class="outcome"><span class="badge" id="badge"></span><span id="outcome"></span></div>
+        <div class="stats" id="stats"></div>
+        <p class="explain" id="explain"></p>
+      </section>
+
+      <section class="card table" id="table" aria-label="The table">
+        <div class="player" id="player-a"><span class="name">A</span><span class="count" id="count-a"></span><span class="turn">to play</span></div>
+        <div class="hand" id="cards-a"></div>
+        <div class="felt">
+          <span class="empty" id="pile-empty">empty pile</span>
+          <div class="pile" id="cards-p"></div>
+          <span class="owed" id="owed"></span>
+        </div>
+        <div class="hand" id="cards-b"></div>
+        <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn">to play</span></div>
+        <p class="table-note">Top of each hand on the left; the outlined card is played next. A captured pile goes under the winner's hand, on the right.</p>
+      </section>
+
+      <section class="card">
+        <p class="narration" id="narration"></p>
+        <input class="scrub" type="range" id="scrub" min="0" value="0" aria-label="Position in the game">
+        <div class="status-row"><div class="status" id="status"></div>
+          <div class="keys"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> card · <kbd>↑</kbd><kbd>↓</kbd> trick</div></div>
+        <div class="transport" style="margin-top: 0.7rem">
+          <button class="icon-btn" id="b-start" title="Start (Home)"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+          <button class="icon-btn" id="b-ptrick" title="Previous trick (↑)"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
+          <button class="icon-btn" id="b-pcard" title="Previous card (←)"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
+          <button class="icon-btn play" id="b-play" title="Play / pause (Space)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4 2v12l10-6z"/></svg></button>
+          <button class="icon-btn" id="b-ncard" title="Next card (→)"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
+          <button class="icon-btn" id="b-ntrick" title="Next trick (↓)"><svg viewBox="0 0 16 16"><path d="M1 2v12l7-6zM8 2v12l7-6z"/></svg></button>
+          <button class="icon-btn" id="b-end" title="End (End)"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
+          <div class="speed"><label for="speed">Speed</label>
+            <input type="range" id="speed" min="0" max="11" step="1" value="3"><span id="speed-v">5/s</span></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card strip-card" aria-label="Every trick of the game">
+        <div class="strip-head">
+          <h2>Tricks overview</h2>
+          <div class="legend">
+            <span><i class="swatch v0"></i>0</span><span><i class="swatch v1"></i>1</span>
+            <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span>
+            <span><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="2.5" fill="currentColor"/></svg>leads</span>
+            <span><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--loop)" stroke-width="2" stroke-dasharray="3 2"/></svg>cycle</span>
+          </div>
+        </div>
+        <div class="strip-wrap" id="strip-wrap">
+          <canvas id="strip"></canvas>
+          <canvas id="overlay"></canvas>
+          <div class="tip" id="tip"></div>
+        </div>
+        <p class="caption">One row per trick: A's hand left of the centre line, B's right, top cards at the line. Click a row to jump there.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="cvc.js"></script>
+<script src="data/summary.js" onerror="void 0"></script>
+<script src="game.js"></script>
+</body>
+</html>
