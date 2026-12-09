@@ -114,10 +114,10 @@
 
 <div class="wrap">
   <div class="head">
-    <h1 id="title">Near-misses</h1>
+    <h1 id="title" data-t="nav.nearmiss"></h1>
     <form class="find" id="find" autocomplete="off">
-      <input type="text" id="deal" spellcheck="false" placeholder="Any deal: A's 20 cards | B's 20 cards" aria-label="A deal to swap cards of">
-      <button class="btn" type="submit">Show its swaps</button>
+      <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=nm.find.ph;aria-label=nm.find.aria">
+      <button class="btn" type="submit" data-t="nm.find"></button>
     </form>
   </div>
   <div class="msg" id="msg" hidden></div>
@@ -126,19 +126,16 @@
   <div id="map-view" hidden>
     <div class="map-intro">
       <div>
-        <p>Take an infinite deal and swap two of its cards: is the new deal still infinite? Each dot below is an
-          infinite deal; a line joins two of them when <b>swapping two cards</b> turns one into the other. Dots are grouped
-          by the cycle their games end in.</p>
-        <p class="note">Click a dot to see what all 384 swaps of its cards do to the game: who wins, how long it lasts,
-          and when it parts from the infinite game.</p>
+        <p data-t="nm.intro"></p>
+        <p class="note" data-t="nm.intro.note"></p>
       </div>
       <div class="card" id="map-stats"></div>
     </div>
     <div class="groups" id="groups"></div>
     <div class="legend map-legend">
-      <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--loop)"/></svg>an infinite deal</span>
-      <span class="key"><svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="var(--axis)" stroke-width="2" stroke-linecap="round"/></svg>one swap apart (the values swapped)</span>
-      <span class="key">numbers under dots: their cycles</span>
+      <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--loop)"/></svg><span data-t="nm.leg.deal"></span></span>
+      <span class="key"><svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="var(--axis)" stroke-width="2" stroke-linecap="round"/></svg><span data-t="nm.leg.edge"></span></span>
+      <span class="key" data-t="nm.leg.num"></span>
     </div>
     <div class="tip" id="map-tip"></div>
   </div>
@@ -148,20 +145,20 @@
     <div class="layout">
       <section class="card matrix-card">
         <div class="matrix-top">
-          <h2 style="margin:0">Every swap of two cards</h2>
-          <div class="seg" role="radiogroup" aria-label="Colour the swaps by">
-            <label title="How many cards the game after the swap lasts"><input type="radio" name="mode" value="length" checked><span>Length</span></label>
-            <label title="Who wins the game after the swap"><input type="radio" name="mode" value="winner"><span>Winner</span></label>
-            <label title="The card at which the game after the swap first differs from this deal's"><input type="radio" name="mode" value="part"><span>Parts at</span></label>
+          <h2 style="margin:0" data-t="nm.matrix.h"></h2>
+          <div class="seg" role="radiogroup" data-t-attr="aria-label=nm.mode.aria">
+            <label data-t-attr="title=nm.mode.length.title"><input type="radio" name="mode" value="length" checked><span data-t="nm.mode.length"></span></label>
+            <label data-t-attr="title=nm.mode.winner.title"><input type="radio" name="mode" value="winner"><span data-t="nm.mode.winner"></span></label>
+            <label data-t-attr="title=nm.mode.part.title"><input type="radio" name="mode" value="part"><span data-t="nm.mode.part"></span></label>
           </div>
         </div>
         <div class="matrix" id="matrix">
-          <svg id="msvg" role="img" aria-label="Matrix of the swaps: row and column are the two cards swapped"></svg>
+          <svg id="msvg" role="img" data-t-attr="aria-label=nm.msvg.aria"></svg>
           <div class="tip" id="tip"></div>
         </div>
         <div class="matrix-foot" id="mfoot"></div>
         <details class="table-view" id="table-view">
-          <summary>All the swaps as a table</summary>
+          <summary data-t="nm.table"></summary>
           <div class="tbl-wrap" id="tbl"></div>
         </details>
       </section>
@@ -170,11 +167,11 @@
         <section class="card" id="about"></section>
         <section class="card" id="summary"></section>
         <section class="card">
-          <h2>Swaps that stay infinite</h2>
+          <h2 data-t="nm.inf.h"></h2>
           <div class="list" id="inf-list"></div>
         </section>
         <section class="card">
-          <h2>Longest finite games after a swap</h2>
+          <h2 data-t="nm.long.h"></h2>
           <div class="list" id="long-list"></div>
         </section>
       </aside>

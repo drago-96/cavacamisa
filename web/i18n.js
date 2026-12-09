@@ -40,11 +40,33 @@ const CVCI18n = (() => {
   // Numbers, plurals and dates in the language of the page.
   const F = {
     num: (x, d = 0) => Number(x).toLocaleString(LOCALE[lang], { useGrouping: "always", minimumFractionDigits: d, maximumFractionDigits: d }),
+    dec: (x, max) => Number(x).toLocaleString(LOCALE[lang], { useGrouping: "always", maximumFractionDigits: max }),  // at most max decimals
+    sig: (x, n) => Number(x).toLocaleString(LOCALE[lang], { useGrouping: "always", maximumSignificantDigits: n }),
     pl: (n, one, many) => `${F.num(n)} ${n === 1 ? one : many}`,
+    // 3rd / 3ª (feminine: carta, posizione)
+    ord: (k) => (lang === "it" ? `${k}ª` : k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ["th", "st", "nd", "rd"][k % 10] || "th")),
+    // "a, b and c" / "a, b e c"
+    and: (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${lang === "it" ? "e" : "and"} ${xs[xs.length - 1]}`),
     date: (iso) => {
       const [y, m, d] = String(iso).split("-").map(Number);
       return new Date(y, m - 1, d).toLocaleDateString(LOCALE[lang], { day: "numeric", month: "long", year: "numeric" });
     },
+    // An Italian article before a number as it is written (s, tags allowed), chosen by how the number is read:
+    // art("al", "80,1") = "all'80,1", art("il", "0,33") = "lo 0,33", art("della", "8ª") = "dell'8ª", art("Il", "64") = "Il 64".
+    art: (w, s) => {
+      const lead = (String(s).replace(/<[^>]*>/g, "").match(/^[\d.]+/) || ["1"])[0].replace(/\./g, "");
+      let g = +lead, big = 0;
+      while (g >= 1000) { g = Math.floor(g / 1000); big++; }
+      // 0 = consonant (il), 1 = vowel (l'): uno, otto, undici, ottanta-, ottocento- (not prima, mille), 2 = zero (lo)
+      const k = g === 0 ? 2 : g === 1 ? +(big !== 1 && !/ª/.test(s)) : +(g === 8 || g === 11 || (g >= 80 && g < 90) || (g >= 800 && g < 900));
+      const lower = w.toLowerCase(), m = ARTICLE[lower] ? ARTICLE[lower][k] : w + " ";
+      return (w[0] !== lower[0] ? m[0].toUpperCase() + m.slice(1) : m) + s;
+    },
+  };
+  const ARTICLE = {  // [before a consonant, a vowel, z]
+    il: ["il ", "l'", "lo "], al: ["al ", "all'", "allo "], del: ["del ", "dell'", "dello "], dal: ["dal ", "dall'", "dallo "],
+    nel: ["nel ", "nell'", "nello "], sul: ["sul ", "sull'", "sullo "],
+    la: ["la ", "l'", "la "], della: ["della ", "dell'", "della "], alla: ["alla ", "all'", "alla "], dalla: ["dalla ", "dall'", "dalla "],
   };
 
   // The text of a key in the language of the page (English if the language lacks it).
@@ -120,7 +142,7 @@ const CVCI18n = (() => {
   if (W && W.document && W.document.body) apply();
   return {
     LANGS, get lang() { return lang; }, t, apply, use, onSwitch, setLang, inLinks, ofHash,
-    num: F.num, pl: F.pl, date: F.date, formats: F,
+    num: F.num, dec: F.dec, sig: F.sig, pl: F.pl, date: F.date, and: F.and, art: F.art, formats: F,
   };
 })();
 

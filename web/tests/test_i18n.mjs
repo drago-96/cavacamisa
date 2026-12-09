@@ -6,7 +6,7 @@
 //   DOM, with the site's data) show no English words;
 // - which language a page picks (link, saved choice, browser), what links carry, number formats.
 //   node web/tests/test_i18n.mjs SITE_DIR
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import vm from "node:vm";
@@ -16,7 +16,7 @@ const { makeDocument } = require("./minidom.cjs");
 const web = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const site = process.argv[2];
 const STR = require("../strings.js");
-const TRANSLATED = ["index.html"];  // pages whose text is all in strings.js
+const TRANSLATED = ["index.html", "game.html", "basin.html", "nearmiss.html", "stats.html"];  // pages whose text is all in strings.js
 
 let bad = 0, n = 0;
 const fail = (msg) => { if (++bad <= 30) console.log("PROBLEM " + msg); };
@@ -48,7 +48,7 @@ for (const [key, e] of Object.entries(STR)) {
 const I = {};
 for (const lang of ["en", "it"]) {
   for (const [key, e] of Object.entries(STR)) {
-    for (const v of typeof e[lang] === "function" ? [1, 7] : [0]) {
+    for (const v of typeof e[lang] === "function" ? [0, 1, 2] : [0]) {  // none, one and many (some take a count of a kind: 0-4)
       let s;
       try { s = render(lang, key, sample(v)); } catch (err) { fail(`${lang} ${key}: ${err.message}`); continue; }
       check(typeof s === "string" && !/undefined|NaN|Invalid|\[object/.test(s), `${lang} ${key}: ${s}`);
@@ -81,6 +81,57 @@ for (const f of TRANSLATED) {
   const words = (visible(html).match(/[A-Za-zÀ-ÿ]{2,}/g) || []).filter((w) => w.toLowerCase() !== "cavacamisa");
   check(!words.length, `${f}: text outside data-t: ${words.slice(0, 10).join(" ")}`);
 }
+
+// 4b. Their scripts: no English phrase in a string outside strings.js. A phrase: words with spaces between them and
+// an English one; tags, ${...} parts, URLs, selectors and console messages are not text.
+function literals(src) {  // the strings of a script: "..", '..', and each template's text parts joined (a small lexer)
+  const out = [], tpl = [];  // tpl: the open templates, {parts, depth} (depth: braces open in the current ${...})
+  let i = 0, prev = "";      // prev: the last code character, to tell a regex from a division
+  const str = (q) => { let s = ""; for (i++; i < src.length && src[i] !== q; i++) s += src[i] === "\\" ? src[++i] : src[i]; i++; return s; };
+  const quasi = (t) => {     // reads template text up to ` or ${
+    let s = "";
+    for (; i < src.length; i++) {
+      if (src[i] === "\\") { s += src[++i]; continue; }
+      if (src[i] === "`") { i++; t.parts.push(s); out.push(t.parts.join(" ")); tpl.pop(); prev = ")"; return; }
+      if (src[i] === "$" && src[i + 1] === "{") { i += 2; t.parts.push(s); t.depth = 0; prev = "("; return; }
+      s += src[i];
+    }
+  };
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "/" && src[i + 1] === "/") { i = src.indexOf("\n", i); if (i < 0) break; continue; }
+    if (c === "/" && src[i + 1] === "*") { i = src.indexOf("*/", i) + 2; continue; }
+    if (c === "/" && (!prev || "(,=:[!&|?{};+-*%<>~^".includes(prev) || /\b(return|typeof)\s*$/.test(src.slice(Math.max(0, i - 8), i)))) {
+      let cls = false;  // a regex literal: skip it
+      for (i++; i < src.length && (cls || src[i] !== "/"); i++) { if (src[i] === "\\") i++; else if (src[i] === "[") cls = true; else if (src[i] === "]") cls = false; }
+      i++; prev = ")"; continue;
+    }
+    if (c === '"' || c === "'") { out.push(str(c)); prev = ")"; continue; }
+    if (c === "`") { const t = { parts: [], depth: 0 }; tpl.push(t); i++; quasi(t); continue; }
+    if (tpl.length && c === "{") tpl[tpl.length - 1].depth++;
+    if (tpl.length && c === "}" && tpl[tpl.length - 1].depth-- === 0) { i++; quasi(tpl[tpl.length - 1]); continue; }
+    if (!/\s/.test(c)) prev = /[\w$]/.test(c) ? "a" : c;
+    i++;
+  }
+  return out;
+}
+const scripts = {};
+for (const f of TRANSLATED) {
+  const js = f.replace(".html", ".js");
+  if (existsSync(path.join(web, js))) scripts[js] = readFileSync(path.join(web, js), "utf8");
+  scripts[f] = [...readFileSync(path.join(web, f), "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
+}
+for (const f of ["i18n.js", "nav.js"]) scripts[f] = readFileSync(path.join(web, f), "utf8");
+for (const [f, src] of Object.entries(scripts)) {
+  for (const lit of literals(src.replace(/console\.(warn|log|error)\((?:[^()]|\([^()]*\))*\)/g, ""))) {
+    const text = lit.replace(/<[^>]*>/g, " ").replace(/\S*(\.html|[?&=#]|\.[\w-]+\s*\{)\S*/g, " ").replace(/^[\s.#\w-]*\s[.#][\w-]+.*$/, " ");
+    const m = /\w\s+\w/.test(text) && text.match(ENGLISH);
+    check(!m, `${f}: English word "${m && m[0]}" in a string: ${text.trim().replace(/\s+/g, " ").slice(0, 100)}`);
+  }
+}
+// The lexer itself, on a few cases.
+const lx = literals("a = `x ${b ? `in ${c}` : {d: 1}.d} y` / 2; r = /\"[`]/g; s = 'p\\'q'; // \"not\"\n t = \"u v\"");
+check(JSON.stringify(lx) === JSON.stringify(["in  ", "x   y", "p'q", "u v"]), `literals(): ${JSON.stringify(lx)}`);
 
 // 5. The home page drawn in Italian, with the site's data.
 function page(file, { hash = "", search = "" } = {}) {
@@ -148,6 +199,10 @@ for (const [opts, want, carry] of cases) {
   check(it.N.withLang("") === "it" && it.N.withLang("game-" + D + "-en") === "game-" + D + "-it" && en.N.withLang("stats") === "stats", "hash names with lang");
   check(it.I.num(4662) === "4.662" && it.I.num(49.687, 2) === "49,69" && en.I.num(4662) === "4,662" && en.I.num(0.5, 1) === "0.5", "numbers");
   check(it.I.date("2026-12-09") === "9 dicembre 2026" && en.I.date("2026-12-09") === "December 9, 2026", `dates: ${it.I.date("2026-12-09")}, ${en.I.date("2026-12-09")}`);
+  const art = [["al", "80,1", "all'80,1"], ["al", "40,3", "al 40,3"], ["il", "0,33", "lo 0,33"], ["il", "1", "l'1"], ["il", "11,5", "l'11,5"],
+    ["il", "110", "il 110"], ["il", "1.104", "il 1.104"], ["il", "8.000", "l'8.000"], ["il", "8 dicembre 2026", "l'8 dicembre 2026"],
+    ["della", "8ª", "dell'8ª"], ["della", "1ª", "della 1ª"], ["la", "11ª", "l'11ª"], ["Il", "<b>8", "L'<b>8"], ["Il", "<b>64", "Il <b>64"]];
+  for (const [w, x, want] of art) check(it.I.formats.art(w, x) === want, `art("${w}", "${x}") = ${it.I.formats.art(w, x)}, not ${want}`);
   check(it.I.pl(1, "carta", "carte") === "1 carta" && it.I.pl(1000, "carta", "carte") === "1.000 carte", "plurals");
 }
 

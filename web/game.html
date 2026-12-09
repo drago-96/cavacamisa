@@ -144,29 +144,28 @@
 
 <div class="wrap">
   <form class="controls" id="form" autocomplete="off">
-    <input type="text" id="deal" spellcheck="false" aria-label="Deal: A's 20 cards | B's 20 cards, top card first"
-           placeholder="A's 20 cards | B's 20 cards, top first (0-3)">
-    <button class="btn primary" type="submit">Watch</button>
-    <button class="btn" type="button" id="random">Random deal</button>
-    <select id="presets" aria-label="Interesting deals"></select>
-    <div class="seg" role="radiogroup" aria-label="End rule">
-      <label title="You lose as soon as your hand is empty (the rule used everywhere in this project)">
-        <input type="radio" name="rule" value="empty" checked><span>Empty hand loses</span></label>
-      <label title="You lose only when you must play and have no cards">
-        <input type="radio" name="rule" value="must"><span>Can't play loses</span></label>
+    <input type="text" id="deal" spellcheck="false" data-t-attr="aria-label=game.deal.aria;placeholder=game.deal.ph">
+    <button class="btn primary" type="submit" data-t="game.watch"></button>
+    <button class="btn" type="button" id="random" data-t="game.random"></button>
+    <select id="presets" data-t-attr="aria-label=game.presets.aria"></select>
+    <div class="seg" role="radiogroup" data-t-attr="aria-label=game.rule.aria">
+      <label data-t-attr="title=game.rule.empty.title">
+        <input type="radio" name="rule" value="empty" checked><span data-t="game.rule.empty"></span></label>
+      <label data-t-attr="title=game.rule.must.title">
+        <input type="radio" name="rule" value="must"><span data-t="game.rule.must"></span></label>
     </div>
-    <button class="btn" type="button" id="copy" title="Copy a link to this game">Copy link</button>
+    <button class="btn" type="button" id="copy" data-t-attr="title=game.copy.title" data-t="game.copy"></button>
   </form>
   <div class="error" id="error" hidden></div>
 
   <div class="layout">
     <div class="main">
       <section class="card compare-bar" id="compare" hidden>
-        <div class="seg" role="radiogroup" aria-label="The game on the table">
-          <label><input type="radio" name="show" value="0"><span id="show-0">This deal</span></label>
-          <label><input type="radio" name="show" value="1"><span id="show-1">After the swap</span></label>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=game.cmp.aria">
+          <label><input type="radio" name="show" value="0"><span id="show-0"></span></label>
+          <label><input type="radio" name="show" value="1"><span id="show-1"></span></label>
         </div>
-        <button class="btn" type="button" id="compare-close" title="Watch only this deal">Stop comparing</button>
+        <button class="btn" type="button" id="compare-close" data-t-attr="title=game.cmp.close.title" data-t="game.cmp.close"></button>
         <p id="compare-text"></p>
       </section>
       <section class="card summary" aria-live="polite">
@@ -175,50 +174,49 @@
         <p class="explain" id="explain"></p>
       </section>
 
-      <section class="card table" id="table" aria-label="The table">
+      <section class="card table" id="table" data-t-attr="aria-label=game.table.aria">
         <div class="evalbar" id="evalbar" role="img" hidden><div class="ev-a" id="ev-a"></div><span class="ev-num" id="ev-num"></span></div>
-        <div class="player" id="player-a"><span class="name">A</span><span class="count" id="count-a"></span><span class="turn">to play</span></div>
+        <div class="player" id="player-a"><span class="name">A</span><span class="count" id="count-a"></span><span class="turn" data-t="game.toplay"></span></div>
         <div class="hand" id="cards-a"></div>
         <div class="felt">
-          <span class="empty" id="pile-empty">empty pile</span>
+          <span class="empty" id="pile-empty" data-t="game.pile.empty"></span>
           <div class="pile" id="cards-p"></div>
           <span class="owed" id="owed"></span>
         </div>
         <div class="hand" id="cards-b"></div>
-        <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn">to play</span></div>
-        <p class="table-note">Top of each hand on the left; the outlined card is played next. A captured pile goes under the winner's hand, on the right.<span class="eval-only"> The bar on the
-          left: the model's chance that A (top) or B (bottom) wins, at the start of this trick.</span></p>
+        <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn" data-t="game.toplay"></span></div>
+        <p class="table-note" data-t="game.table.note"></p>
       </section>
 
       <section class="card">
         <p class="narration" id="narration"></p>
-        <input class="scrub" type="range" id="scrub" min="0" value="0" aria-label="Position in the game">
+        <input class="scrub" type="range" id="scrub" min="0" value="0" data-t-attr="aria-label=game.scrub.aria">
         <div class="status-row"><div class="status" id="status"></div>
-          <div class="keys"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> card · <kbd>↑</kbd><kbd>↓</kbd> trick<span id="keys-switch" hidden> · <kbd>S</kbd> switch game</span></div></div>
+          <div class="keys" data-t="game.keys"></div></div>
         <div class="transport" style="margin-top: 0.7rem">
-          <button class="icon-btn" id="b-start" title="Start (Home)"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
-          <button class="icon-btn" id="b-ptrick" title="Previous trick (↑)"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
-          <button class="icon-btn" id="b-pcard" title="Previous card (←)"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
-          <button class="icon-btn play" id="b-play" title="Play / pause (Space)"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4 2v12l10-6z"/></svg></button>
-          <button class="icon-btn" id="b-ncard" title="Next card (→)"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
-          <button class="icon-btn" id="b-ntrick" title="Next trick (↓)"><svg viewBox="0 0 16 16"><path d="M1 2v12l7-6zM8 2v12l7-6z"/></svg></button>
-          <button class="icon-btn" id="b-end" title="End (End)"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
-          <div class="speed"><label for="speed">Speed</label>
+          <button class="icon-btn" id="b-start" data-t-attr="title=game.b.start"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+          <button class="icon-btn" id="b-ptrick" data-t-attr="title=game.b.ptrick"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
+          <button class="icon-btn" id="b-pcard" data-t-attr="title=game.b.pcard"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>
+          <button class="icon-btn play" id="b-play" data-t-attr="title=game.b.play"><svg viewBox="0 0 16 16" id="play-icon"><path d="M4 2v12l10-6z"/></svg></button>
+          <button class="icon-btn" id="b-ncard" data-t-attr="title=game.b.ncard"><svg viewBox="0 0 16 16"><path d="M5 2v12l7-6z"/></svg></button>
+          <button class="icon-btn" id="b-ntrick" data-t-attr="title=game.b.ntrick"><svg viewBox="0 0 16 16"><path d="M1 2v12l7-6zM8 2v12l7-6z"/></svg></button>
+          <button class="icon-btn" id="b-end"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
+          <div class="speed"><label for="speed" data-t="game.speed"></label>
             <input type="range" id="speed" min="0" max="11" step="1" value="3"><span id="speed-v">5/s</span></div>
         </div>
       </section>
     </div>
 
     <aside class="side">
-      <section class="card strip-card" aria-label="Every trick of the game">
+      <section class="card strip-card" data-t-attr="aria-label=game.strip.aria">
         <div class="strip-head">
-          <h2>Tricks overview</h2>
+          <h2 data-t="game.strip.h"></h2>
           <div class="legend">
             <span><i class="swatch v0"></i>0</span><span><i class="swatch v1"></i>1</span>
             <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span>
-            <span><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="2.5" fill="currentColor"/></svg>leads</span>
-            <span><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--loop)" stroke-width="2" stroke-dasharray="3 2"/></svg>cycle</span>
-            <span class="compare-only"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>games part</span>
+            <span><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="2.5" fill="currentColor"/></svg><span data-t="game.leg.leads"></span></span>
+            <span><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--loop)" stroke-width="2" stroke-dasharray="3 2"/></svg><span data-t="game.leg.orbit"></span></span>
+            <span class="compare-only"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg><span data-t="game.leg.part"></span></span>
           </div>
         </div>
         <div class="strip-wrap" id="strip-wrap">
@@ -226,10 +224,7 @@
           <canvas id="overlay"></canvas>
           <div class="tip" id="tip"></div>
         </div>
-        <p class="caption">One row per trick: A's hand left of the centre line, B's right, top cards at the line. Click a row to jump there.<span class="eval-only">
-          <b>eval</b>: the model's chance that A wins at the start of each trick, to the left when A is ahead, to the right
-          when B is. A rough model: a logistic fit to starting hands of random deals (statistics page), it only counts the
-          court cards each player holds.</span></p>
+        <p class="caption" data-t="game.caption"></p>
       </section>
     </aside>
   </div>

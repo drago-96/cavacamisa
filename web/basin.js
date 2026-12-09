@@ -1,4 +1,5 @@
-// basin.js - the basin explorer (basin.html). Data: data/basins.js (./viz.py site): for each
+// basin.js - the basin explorer (basin.html; on the site a basin is a constellation, a cycle an orbit;
+// texts in strings.js, "basin." keys). Data: data/basins.js (./viz.py site): for each
 // cycle, every boundary state (two hands, empty pile) whose game ends in it, as
 // [leader's hand, follower's hand, next, dist]; the cycle's own states come first, in order.
 //
@@ -43,17 +44,14 @@ if (typeof module !== "undefined" && module.exports) {
   (() => {
     "use strict";
     const $ = (id) => document.getElementById(id);
-    const fmt = (n) => n.toLocaleString("en-US");
-    const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+    const { t, num: fmt } = CVCI18n;
     const d3 = window.d3, BASINS = window.CVC_BASINS;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const VB = 1000;            // chart coordinates: the viewBox is -VB/2 .. VB/2, centre at 0
     const RMAX = VB / 2 - 16;
 
     if (!d3 || !BASINS) {
-      $("about").innerHTML = !d3
-        ? "<p>D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.</p>"
-        : "<p>No data: run <code>./viz.py site</code> and open the generated <code>site/basin.html</code>.</p>";
+      $("about").innerHTML = !d3 ? t("basin.nod3") : t("basin.nodata");
       return;
     }
 
@@ -101,9 +99,9 @@ if (typeof module !== "undefined" && module.exports) {
         chev.push(`M${cx + 7 * tx},${cy + 7 * ty}L${cx - 5 * tx + 5 * ty},${cy - 5 * ty - 5 * tx}L${cx - 5 * tx - 5 * ty},${cy - 5 * ty + 5 * tx}Z`);
       }
       gRing.append("path").attr("class", "chev").attr("d", chev.join(""));
-      gRing.append("text").attr("class", "center-n").attr("y", -8).text(`Cycle ${B.n}`);
-      gRing.append("text").attr("class", "center-t").attr("y", 18).text(`${plural(B.period_tricks, "trick")} · ${plural(B.period_steps, "card")}`);
-      gRing.append("text").attr("class", "center-t").attr("y", 40).text(B.swapped ? "A and B swap each lap" : "↻ forever");
+      gRing.append("text").attr("class", "center-n").attr("y", -8).text(t("basin.orbit", { n: B.n }));
+      gRing.append("text").attr("class", "center-t").attr("y", 18).text(t("basin.center.len", { tricks: B.period_tricks, cards: B.period_steps }));
+      gRing.append("text").attr("class", "center-t").attr("y", 40).text(B.swapped ? t("basin.center.swap") : t("basin.center.forever"));
 
       gLinks.selectAll("path").data(M.S.filter((s) => !s.onCycle)).join("path")
         .attr("class", (s) => "link" + (s.reached ? "" : " unreached")).attr("d", linkPath);
@@ -138,30 +136,25 @@ if (typeof module !== "undefined" && module.exports) {
 
     // ------------------------------------------------------------ text
 
-    const where = (s) => (s.onCycle ? `on the cycle (position ${s.i + 1} of ${M.P})` : `${plural(s.dist, "trick")} from the cycle`);
-
-    function upstream(s) {
-      const v = s.node.value - (s.deal ? 1 : 0);
-      if (s.onCycle) return v ? `${plural(v, "deal")} join${v === 1 ? "s" : ""} the cycle here` : "no deal joins the cycle here";
-      if (s.deal) return v ? `${plural(v, "other deal")} pass${v === 1 ? "es" : ""} through here` : "no other deal passes through here";
-      return v ? `${plural(v, "deal")} pass${v === 1 ? "es" : ""} through here` : "no game ever reaches this position";
-    }
+    const where = (s) => t("basin.where", { on: s.onCycle, i: s.i + 1, P: M.P, dist: s.dist });
+    const upstream = (s) => t("basin.up", { kind: s.onCycle ? "orbit" : s.deal ? "deal" : "other", v: s.node.value - (s.deal ? 1 : 0) });
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
     function handsHTML(s) {
       const row = (who, h) => `<div class="hand-row"><span class="who">${who}</span><span class="cards">${
         [...h].map((v) => `<i class="mini v${v}"></i>`).join("")}</span></div>`;
-      return s.deal ? row("A · 20 cards", s.L) + row("B · 20 cards", s.F)
-        : row(`leads · ${s.L.length}`, s.L) + row(`follows · ${s.F.length}`, s.F);
+      return s.deal ? row(t("basin.hand", { deal: true, p: "A" }), s.L) + row(t("basin.hand", { deal: true, p: "B" }), s.F)
+        : row(t("basin.hand", { lead: true, n: s.L.length }), s.L) + row(t("basin.hand", { lead: false, n: s.F.length }), s.F);
     }
 
     // Cards played from state s until the game reaches the cycle, checked against the data.
     function cardsToCycle(s) {
       let cards = 0;
       while (!s.onCycle) {
-        const t = CVC.playTrick([...s.L].map(Number), [...s.F].map(Number), B.rule);
+        const tr = CVC.playTrick([...s.L].map(Number), [...s.F].map(Number), B.rule);
         const n = M.S[s.next];
-        if (!t || CVC.dealStr(t.leader) !== n.L || CVC.dealStr(t.follower) !== n.F) console.warn("basin data and cvc.js disagree at state", s.i);
-        cards += t ? t.cards : 0;
+        if (!tr || CVC.dealStr(tr.leader) !== n.L || CVC.dealStr(tr.follower) !== n.F) console.warn("basin data and cvc.js disagree at state", s.i);
+        cards += tr ? tr.cards : 0;
         s = n;
       }
       return cards;
@@ -171,30 +164,23 @@ if (typeof module !== "undefined" && module.exports) {
       const c = (window.CVC_DATA && window.CVC_DATA.cycles || []).find((x) => x.n === B.n);
       const deals = M.S.filter((s) => s.deal).length;
       const reached = M.S.filter((s) => s.reached).length;
-      $("title").innerHTML = `Basin of cycle ${B.n}${B.known ? "" : '<span class="new">new</span>'}`;
-      document.title = `Basin of cycle ${B.n} · cavacamisa`;
+      $("title").innerHTML = t("basin.title", { n: B.n, known: B.known });
+      document.title = t("basin.doctitle", { n: B.n });
       $("about").innerHTML = `
-        <h2>Cycle ${B.n}</h2>
-        <p>Every game in this basin ends up repeating the same <b>${plural(B.period_tricks, "trick")}
-          (${plural(B.period_steps, "card")})</b> forever${B.swapped ? ", with A and B swapping places each lap" : ""}.</p>
+        <h2>${t("basin.orbit", { n: B.n })}</h2>
+        <p>${t("basin.about.p1", { tricks: B.period_tricks, cards: B.period_steps, swapped: B.swapped })}</p>
         <div class="stats">
-          <div class="stat"><div class="v">${fmt(M.S.length)}</div><div class="k">positions in the basin</div></div>
-          <div class="stat"><div class="v">${fmt(deals)}</div><div class="k">infinite deals</div></div>
-          <div class="stat"><div class="v">${fmt(M.P)}</div><div class="k">positions on the cycle</div></div>
-          <div class="stat"><div class="v">${plural(M.maxDist, "trick")}</div><div class="k">farthest from the cycle</div></div>
+          <div class="stat"><div class="v">${fmt(M.S.length)}</div><div class="k">${t("basin.st.states")}</div></div>
+          <div class="stat"><div class="v">${fmt(deals)}</div><div class="k">${t("basin.st.deals")}</div></div>
+          <div class="stat"><div class="v">${fmt(M.P)}</div><div class="k">${t("basin.st.onorbit")}</div></div>
+          <div class="stat"><div class="v">${t("basin.tricks", { n: M.maxDist })}</div><div class="k">${t("basin.st.far")}</div></div>
         </div>
-        <p>Each dot is a position between two tricks: two hands and an empty pile. Every position leads to exactly
-          one next position, so the lines run inward, from each dot to where its game goes next, until they reach
-          the ring. There the game goes round clockwise forever.</p>
-        <p>The outlined dots are <b>deals</b> (20 cards each): this basin holds every deal that ends in this cycle.
-          The colour is how many cards the player about to lead holds.</p>
-        <p>Only <b>${fmt(reached)} of the ${fmt(M.S.length)} positions</b> (${Math.round((100 * reached) / M.S.length)}%) ever
-          occur in a game: the deals, the positions their games pass through, and the cycle. The others lead into the
-          cycle too, but no deal leads to them: most positions cannot be produced by any trick.
-          <a href="#" id="only-link">${$("only").checked ? "Show all positions" : "Show only these"}</a>.</p>
-        ${B.known ? "" : `<p><b>New cycle</b>: found ${B.found === "swaps" ? "by swapping two cards of an infinite deal (outside the part of the full search done so far)"
-          : "by the current search"}, not yet in <code>known_cycles.txt</code>, so its number may still change.</p>`}
-        ${c && c.deals !== deals ? `<p><b>Warning</b>: the summary lists ${c.deals} deals for this cycle.</p>` : ""}`;
+        <p>${t("basin.about.p2")}</p>
+        <p>${t("basin.about.p3")}</p>
+        <p>${t("basin.about.p4", { reached, total: M.S.length, pct: Math.round((100 * reached) / M.S.length) })}
+          <a href="#" id="only-link">${$("only").checked ? t("basin.showall") : t("basin.showonly")}</a>.</p>
+        ${B.known ? "" : `<p>${t("basin.about.new", { swaps: B.found === "swaps" })}</p>`}
+        ${c && c.deals !== deals ? `<p>${t("basin.about.warn", { n: c.deals })}</p>` : ""}`;
       $("only-link").addEventListener("click", (e) => { e.preventDefault(); setOnly(!$("only").checked); });
     }
 
@@ -203,7 +189,7 @@ if (typeof module !== "undefined" && module.exports) {
       $("only").checked = on;
       $("chart").classList.toggle("only-reached", on);
       const a = $("only-link");
-      if (a) a.textContent = on ? "Show all positions" : "Show only these";
+      if (a) a.textContent = on ? t("basin.showall") : t("basin.showonly");
       if (B) updateURL();
     }
 
@@ -212,10 +198,10 @@ if (typeof module !== "undefined" && module.exports) {
       const by = Array(M.maxDist + 1).fill(0);
       for (const s of deals) by[s.dist]++;
       const top = Math.max(1, ...by);
-      $("bars").innerHTML = by.map((n, d) => `<span class="lbl">${d === 0 ? "on the cycle" : `${plural(d, "trick")} away`}</span>
+      $("bars").innerHTML = by.map((n, d) => `<span class="lbl">${d === 0 ? t("basin.bars.on") : t("basin.bars.away", { d })}</span>
         ${n ? `<div class="bar" style="width:${(100 * n) / top}%"></div>` : '<div class="zero"></div>'}<span>${fmt(n)}</span>`).join("");
-      $("deals").innerHTML = deals.map((s) => `<button type="button" data-i="${s.i}" title="Select this deal">
-        <span>${s.L}|${s.F}</span><span>${s.dist === 0 ? "on cycle" : `${s.dist} away`}</span></button>`).join("");
+      $("deals").innerHTML = deals.map((s) => `<button type="button" data-i="${s.i}" title="${t("basin.deal.title")}">
+        <span>${s.L}|${s.F}</span><span>${s.dist === 0 ? t("basin.deal.on") : t("basin.deal.away", { d: s.dist })}</span></button>`).join("");
     }
 
     function renderSel() {
@@ -226,18 +212,16 @@ if (typeof module !== "undefined" && module.exports) {
       const deal = s.L + s.F;
       let text;
       if (s.onCycle) {
-        text = `<p>This position is <b>${where(s)}</b>. ${upstream(s)[0].toUpperCase() + upstream(s).slice(1)}.</p>`;
+        text = t("basin.sel.orbit", { where: where(s), up: cap(upstream(s)) });
       } else {
-        const cards = cardsToCycle(s);
-        text = `<p>${s.deal ? "This game" : "From here, the game"} reaches the cycle after <b>${plural(s.dist, "trick")}</b>
-          (${plural(cards, "card")}), entering it at position ${s.node.ancestors().slice(-2)[0].data.i + 1} of ${M.P}.</p>
-          <p>${upstream(s)[0].toUpperCase() + upstream(s).slice(1)}.</p>`;
+        text = t("basin.sel.path", { deal: s.deal, dist: s.dist, cards: cardsToCycle(s), entry: s.node.ancestors().slice(-2)[0].data.i + 1, P: M.P,
+                                     up: cap(upstream(s)) });
       }
       const actions = s.deal ? `<div class="actions">
-          <a class="btn primary" href="game.html?deal=${deal}">Watch this game →</a>
-          <a class="btn" href="nearmiss.html?deal=${deal}">Swap two cards →</a></div>` : "";
-      box.innerHTML = `<div class="sel-head"><h2>${s.deal ? "Infinite deal" : "Position"}</h2>
-        <button type="button" id="clear" title="Clear the selection (Esc)">clear ✕</button></div>
+          <a class="btn primary" href="game.html?deal=${deal}">${t("basin.watch")}</a>
+          <a class="btn" href="nearmiss.html?deal=${deal}">${t("basin.swap")}</a></div>` : "";
+      box.innerHTML = `<div class="sel-head"><h2>${s.deal ? t("basin.sel.deal") : t("basin.sel.pos")}</h2>
+        <button type="button" id="clear" title="${t("basin.clear.title")}">${t("basin.clear")}</button></div>
         ${handsHTML(s)}${text}${actions}`;
       $("clear").addEventListener("click", () => select(null));
       box.hidden = false;
@@ -297,8 +281,8 @@ if (typeof module !== "undefined" && module.exports) {
         hoverI = i;
         gTop.selectAll("circle").data([s]).join("circle").attr("class", "halo")
           .attr("cx", pos[i][0]).attr("cy", pos[i][1]).attr("r", nodeR(s) + 4 / Math.sqrt(k));
-        $("tip").innerHTML = `<div class="t">${s.deal ? "Deal · " : ""}${where(s)}</div>${handsHTML(s)}
-          <div class="f">${upstream(s)} · click to select</div>`;
+        $("tip").innerHTML = `<div class="t">${t("basin.tip", { deal: s.deal, where: where(s) })}</div>${handsHTML(s)}
+          <div class="f">${t("basin.tip.f", { up: upstream(s) })}</div>`;
       }
       const tip = $("tip"), box = $("chart").getBoundingClientRect();
       tip.style.display = "block";
@@ -319,7 +303,7 @@ if (typeof module !== "undefined" && module.exports) {
       try {
         deal = CVC.parseDeal(text);
       } catch (e) {
-        message("Not a valid deal: it needs 40 cards (digits 0-3): 28 zeros and four each of 1, 2 and 3.");
+        message(t("deal.invalid"));
         return;
       }
       const str = CVC.dealStr(deal);
@@ -328,21 +312,20 @@ if (typeof module !== "undefined" && module.exports) {
       if (s) { message(null); select(s.i, true); return; }
       const r = CVC.play(deal, { rule: B.rule });
       if (r.outcome !== "loop") {
-        message(`That deal is finite: ${r.outcome} wins after ${plural(r.steps, "card")}.
-          <a href="game.html?deal=${str}">Watch it →</a>`);
+        message(t("basin.finite", { p: r.outcome, steps: r.steps, href: `game.html?deal=${str}` }));
         return;
       }
       const other = BASINS.find((b) => b.id === CVC.cycleId(CVC.cycleStates(r)));
-      if (!other) { message("That deal is infinite, but its cycle is not in the data (rerun <code>./viz.py site</code>)."); return; }
+      if (!other) { message(t("basin.notdata")); return; }
       show(other.n);
       s = inBasin(M);
-      message(`That deal is in the basin of cycle ${other.n}.`);
+      message(t("basin.found", { n: other.n }));
       if (s) select(s.i, true);
     }
 
     function init() {
-      $("cycle").innerHTML = BASINS.map((b) => `<option value="${b.n}">Cycle ${b.n}${b.known ? "" : " (new)"} · `
-        + `${plural(b.period_tricks, "trick")}, ${plural(b.states.filter((s) => s[0].length === 20).length, "deal")}</option>`).join("");
+      $("cycle").innerHTML = BASINS.map((b) => `<option value="${b.n}">${t("basin.option",
+        { n: b.n, known: b.known, tricks: b.period_tricks, deals: b.states.filter((s) => s[0].length === 20).length })}</option>`).join("");
       $("cycle").addEventListener("change", () => { message(null); show(+$("cycle").value); updateURL(); });
       $("find").addEventListener("submit", (e) => { e.preventDefault(); find($("deal").value); });
       $("only").addEventListener("change", () => setOnly($("only").checked));

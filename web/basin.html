@@ -103,11 +103,11 @@
 
 <div class="wrap">
   <div class="head">
-    <h1 id="title">Basin</h1>
-    <select id="cycle" aria-label="Cycle"></select>
+    <h1 id="title" data-t="basin.h"></h1>
+    <select id="cycle" data-t-attr="aria-label=basin.select.aria"></select>
     <form class="find" id="find" autocomplete="off">
-      <input type="text" id="deal" spellcheck="false" placeholder="Find a deal: A's 20 cards | B's 20 cards" aria-label="Find a deal">
-      <button class="btn" type="submit">Find</button>
+      <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">
+      <button class="btn" type="submit" data-t="basin.find"></button>
     </form>
   </div>
   <div class="msg" id="msg" hidden></div>
@@ -115,16 +115,16 @@
   <div class="layout">
     <section class="card chart-card">
       <div class="chart" id="chart">
-        <svg id="svg" role="img" aria-label="The basin of the cycle, drawn as trees around a ring"></svg>
+        <svg id="svg" role="img" data-t-attr="aria-label=basin.svg.aria"></svg>
         <div class="tip" id="tip"></div>
       </div>
       <div class="chart-foot">
-        <span class="ramp">leader's cards: few <i></i> many</span>
-        <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--seq-lo)" stroke="var(--ink)" stroke-width="1.6"/></svg>deal (20 cards each)</span>
-        <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg>the cycle, played clockwise</span>
-        <label class="switch"><input type="checkbox" id="only"> only positions that games reach</label>
-        <span>Scroll to zoom, drag to pan.</span>
-        <button class="btn" type="button" id="reset">Reset view</button>
+        <span class="ramp" data-t="basin.ramp"></span>
+        <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--seq-lo)" stroke="var(--ink)" stroke-width="1.6"/></svg><span data-t="basin.key.deal"></span></span>
+        <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg><span data-t="basin.key.orbit"></span></span>
+        <label class="switch"><input type="checkbox" id="only"> <span data-t="basin.only"></span></label>
+        <span data-t="basin.zoom"></span>
+        <button class="btn" type="button" id="reset" data-t="basin.reset"></button>
       </div>
     </section>
 
@@ -132,7 +132,7 @@
       <section class="card" id="about"></section>
       <section class="card sel" id="sel" hidden></section>
       <section class="card">
-        <h2>Infinite deals in this basin</h2>
+        <h2 data-t="basin.deals.h"></h2>
         <div class="bars" id="bars"></div>
         <div class="deal-list" id="deals"></div>
       </section>

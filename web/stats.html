@@ -107,23 +107,23 @@
 </header>
 
 <div class="wrap">
-  <div class="head"><h1>Statistics of random deals</h1></div>
+  <div class="head"><h1 data-t="st.h"></h1></div>
   <p class="intro" id="intro"></p>
   <div class="tiles" id="tiles"></div>
 
   <section class="card">
     <div class="sec-head">
-      <h2>Who wins, by the court cards A starts with</h2>
+      <h2 data-t="st.heat.h"></h2>
       <div class="controls">
-        <span>Panels by A's</span>
-        <div class="seg" role="radiogroup" aria-label="One panel per number of">
-          <label><input type="radio" name="by" value="1" checked><span>1s</span></label>
-          <label><input type="radio" name="by" value="2"><span>2s</span></label>
-          <label><input type="radio" name="by" value="3"><span>3s</span></label>
+        <span data-t="st.by"></span>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.by.aria">
+          <label><input type="radio" name="by" value="1" checked><span data-t="st.by1"></span></label>
+          <label><input type="radio" name="by" value="2"><span data-t="st.by2"></span></label>
+          <label><input type="radio" name="by" value="3"><span data-t="st.by3"></span></label>
         </div>
-        <div class="seg" role="radiogroup" aria-label="Colour by">
-          <label><input type="radio" name="metric" value="p" checked><span>Who wins</span></label>
-          <label><input type="radio" name="metric" value="len"><span>Mean length</span></label>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.metric.aria">
+          <label><input type="radio" name="metric" value="p" checked><span data-t="st.metric.p"></span></label>
+          <label><input type="radio" name="metric" value="len"><span data-t="st.metric.len"></span></label>
         </div>
       </div>
     </div>
@@ -137,19 +137,19 @@
 
   <section class="card">
     <div class="sec-head">
-      <h2>What a court card is worth</h2>
+      <h2 data-t="st.worth.h"></h2>
       <div class="controls">
-        <span>Measure A's hand by</span>
-        <div class="seg" role="radiogroup" aria-label="Measure A's hand by">
-          <label><input type="radio" name="measure" value="value" checked><span>Inferred value</span></label>
-          <label><input type="radio" name="measure" value="count"><span>Counting the cards</span></label>
+        <span data-t="st.measure"></span>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.measure">
+          <label><input type="radio" name="measure" value="value" checked><span data-t="st.measure.value"></span></label>
+          <label><input type="radio" name="measure" value="count"><span data-t="st.measure.count"></span></label>
         </div>
       </div>
     </div>
     <p class="note" id="worth-note"></p>
     <div class="worth">
       <div class="chart" id="worth-chart">
-        <svg id="worth-svg" role="img" aria-label="P(A wins) for each of the 125 starting hands against A's inferred value or count of court cards"></svg>
+        <svg id="worth-svg" role="img" data-t-attr="aria-label=st.worth.aria"></svg>
         <div class="tip" id="worth-tip"></div>
       </div>
       <div class="values" id="values"></div>
@@ -159,26 +159,26 @@
 
   <section class="card">
     <div class="sec-head">
-      <h2>How long a game lasts</h2>
+      <h2 data-t="st.len.h"></h2>
       <div class="controls">
-        <span>Count</span>
-        <div class="seg" role="radiogroup" aria-label="Length in">
-          <label><input type="radio" name="unit" value="cards" checked><span>Cards played</span></label>
-          <label><input type="radio" name="unit" value="tricks"><span>Tricks</span></label>
+        <span data-t="st.count"></span>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.unit.aria">
+          <label><input type="radio" name="unit" value="cards" checked><span data-t="st.unit.cards"></span></label>
+          <label><input type="radio" name="unit" value="tricks"><span data-t="st.unit.tricks"></span></label>
         </div>
       </div>
     </div>
     <p class="note" id="len-note"></p>
     <div class="two">
       <div>
-        <h3>Distribution</h3>
-        <p class="sub">Share of games lasting exactly n (linear scale).</p>
-        <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" aria-label="Distribution of game lengths"></svg><div class="tip" id="dist-tip"></div></div>
+        <h3 data-t="st.dist.h"></h3>
+        <p class="sub" data-t="st.dist.sub"></p>
+        <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" data-t-attr="aria-label=st.dist.aria"></svg><div class="tip" id="dist-tip"></div></div>
       </div>
       <div>
-        <h3>The tail</h3>
-        <p class="sub">Share of games lasting n or more (log scale): a straight line is an exponential tail.</p>
-        <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" aria-label="Share of games lasting at least n, log scale, with the exponential fit"></svg><div class="tip" id="tail-tip"></div></div>
+        <h3 data-t="st.tail.h"></h3>
+        <p class="sub" data-t="st.tail.sub"></p>
+        <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" data-t-attr="aria-label=st.tail.aria"></svg><div class="tip" id="tail-tip"></div></div>
       </div>
     </div>
   </section>

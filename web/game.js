@@ -1,5 +1,6 @@
 // game.js - the game watcher (game.html). Game logic is in cvc.js; data/summary.js
-// (written by `./viz.py site`) adds presets and the list of known cycles.
+// (written by `./viz.py site`) adds presets and the list of known cycles (orbits, on the site).
+// The texts are in strings.js ("game." keys).
 //
 // The table tracks every physical card (id = its position in the deal), so any change
 // of position - one card, a trick, a jump - is animated by moving each card from where
@@ -15,15 +16,13 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const DEAL_2017 = "0030202030310000031000100200002000000010";
-  const DATA = window.CVC_DATA || {
-    cycles: [], presets: [{ label: "The first infinite game found (2017)", deal: DEAL_2017 }],
-  };
+  const DATA = window.CVC_DATA || { cycles: [], presets: [{ kind: "start", deal: DEAL_2017 }] };
   const LAPS = 2;          // laps of a cycle drawn in the strip
   const EVAL = DATA.eval || null;  // the model's coefficients {c, w, games}, if any
   const CP = 200;          // replay checkpoint every CP cards
   const NAME = ["A", "B"];
-  const fmt = (n) => n.toLocaleString("en-US");
-  const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+  const { t, num: fmt } = CVCI18n;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const evalText = (p) => (p >= 0.5 ? `A ${Math.round(100 * p)}%` : `B ${Math.round(100 * (1 - p))}%`);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -51,13 +50,13 @@
   const currentRule = () => document.querySelector('input[name="rule"]:checked').value;
   const setRule = (r) => { const el = document.querySelector(`input[name="rule"][value="${r}"]`); if (el) el.checked = true; };
 
-  function load(text, t = 0, vsText = null) {
+  function load(text, t0 = 0, vsText = null) {
     let deal, vs = null;
     try {
       deal = CVC.parseDeal(text);
       if (vsText) vs = CVC.parseDeal(vsText);
     } catch (e) {
-      $("error").textContent = "Not a valid deal: it needs 40 cards (digits 0-3): 28 zeros and four each of 1, 2 and 3.";
+      $("error").textContent = t("deal.invalid");
       $("error").hidden = false;
       return false;
     }
@@ -87,7 +86,7 @@
     $("scrub").max = maxT();
     $("b-end").title = endTitle();
     drawStrip();
-    goto(t, 0);
+    goto(t0, 0);
     return true;
   }
 
@@ -122,9 +121,9 @@
     const n = g.outcome === "loop" ? g.muTricks + LAPS * g.periodTricks : g.boundary.length;
     const rows = [];
     for (let i = 0; i < n; i++) {
-      const t = CVC.boundaryStep(g, i);
-      const s = CVC.stateAt(g, t);
-      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: t, lap: s.lap, end: false,
+      const step = CVC.boundaryStep(g, i);
+      const s = CVC.stateAt(g, step);
+      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: step, lap: s.lap, end: false,
                   p: EVAL ? CVC.evaluate(EVAL, s.hands[0], s.cur) : null });
     }
     if (g.outcome !== "loop") {
@@ -175,50 +174,43 @@
     if (g.outcome === "loop") {
       $("badge").textContent = "∞";
       $("badge").className = "badge loop";
-      $("outcome").textContent = who() + "Infinite game";
-      stats.push([fmt(g.muTricks), "tricks before the cycle"], [fmt(g.periodTricks), "tricks per lap"],
-                 [fmt(g.periodSteps), "cards per lap"]);
-      explain = `After <b>${plural(g.muTricks, "trick")}</b> (${plural(g.muSteps, "card")}) the game enters a cycle and repeats
-        every <b>${plural(g.periodTricks, "trick")}</b> (${plural(g.periodSteps, "card")}) forever`
-        + (g.swapped ? ", with A and B swapping places each lap." : ".");
+      $("outcome").textContent = who() + t("game.infinite");
+      stats.push([fmt(g.muTricks), t("game.st.before")], [fmt(g.periodTricks), t("game.st.ptricks")],
+                 [fmt(g.periodSteps), t("game.st.pcards")]);
+      explain = t("game.ex.loop", { mu: g.muTricks, muSteps: g.muSteps, P: g.periodTricks, PSteps: g.periodSteps, swapped: g.swapped });
       const id = CVC.cycleId(CVC.cycleStates(g));
       const c = DATA.cycles.find((x) => x.id === id);
       if (c) {
-        explain += ` This is <b>cycle ${c.n}</b>${c.known ? "" : " (new: not yet in known_cycles.txt)"}:
-          ${plural(c.deals, "deal")} end in it.
-          <a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">See this deal in the basin →</a>`;
+        explain += t("game.ex.orbit", { n: c.n, known: c.known, deals: c.deals, href: `basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}` });
       } else if (DATA.cycles.length) {
-        explain += " <b>This cycle is not in the list of known cycles.</b>";
+        explain += t("game.ex.unknown");
       }
     } else {
       const loser = g.outcome === "A" ? "B" : "A";
       $("badge").textContent = g.outcome;
       $("badge").className = "badge";
-      $("outcome").textContent = `${who()}${g.outcome} wins`;
+      $("outcome").textContent = who() ? who() + t("game.wins", { p: g.outcome }) : cap(t("game.wins", { p: g.outcome }));
       let longest = g.steps - g.boundary[g.boundary.length - 1].steps;
       for (let i = 1; i < g.boundary.length; i++) longest = Math.max(longest, g.boundary[i].steps - g.boundary[i - 1].steps);
-      stats.push([fmt(g.steps), "cards played"], [fmt(g.captures), "tricks"], [fmt(longest), "cards in the longest trick"]);
-      explain = `${loser} runs out of cards after <b>${plural(g.steps, "card")}</b> and ${plural(g.captures, "trick")}.
-        A random deal lasts about 190 cards.`;
+      stats.push([fmt(g.steps), t("game.st.cards")], [fmt(g.captures), t("game.st.tricks")], [fmt(longest), t("game.st.longest")]);
+      explain = t("game.ex.finite", { loser, steps: g.steps, tricks: g.captures });
     }
-    if (EVAL) stats.push([evalText(games[shown].rows[0].p), "the model's eval at the deal"]);
-    if (g.rule === "empty") explain += ` <a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">Swap two of its cards: near-misses →</a>`;
+    if (EVAL) stats.push([evalText(games[shown].rows[0].p), t("game.st.eval")]);
+    if (g.rule === "empty") explain += t("game.ex.nearmiss", { href: `nearmiss.html?deal=${CVC.dealStr(g.deal)}` });
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
     $("explain").innerHTML = explain;
   }
 
   // ---------------------------------------------------------------- compare mode
 
-  const LABEL = ["This deal", "After the swap"];
+  const LABEL = [t("game.lbl.this"), t("game.lbl.swap")];
   const who = () => (games.length > 1 ? LABEL[shown] + ": " : "");
-  const shortOutcome = (g) => (g.outcome === "loop" ? "∞" : `${g.outcome} wins`);
-  const ordinal = (k) => k + ((k % 100 >= 11 && k % 100 <= 13) ? "th" : ["th", "st", "nd", "rd"][k % 10] || "th");
-  const posName = (p) => `${NAME[p < 20 ? 0 : 1]}'s ${ordinal((p % 20) + 1)}`;
+  const shortOutcome = (g) => (g.outcome === "loop" ? "∞" : t("game.wins", { p: g.outcome }));
 
   function outcomeLong(g) {
-    if (g.outcome !== "loop") return `ends after ${plural(g.steps, "card")} (${g.outcome} wins)`;
+    if (g.outcome !== "loop") return t("game.out.ends", { steps: g.steps, p: g.outcome });
     const c = DATA.cycles.find((x) => x.id === CVC.cycleId(CVC.cycleStates(g)));
-    return `goes on forever${c ? ` (cycle ${c.n})` : ""}`;
+    return t("game.out.forever", { n: c ? c.n : 0 });
   }
 
   function renderCompare() {
@@ -229,16 +221,16 @@
     const [a, b] = games.map((G) => G.g.deal);
     const diff = [...Array(40).keys()].filter((p) => a[p] !== b[p]);
     const swap = diff.length === 2 && a[diff[0]] === b[diff[1]] && a[diff[1]] === b[diff[0]];
-    LABEL[1] = swap ? "After the swap" : "The other deal";
+    LABEL[1] = swap ? t("game.lbl.swap") : t("game.lbl.other");
     document.querySelectorAll('input[name="show"]').forEach((el) => { el.checked = +el.value === shown; });
     $("show-0").textContent = `${LABEL[0]} · ${shortOutcome(games[0].g)}`;
     $("show-1").textContent = `${LABEL[1]} · ${shortOutcome(games[1].g)}`;
-    const what = swap ? `differ by a swap of ${posName(diff[0])} card (a ${a[diff[0]]}) and ${posName(diff[1])} (a ${a[diff[1]]})`
-      : `differ at ${plural(diff.length, "position")}`;
-    $("compare-text").innerHTML = `The two deals ${what}, marked <span class="mark-dot"></span> on the table. `
-      + (part ? `Both games play the same first ${plural(part - 1, "card")}; <b>card ${fmt(part)}</b> (trick ${fmt(partRow + 1)}) is one of
-          ${swap ? "the two swapped" : "these"} cards, and from there they part: this deal ${outcomeLong(games[0].g)}, the other ${outcomeLong(games[1].g)}.`
-        : "These cards are never played, so the two games are the same.");
+    const [p0, p1] = diff;
+    const what = swap ? t("game.cmp.swap", { p0: NAME[p0 < 20 ? 0 : 1], k0: (p0 % 20) + 1, v0: a[p0], p1: NAME[p1 < 20 ? 0 : 1], k1: (p1 % 20) + 1, v1: a[p1] })
+      : t("game.cmp.diff", { n: diff.length });
+    $("compare-text").innerHTML = t("game.cmp.intro", { what })
+      + (part ? t("game.cmp.part", { same: part - 1, card: part, trick: partRow + 1, swap, o0: outcomeLong(games[0].g), o1: outcomeLong(games[1].g) })
+        : t("game.cmp.same"));
   }
 
   function showGame(k) {
@@ -355,43 +347,41 @@
 
   function narrate(ev) {
     const s = cur.state;
-    if (!ev) return `${NAME[s.cur]} leads the first trick.`;
+    if (!ev) return t("game.nar.first", { p: NAME[s.cur] });
     const P = NAME[ev.by], O = NAME[1 - ev.by];
     const paying = prev && prev.penalty > 0;
     let text;
     if (ev.capturedBy >= 0) {
-      text = `${P} pays a 0 and has paid in full: <b>${NAME[ev.capturedBy]} takes the pile</b>
-        (${plural(ev.taken, "card")}) and leads the next trick.`;
+      text = t("game.nar.take", { p: P, x: NAME[ev.capturedBy], n: ev.taken });
     } else if (ev.card > 0) {
-      text = `${P} ${paying ? "answers with" : "plays"} a <b>${ev.card}</b>: ${paying ? "now " : ""}${O} must pay ${plural(ev.card, "card")}.`;
+      text = t("game.nar.court", { p: P, o: O, card: ev.card, paying });
     } else if (paying) {
-      text = `${P} pays a 0 (${s.penalty} more to go).`;
+      text = t("game.nar.pay0", { p: P, left: s.penalty });
     } else {
-      text = `${P} plays a 0.`;
+      text = t("game.nar.play0", { p: P });
     }
-    if (s.over) text += ` <b>${s.over} wins</b>: ${s.over === "A" ? "B" : "A"} has no cards left.`;
-    if (part && s.steps === part) text += " <b>The two games part here</b>: this is one of the swapped cards.";
+    if (s.over) text += t("game.nar.over", { w: s.over, l: s.over === "A" ? "B" : "A" });
+    if (part && s.steps === part) text += t("game.nar.part");
     return text;
   }
 
   function render(dur = 0) {
     const s = cur.state;
     placeCards(dur);
-    $("count-a").textContent = plural(s.hands[0].length, "card");
-    $("count-b").textContent = plural(s.hands[1].length, "card");
+    $("count-a").textContent = t("game.count", { n: s.hands[0].length });
+    $("count-b").textContent = t("game.count", { n: s.hands[1].length });
     $("player-a").classList.toggle("to-play", !s.over && s.cur === 0);
     $("player-b").classList.toggle("to-play", !s.over && s.cur === 1);
     $("pile-empty").hidden = s.pile.length > 0;
-    $("owed").innerHTML = s.penalty ? `${NAME[s.cur]} owes <b>${s.penalty}</b>` : "";
+    $("owed").innerHTML = s.penalty ? t("game.owes", { p: NAME[s.cur], n: s.penalty }) : "";
     $("narration").innerHTML = narrate(s.last);
     renderEval();
 
     const lap = lapOf(s.steps);
     $("status").textContent = (game.outcome === "loop"
-      ? `Card ${fmt(s.steps)} · trick ${fmt(s.captures + 1)} · `
-        + (lap >= 0 ? `in the cycle, lap ${fmt(lap + 1)}` : `the cycle starts at trick ${fmt(game.muTricks + 1)}`)
-      : `Card ${fmt(s.steps)} of ${fmt(game.steps)} · trick ${fmt(Math.min(s.captures + 1, game.captures + (s.over ? 0 : 1)))}`)
-      + (T > s.steps ? ` · the other game is at card ${fmt(T)}` : "");
+      ? t("game.status.loop", { card: s.steps, trick: s.captures + 1, lap: lap + 1, start: game.muTricks + 1 })
+      : t("game.status.finite", { card: s.steps, total: game.steps, trick: Math.min(s.captures + 1, game.captures + (s.over ? 0 : 1)) }))
+      + (T > s.steps ? t("game.status.other", { t: T }) : "");
     const pos = String(Math.min(T, maxT()));
     if (!scrubbing && $("scrub").value !== pos) $("scrub").value = pos;
     drawOverlay();
@@ -409,8 +399,8 @@
     const num = $("ev-num");
     num.textContent = Math.round(100 * Math.max(p, 1 - p));
     num.className = "ev-num " + (p >= 0.5 ? "top" : "bottom");
-    const text = over ? `${cur.state.over} has won` : `Eval at the start of this trick: ${evalText(p)}, the model's chance to win`;
-    bar.title = text + (over ? "" : " (a rough model of the statistics page: it counts only the court cards each player holds)");
+    const text = over ? t("game.eval.won", { p: cur.state.over }) : t("game.eval.at", { e: evalText(p) });
+    bar.title = text + (over ? "" : t("game.eval.model"));
     bar.setAttribute("aria-label", text);
   }
 
@@ -463,7 +453,7 @@
   }
   const nextTrick = () => goto(CVC.boundaryStep(game, cur.state.captures + 1));
   const toEnd = () => goto(game.outcome === "loop" ? game.muSteps : game.steps);
-  const endTitle = () => (game.outcome === "loop" ? "Start of the cycle (End)" : "End (End)");
+  const endTitle = () => (game.outcome === "loop" ? t("game.b.endorbit") : t("game.b.end"));
 
   // ---------------------------------------------------------------- strip
 
@@ -511,7 +501,7 @@
     ctx.fillStyle = C.ink2;
     for (let i = 0; i < n; i++) {
       const end = !two && games[0].rows[i].end;
-      if (end || i === 0 || (i + 1) % every === 0) ctx.fillText(end ? "end" : fmt(i + 1), LEFT - 7, TOP + i * py + ch / 2 + 3);
+      if (end || i === 0 || (i + 1) % every === 0) ctx.fillText(end ? t("game.strip.end") : fmt(i + 1), LEFT - 7, TOP + i * py + ch / 2 + 3);
     }
     games.forEach((G, k) => drawOne(ctx, C, G, ox[k] + half, k));
     if (two && partRow >= 0) {  // where the games part
@@ -585,13 +575,14 @@
         ctx.moveTo(bx - 4, yA); ctx.lineTo(bx, yA); ctx.lineTo(bx, yB); ctx.lineTo(bx - 4, yB);
         ctx.stroke();
         ctx.fillStyle = C.loop;
-        ctx.fillText(L === 0 ? "cycle" : `lap ${L + 1}`, bx + (two ? 4 : 6), yA + 9);
+        ctx.fillText(L === 0 ? t("game.strip.orbit") : t("game.strip.lap", { n: L + 1 }), bx + (two ? 4 : 6), yA + 9);
       }
-      ctx.fillText("↻ forever", bx - 4, TOP + n * py + 16);
+      const ever = t("game.strip.forever");  // moved left if it would pass the block's edge (the words differ by language)
+      ctx.fillText(ever, Math.min(bx - 4, geo.ox[k] + geo.BW - 2 - ctx.measureText(ever).width), TOP + n * py + 16);
     } else {
       ctx.fillStyle = C.ink;
       ctx.font = "600 10px system-ui, sans-serif";
-      ctx.fillText(`${g.outcome} wins`, bx - 4, TOP + (n - 1) * py + ch / 2 + 3.5);
+      ctx.fillText(t("game.wins", { p: g.outcome }), bx - 4, TOP + (n - 1) * py + ch / 2 + 3.5);
     }
   }
 
@@ -603,7 +594,7 @@
     ctx.font = "600 10px system-ui, sans-serif";
     ctx.fillStyle = C.ink2;
     ctx.textAlign = "center";
-    ctx.fillText("eval", xm, hy);
+    ctx.fillText(t("game.strip.eval"), xm, hy);
     ctx.fillStyle = C.hair;
     ctx.fillRect(x0, TOP - 4, EW, 1);
     ctx.fillRect(xm - 0.5, TOP - 4, 1, rows.length * py + 4);
@@ -672,12 +663,12 @@
     const tip = $("tip"), wrap = $("strip-wrap");
     if (i < 0) { tip.style.display = "none"; return; }
     const r = games[hoverStrip].rows[i];
-    const parts = [r.end ? "End of the game" : `Trick ${fmt(i + 1)}`, `after ${plural(r.steps, "card")}`,
+    const parts = [r.end ? t("game.tip.end") : t("game.tip.trick", { n: i + 1 }), t("game.tip.after", { n: r.steps }),
                    `A ${r.a.length} · B ${r.b.length}`];
     if (games.length > 1) parts.unshift(LABEL[hoverStrip]);
-    if (!r.end) parts.push(`${NAME[r.lead]} leads`);
-    if (EVAL && !r.end) parts.push(`eval ${evalText(r.p)}`);
-    if (r.lap >= 0) parts.push(`cycle, lap ${r.lap + 1}`);
+    if (!r.end) parts.push(t("game.tip.leads", { p: NAME[r.lead] }));
+    if (EVAL && !r.end) parts.push(t("game.tip.eval", { e: evalText(r.p) }));
+    if (r.lap >= 0) parts.push(t("game.tip.lap", { n: r.lap + 1 }));
     tip.textContent = parts.join("  ·  ");
     tip.style.display = "block";
     const box = wrap.getBoundingClientRect();
@@ -690,10 +681,10 @@
   // ---------------------------------------------------------------- wiring
 
   function toast(msg) {
-    const t = $("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 1600);
+    const box = $("toast");
+    box.textContent = msg;
+    box.classList.add("show");
+    setTimeout(() => box.classList.remove("show"), 1600);
   }
 
   function copyLink() {
@@ -706,10 +697,10 @@
       let ok = false;
       try { ok = document.execCommand("copy"); } catch (e) { /* refused */ }
       ta.remove();
-      toast(ok ? "Link copied" : "Couldn't copy the link: copy the address instead");
+      toast(ok ? t("game.copied") : t("game.copyfail"));
     };
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(url).then(() => toast("Link copied"), fallback);
+      navigator.clipboard.writeText(url).then(() => toast(t("game.copied")), fallback);
     } else {
       fallback();
     }
@@ -719,7 +710,7 @@
     const v = Math.round(+$("speed").value);
     speed = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, v))] || 5;
     $("speed-v").textContent = `${speed}/s`;
-    $("speed").setAttribute("aria-valuetext", `${speed} cards per second`);
+    $("speed").setAttribute("aria-valuetext", t("game.speed.text", { n: speed }));
   }
 
   function init() {
@@ -727,8 +718,8 @@
     document.querySelectorAll('input[name="show"]').forEach((el) => el.addEventListener("change", () => { pause(); showGame(+el.value); }));
     $("compare-close").addEventListener("click", () => load(CVC.dealStr(games[0].g.deal), T));
     const sel = $("presets");
-    sel.innerHTML = '<option value="" disabled>Interesting deals…</option>'
-      + DATA.presets.map((p, i) => `<option value="${i}">${p.label}</option>`).join("");
+    sel.innerHTML = `<option value="" disabled>${t("game.presets.head")}</option>`
+      + DATA.presets.map((p, i) => `<option value="${i}">${t("game.preset", p)}</option>`).join("");
     sel.selectedIndex = 0;
     sel.addEventListener("change", () => load(DATA.presets[+sel.value].deal));
 
