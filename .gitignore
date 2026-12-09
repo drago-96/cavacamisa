@@ -6,6 +6,7 @@ cvc_gpu
 cvc_gpu_cpu
 .test_*.txt
 __pycache__/
+*.pyc
 
 # python environment; generated figures and site (viz.py)
 .venv/
