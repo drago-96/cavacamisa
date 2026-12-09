@@ -6,13 +6,13 @@
 // state in its own hash. Hash names:
 //   #game  #game-<40 digits>  #game-random  (+ -vs<40 digits> to compare, -must for the other end rule)
 //   #basin-<n>  #basin-<n>-<40 digits>  #basin-<n>-s<state>  (+ -reached)
-//   #nearmiss  #nearmiss-<40 digits>
+//   #nearmiss  #nearmiss-<40 digits>  #stats
 // A framed page reports its state to the router, and links between the pages go through it.
 const CVCNav = (() => {
   "use strict";
   const W = typeof window !== "undefined" ? window : null;
   const framed = !!W && W.name === "cvc-view" && W.parent !== W;
-  const PAGES = ["game", "basin", "nearmiss"];
+  const PAGES = ["game", "basin", "nearmiss", "stats"];
   const isDeal = (d) => /^[0-3]{40}$/.test(d || "");
 
   // Query parameters of a page -> hash name, and back.
@@ -23,6 +23,7 @@ const CVCNav = (() => {
         + (q.get("rule") === "must" ? "-must" : "");
     }
     if (page === "nearmiss") return "nearmiss" + (isDeal(q.get("deal")) ? "-" + q.get("deal") : "");
+    if (page === "stats") return "stats";
     if (page === "basin") {
       let h = "basin-" + (/^\d+$/.test(q.get("cycle") || "") ? q.get("cycle") : "1");
       const d = q.get("deal") || "";
@@ -54,7 +55,7 @@ const CVCNav = (() => {
   function hashOfHref(href) {
     if (!href || href.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(href)) return null;
     const [path, query = ""] = href.split("#")[0].split("?");
-    const m = path.match(/(?:^|\/)(index|game|basin|nearmiss)\.html$/);
+    const m = path.match(/(?:^|\/)(index|game|basin|nearmiss|stats)\.html$/);
     if (!m) return path === "" || path === "./" ? "" : null;
     return m[1] === "index" ? "" : toHash(m[1], new URLSearchParams(query));
   }

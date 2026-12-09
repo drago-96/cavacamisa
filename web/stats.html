@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistics · cavacamisa</title>
+<meta name="claude:search" content="Statistics of cavacamisa, the Italian beggar-my-neighbour, from a billion random deals: heatmaps of who wins by the court cards each player starts with, what each court card is worth, and how long games last, with the exponential tail of the longest games.">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* P(A wins): B more (plum) <- 50% (neutral) -> A more (green), viz.DIVERGING; dark: its own steps.
+     Length: one neutral ramp, short -> long. A's 1s (blue, the colour of the 1 card): none -> four. */
+  :root {
+    --div: #722c6e, #8c5387, #a579a1, #be9fba, #d7c6d5, #efefef, #c7d0c0, #a0b293, #7b9467, #57773b, #345a00;
+    --len-lo: #e4e4e4; --len-hi: #262626;
+    --ones: #9eceff, #70aefb, #4f8bd6, #2d69b2, #204b7f;
+    --dot-edge: rgba(0, 0, 0, 0.28);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --div: #d98cd2, #b67ab0, #94688f, #735770, #534652, #353535, #464e3f, #576848, #698250, #7c9e58, #8fbb5f;
+      --len-lo: #333333; --len-hi: #ececec;
+      --ones: #224e82, #306cb5, #528ed9, #73b1ff, #a4d5ff;
+      --dot-edge: rgba(255, 255, 255, 0.3);
+    }
+  }
+  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0.6rem 0 0.3rem; }
+  .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 1rem; }
+  .intro b { color: var(--ink); font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+  .tile-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+               padding: 0.7rem 0.9rem; }
+  .tile-stat .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile-stat .k { font-size: 0.85rem; }
+  .tile-stat .s { font-size: 0.78rem; color: var(--ink-2); margin-top: 0.15rem; }
+  section.card { margin-bottom: 1rem; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
+  .sec-head h2 { font-size: 1.1rem; margin: 0 auto 0 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.82rem; color: var(--ink-2); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 30px; }
+  .seg label { display: flex; align-items: center; padding: 0 0.65rem; cursor: pointer; font-size: 0.84rem; color: var(--ink-2); background: var(--surface); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--ink); font-weight: 600; }
+  .seg label:has(input:checked) { background: var(--page); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--v1); outline-offset: -2px; }
+  .note { font-size: 0.86rem; color: var(--ink-2); margin: 0.3rem 0 0.6rem; max-width: 60rem; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .axis path, .chart .axis line { stroke: var(--axis); }
+  .chart .axis text { fill: var(--ink-2); font-size: 11px; }
+  .chart .grid line { stroke: var(--hairline); }
+  .chart .grid path { display: none; }
+  .chart .ref { stroke: var(--axis); stroke-dasharray: 4 3; fill: none; }
+  .chart .model { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+  .chart .line { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .chart .line.cmp { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 3; }
+  .chart .area { fill: var(--ink); opacity: 0.1; }
+  .chart .fit { stroke: var(--loop); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .chart .mark { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; }
+  .chart .label { fill: var(--ink); font-size: 11px; }
+  .chart .label.loop { fill: var(--loop); }
+  .chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+  .chart .hit { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+  .chart .dot { stroke: var(--dot-edge); stroke-width: 1; }
+  .chart .axis-title { fill: var(--ink-2); font-size: 11.5px; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.8rem; display: none;
+         z-index: 5; max-width: 22rem; font-variant-numeric: tabular-nums; }
+  .tip .t { font-weight: 600; margin-bottom: 0.2rem; }
+  .tip .f { color: var(--ink-2); }
+
+  /* heatmaps */
+  .heat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem 1rem; margin-top: 0.4rem; }
+  @media (max-width: 1100px) { .heat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .heat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .heat .panel-title { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+  .heat .val { font-size: 12px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+  .heat .cell.on { stroke: var(--ink); stroke-width: 2.5; }
+  .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--ink-2); }
+  .legend-row svg { display: block; overflow: visible; }
+  .legend-row svg text { fill: var(--ink-2); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .key { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+  /* card worth */
+  .worth { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem 1.5rem; align-items: start; }
+  @media (max-width: 900px) { .worth { grid-template-columns: minmax(0, 1fr); } }
+  .values { display: flex; flex-direction: column; gap: 0.45rem; }
+  .values .row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
+  .values .row .tile { width: 18px; height: 26px; font-size: 13px; }
+  .values .row .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--ink); }
+  .values .row .num { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 2.6rem; }
+  .values p { font-size: 0.84rem; color: var(--ink-2); margin: 0.4rem 0 0; }
+
+  /* lengths */
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2rem; }
+  @media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .two h3 { font-size: 0.95rem; margin: 0.4rem 0 0.2rem; }
+  .two .sub { font-size: 0.82rem; color: var(--ink-2); margin: 0 0 0.3rem; }
+  footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">cavacamisa</a>
+  <nav><a href="index.html">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a><a href="stats.html" aria-current="page">Statistics</a></nav>
+</header>
+
+<div class="wrap">
+  <div class="head"><h1>Statistics of random deals</h1></div>
+  <p class="intro" id="intro"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2>Who wins, by the court cards A starts with</h2>
+      <div class="controls">
+        <span>Panels by A's</span>
+        <div class="seg" role="radiogroup" aria-label="One panel per number of">
+          <label><input type="radio" name="by" value="1" checked><span>1s</span></label>
+          <label><input type="radio" name="by" value="2"><span>2s</span></label>
+          <label><input type="radio" name="by" value="3"><span>3s</span></label>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Colour by">
+          <label><input type="radio" name="metric" value="p" checked><span>Who wins</span></label>
+          <label><input type="radio" name="metric" value="len"><span>Mean length</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="heat-note"></p>
+    <div class="chart">
+      <div class="heat" id="heat"></div>
+      <div class="tip" id="heat-tip"></div>
+    </div>
+    <div class="legend-row" id="heat-legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2>What a court card is worth</h2>
+      <div class="controls">
+        <span>Measure A's hand by</span>
+        <div class="seg" role="radiogroup" aria-label="Measure A's hand by">
+          <label><input type="radio" name="measure" value="value" checked><span>Inferred value</span></label>
+          <label><input type="radio" name="measure" value="count"><span>Counting the cards</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="worth-note"></p>
+    <div class="worth">
+      <div class="chart" id="worth-chart">
+        <svg id="worth-svg" role="img" aria-label="P(A wins) for each of the 125 starting hands against A's inferred value or count of court cards"></svg>
+        <div class="tip" id="worth-tip"></div>
+      </div>
+      <div class="values" id="values"></div>
+    </div>
+    <div class="legend-row" id="worth-legend"></div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2>How long a game lasts</h2>
+      <div class="controls">
+        <span>Count</span>
+        <div class="seg" role="radiogroup" aria-label="Length in">
+          <label><input type="radio" name="unit" value="cards" checked><span>Cards played</span></label>
+          <label><input type="radio" name="unit" value="tricks"><span>Tricks</span></label>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="len-note"></p>
+    <div class="two">
+      <div>
+        <h3>Distribution</h3>
+        <p class="sub">Share of games lasting exactly n (linear scale).</p>
+        <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" aria-label="Distribution of game lengths"></svg><div class="tip" id="dist-tip"></div></div>
+      </div>
+      <div>
+        <h3>The tail</h3>
+        <p class="sub">Share of games lasting n or more (log scale): a straight line is an exponential tail.</p>
+        <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" aria-label="Share of games lasting at least n, log scale, with the exponential fit"></svg><div class="tip" id="tail-tip"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+
+<script src="vendor/d3.min.js" onerror="void 0"></script>
+<script src="nav.js"></script>
+<script src="data/summary.js" onerror="void 0"></script>
+<script src="data/stats.js" onerror="void 0"></script>
+<script src="stats.js"></script>
+</body>
+</html>

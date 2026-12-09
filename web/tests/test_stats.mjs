@@ -1,0 +1,87 @@
+// Checks the statistics page (web/stats.js): what StatsModel derives from data/stats.js must match
+// the numbers analysis.py computed (data/stats.js `check`, written by ./viz.py site), and the data
+// must add up.
+//   node web/tests/test_stats.mjs SITE_DIR
+import { readFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import vm from "node:vm";
+
+const require = createRequire(import.meta.url);
+const M = require("../stats.js");
+const site = process.argv[2];
+if (!existsSync(path.join(site, "data/stats.js"))) {
+  console.log("no data/stats.js (no runs/random sample, or --known-only): statistics page not checked");
+  process.exit(0);
+}
+const ctx = { window: {} };
+vm.createContext(ctx);
+vm.runInContext(readFileSync(path.join(site, "data/stats.js"), "utf8"), ctx);
+const D = ctx.window.CVC_STATS, C = D.check;
+
+let bad = 0, n = 0;
+const fail = (msg) => { if (++bad <= 20) console.log("MISMATCH " + msg); };
+const close = (name, got, want, tol = 1e-9) => {
+  n++;
+  if (!(Math.abs(got - want) <= tol * Math.max(1, Math.abs(want)))) fail(`${name}: page ${got}, analysis.py ${want}`);
+};
+
+// the data adds up
+const H = M.hands(D);
+const sum = (f) => H.reduce((s, h) => s + f(h), 0);
+close("hands", H.length, 125);
+close("games", sum((h) => h.games), D.sample.games);
+close("A wins", sum((h) => h.A), D.sample.A);
+close("loops", sum((h) => h.loop), D.sample.loop);
+close("share of all deals", sum((h) => h.share), 1, 1e-12);
+for (const unit of ["cards", "tricks"]) {
+  close(`${unit} histogram`, D.lengths[unit].reduce((a, b) => a + b, 0), D.sample.games - D.sample.loop);
+}
+close("total cards", sum((h) => h.cards * (h.games - h.loop)), D.lengths.cards.reduce((s, c, k) => s + k * c, 0), 1e-12);
+
+// what the page shows
+close("A wins overall", D.sample.A / D.sample.games, C.A);
+for (const key of ["value", "count"]) {
+  const [mx, mean] = M.misses(H, D.fit[key]);
+  close(`largest miss (${key})`, mx, C[`miss_${key}`][0], 1e-9);
+  close(`average miss (${key})`, mean, C[`miss_${key}`][1], 1e-9);
+}
+const [lead, at] = M.lead(H);
+close("leading effect", lead, C.lead[0]);
+close("leading effect at", at, C.lead[1]);
+for (const unit of ["cards", "tricks"]) {
+  const s = M.summary(D.lengths[unit]);
+  close(`median ${unit}`, s.median, C[`length_${unit}`][0]);
+  close(`mean ${unit}`, s.mean, C[`length_${unit}`][1]);
+  close(`longest ${unit}`, s.max, C[`length_${unit}`][2]);
+  close(`extrapolated longest ${unit}`, M.longest(D.tail[unit], D.all_deals), C[`longest_${unit}`]);
+  const surv = M.survival(D.lengths[unit]);
+  close(`survival at 0 (${unit})`, surv[0], 1);
+}
+// the full search's lengths (the length charts use them when present)
+const R = D.run;
+if (R) {
+  close("search outcomes", R.A + R.B + R.loop, R.games);
+  close("search fraction", R.fraction > 0 && R.fraction <= 1 ? 1 : 0, 1);
+  for (const unit of ["cards", "tricks"]) {
+    const s = M.summary(R.lengths[unit]);
+    close(`search ${unit} histogram`, s.games, R.games - R.loop);
+    close(`search median ${unit}`, s.median, C[`run_length_${unit}`][0]);
+    close(`search mean ${unit}`, s.mean, C[`run_length_${unit}`][1]);
+    close(`search longest ${unit}`, s.max, C[`run_length_${unit}`][2]);
+    // records.txt has every game of 4096 cards or more (but not every game of many tricks)
+    if (unit === "cards") close("search longest cards = its record", s.max, R.longest.cards.n);
+    close(`search extrapolated longest ${unit}`, M.longest(R.tail[unit], D.all_deals), C[`run_longest_${unit}`]);
+  }
+} else {
+  console.log("no full search in the data: its length charts not checked");
+}
+
+// the value scale: all twelve court cards = 4 (1 + rel2 + rel3); a hand's value is the fit's linear term
+const f = D.fit.value;
+close("total value", M.value(f, [4, 4, 4]), f.total);
+close("model at equal value", M.curve(f, f.total / 2), 1 / (1 + Math.exp(-f.c)));
+close("model by hand vs curve", M.model(f, [2, 1, 3]), M.curve(f, M.value(f, [2, 1, 3])), 1e-12);
+
+console.log(`statistics page: ${n} numbers checked: ` + (bad ? `${bad} problems` : "the page's numbers match analysis.py"));
+process.exit(bad ? 1 : 0);

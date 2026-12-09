@@ -29,6 +29,7 @@ function roundTrip(page, query) {
 roundTrip("game", "");
 roundTrip("game", "deal=random");
 roundTrip("nearmiss", "");
+roundTrip("stats", "");
 for (const b of ctx.window.CVC_BASINS) {
   roundTrip("basin", `cycle=${b.n}`);
   roundTrip("basin", `cycle=${b.n}&reached=1`);
@@ -45,10 +46,10 @@ for (const b of ctx.window.CVC_BASINS) {
   }
 }
 // Links in the pages: every href to one of the pages maps to a hash; others are left alone.
-for (const f of ["index.html", "game.html", "basin.html", "nearmiss.html", "game.js", "basin.js", "nearmiss.js"]) {
+for (const f of ["index.html", "game.html", "basin.html", "nearmiss.html", "stats.html", "game.js", "basin.js", "nearmiss.js", "stats.js"]) {
   for (const [, href] of readFileSync(path.join(site, f), "utf8").matchAll(/href="([^"$]+)"/g)) {
     const h = Nav.hashOfHref(href);
-    const ours = /^(index|game|basin|nearmiss)\.html/.test(href);
+    const ours = /^(index|game|basin|nearmiss|stats)\.html/.test(href);
     if (ours !== (h !== null)) fail(`${f}: link ${href} -> ${h}`);
     if (h) { const r = Nav.fromHash("#" + h); if (!r || Nav.toHash(r.page, r.q) !== h) fail(`${f}: link ${href} -> #${h} does not round-trip`); }
   }

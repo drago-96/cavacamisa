@@ -33,7 +33,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a></nav>
+  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a><a href="stats.html">Statistics</a></nav>
 </header>
 
 <div class="wrap">
@@ -77,6 +77,11 @@
         <a href="nearmiss.html?deal=0030202030310000031000100200002000000010">The swaps of the 2017 deal →</a>
       </div>
     </section>
+    <section class="card" id="stats-card">
+      <h2>Statistics</h2>
+      <p>From a billion random deals: who wins with which court cards, what each card is worth, and how long games last.</p>
+      <div class="links"><a href="stats.html">Who wins, and how long games last →</a></div>
+    </section>
   </div>
 
   <section class="card" id="cycles-card">
@@ -113,7 +118,7 @@
       frame = document.createElement("iframe");
       frame.name = "cvc-view";
       frame.className = "view";
-      frame.title = { game: "Game watcher", basin: "Basins", nearmiss: "Near-misses" }[r.page];
+      frame.title = { game: "Game watcher", basin: "Basins", nearmiss: "Near-misses", stats: "Statistics" }[r.page];
       frame.allow = "clipboard-write";
       frame.src = `${r.page}.html#${h}`;
       document.body.appendChild(frame);

@@ -2,7 +2,7 @@
 """Figures (PNG) and the static web pages.
 
   ./viz.py site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
-       [--sample runs/random]                      (cycles of the run and one swap away, random-deal lengths)
+       [--sample runs/random]                      (cycles of the run and one swap away; stats.html from the sample)
        [--known-only] [--long N] [--artifact [--url URL]]
                                                    only known_cycles.txt (+ N long games); for a claude.ai artifact
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
@@ -15,12 +15,14 @@
 import argparse
 import datetime
 import json
+import math
 import os
 import shutil
 
 import analysis as A
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ALL_DEALS = math.comb(40, 12) * A.O.NPAT  # 193,584,473,082,000: court-card masks x patterns of the court cards
 DEAL_2017 = "0030202030310000031000100200002000000010"
 
 # D3 for the artifact build, from the CDN (the artifact's content policy allows it): the
@@ -83,6 +85,58 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
     return out, basins
 
 
+def stats_data(sample_dir, run_dir=None):
+    """The data of stats.html (window.CVC_STATS), from the output of cvc_sample: per starting hand
+    [n1, n2, n3, games, A wins, loops, total cards, total tricks (of the finished games)]; the length
+    histograms (index = length);
+    the card-worth fits (A.card_weights: c, w, rel, total), the tail fits (A.tail_fit); if run_dir
+    holds a run, `run`: its progress, outcome counts, length histograms, tail fits and longest games
+    (the page's length charts use it); and `check`: numbers the page computes itself, for
+    web/tests/test_stats.mjs."""
+    import numpy as np
+    smp = A.load_sample(sample_dir)
+    S, h = smp["summary"], smp["hands"]
+    hands = [[n1, n2, n3] + [int(h[k][n1, n2, n3]) for k in ("games", "A", "loop", "steps", "captures")]
+             for n1 in range(5) for n2 in range(5) for n3 in range(5)]
+    p = h["A"] / h["games"]
+    fits, check = {}, {}
+    for key, f in (("value", A.card_weights(smp)), ("count", A.card_weights(smp, equal=True))):
+        fits[key] = dict(c=f["c"], w=[float(x) for x in f["w"]], rel=[float(x) for x in f["rel"]], total=f["total"])
+        d = 100 * np.abs(f["p"] - p)
+        check[f"miss_{key}"] = [float(d.max()), float(np.average(d, weights=h["games"]))]
+    lengths, tails = {}, {}
+    for key, hist in (("cards", smp["steps"]), ("tricks", smp["captures"])):
+        lengths[key] = [int(x) for x in hist]
+        tails[key] = A.tail_fit(hist)
+        s = A.length_summary(hist)
+        check[f"length_{key}"] = [s["median"], s["mean"], s["max"]]
+        check[f"longest_{key}"] = float(A.fit_longest(tails[key], ALL_DEALS))
+    w = A.wins_by_count(smp)
+    lead = 50 * (w["p"] + w["p"][::-1] - 1)  # leading with x court cards vs following with x, in points
+    check["lead"] = [float(np.abs(lead).max()), int(np.abs(lead).argmax())]
+    check["A"] = S["A"] / S["games"]
+    out = dict(sample={k: S[k] for k in ("rule", "seed", "games", "A", "B", "loop")}, hands=hands, fit=fits,
+               lengths=lengths, tail=tails, all_deals=ALL_DEALS, check=check)
+    # game lengths of the full search (exhaustive; while unfinished, its colex prefix is a biased sample)
+    if run_dir and os.path.isfile(os.path.join(run_dir, "plan.json")):
+        r = A.load_run(run_dir)
+        c = r["counts"]
+        rec = [x for x in r["records"] if x[2] != "loop"]
+        if c["games"] and rec:
+            run = dict(fraction=r["fraction"], shards=r["shards"], of=len(r["plan"]["shards"]),
+                       games=c["games"], A=c["A"], B=c["B"], loop=c["loop"], lengths={}, tail={}, longest={})
+            for key, hist, col in (("cards", r["steps"], 3), ("tricks", r["captures"], 4)):
+                run["lengths"][key] = [int(x) for x in hist]
+                run["tail"][key] = A.tail_fit(hist)
+                top = max(rec, key=lambda x: x[col])
+                run["longest"][key] = dict(n=top[col], deal=top[1], outcome=top[2])
+                s = A.length_summary(hist)
+                check[f"run_length_{key}"] = [s["median"], s["mean"], s["max"]]
+                check[f"run_longest_{key}"] = float(A.fit_longest(run["tail"][key], ALL_DEALS))
+            out["run"] = run
+    return out
+
+
 def cmd_site(a):
     if not a.artifact and not os.path.exists(os.path.join(HERE, "web", "vendor", "d3.min.js")):
         print("note: web/vendor/d3.min.js is missing (make vendor); pages that need D3 won't work")
@@ -96,15 +150,23 @@ def cmd_site(a):
         data["artifact"] = True
         if a.url:
             data["site_url"] = a.url
-        path = os.path.join(a.out, "basin.html")
-        html = open(path).read()
         tag = '<script src="vendor/d3.min.js" onerror="void 0"></script>'
-        assert tag in html
-        open(path, "w").write(html.replace(tag, f'<script src="{D3_CDN}" integrity="{D3_SRI}" crossorigin="anonymous"></script>'))
+        for page in ("basin.html", "stats.html"):
+            path = os.path.join(a.out, page)
+            html = open(path).read()
+            assert tag in html
+            open(path, "w").write(html.replace(tag, f'<script src="{D3_CDN}" integrity="{D3_SRI}" crossorigin="anonymous"></script>'))
     with open(os.path.join(a.out, "data", "summary.js"), "w") as f:
         f.write("window.CVC_DATA = " + json.dumps(data, indent=1) + ";\n")
     with open(os.path.join(a.out, "data", "basins.js"), "w") as f:
         f.write("window.CVC_BASINS = [\n" + ",\n".join(json.dumps(b, separators=(",", ":")) for b in basins) + "\n];\n")
+    # stats.html: the random-deal sample (not with --known-only: unpublished results)
+    path = os.path.join(a.out, "data", "stats.js")
+    if not a.known_only and a.sample and os.path.exists(os.path.join(a.sample, "summary.txt")):
+        with open(path, "w") as f:
+            f.write("window.CVC_STATS = " + json.dumps(stats_data(a.sample, a.runs), separators=(",", ":")) + ";\n")
+    elif os.path.exists(path):
+        os.remove(path)  # left over from an earlier build
     print(f"site written to {a.out}/ ({len(data['cycles'])} cycles, {len(data['presets'])} presets)"
           f" - open {os.path.join(a.out, 'index.html')}")
 
