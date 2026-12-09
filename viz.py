@@ -2,6 +2,7 @@
 """Figures (PNG) and the static web pages.
 
   ./viz.py site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
+       [--sample runs/random]                      (cycles of the run and one swap away, random-deal lengths)
        [--known-only] [--long N] [--artifact [--url URL]]
                                                    only known_cycles.txt (+ N long games); for a claude.ai artifact
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
@@ -38,13 +39,20 @@ DIVERGING = ["#722c6e", "#8c5387", "#a579a1", "#be9fba", "#d7c6d5", "#efefef",
              "#c7d0c0", "#a0b293", "#7b9467", "#57773b", "#345a00"]
 
 
-def site_data(run_dir, known_only=False, long_games=3):
+def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
     """Presets and cycles for the pages (window.CVC_DATA), and every basin for
     basin.html (window.CVC_BASINS: per cycle, states as [leader, follower, next, dist],
-    see analysis.basin_graph). known_only: only the cycles of known_cycles.txt and no run
-    progress; long_games: how many of the run's longest finite games become presets."""
+    see analysis.basin_graph). The cycles are those of known_cycles.txt, of the run and those
+    one swap away from their infinite deals (analysis.swap_search), each with `found`: known,
+    run or swaps. known_only: only the cycles of known_cycles.txt, no run progress and no
+    random-deal statistics; long_games: how many of the run's longest finite games become
+    presets; sample_dir: output of cvc_sample, for the lengths of random deals."""
     have_run = bool(run_dir) and os.path.isdir(run_dir)
     cyc = A.all_cycles(None if known_only else run_dir)
+    if not known_only:
+        cyc = A.swap_search(cyc)
+    for c in cyc:
+        c.setdefault("found", "known" if c["known"] else "run")
     graphs = {c["n"]: A.basin_graph(c) for c in cyc}
     presets = [dict(label="The first infinite game found (2017)", deal=DEAL_2017, kind="start")]
     for c in cyc:
@@ -54,10 +62,10 @@ def site_data(run_dir, known_only=False, long_games=3):
         longest = sorted((r for r in A.run_records(run_dir) if r[2] != "loop"), key=lambda r: -r[3])[:long_games]
         for _, deal, outcome, steps, _ in longest:
             presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal, kind="long"))
-    cycles = [dict(n=c["n"], id=c["id"], known=c["known"], period_steps=c["period_steps"],
+    cycles = [dict(n=c["n"], id=c["id"], known=c["known"], found=c["found"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], states=c["states"],
                    deals=len(c["deals"]), max_dist=max(st[3] for st in graphs[c["n"]])) for c in cyc]
-    basins = [dict(n=c["n"], id=c["id"], known=c["known"], period_steps=c["period_steps"],
+    basins = [dict(n=c["n"], id=c["id"], known=c["known"], found=c["found"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], rule=c["rule"],
                    states=graphs[c["n"]]) for c in cyc]
     out = dict(generated=datetime.date.today().isoformat(), cycles=cycles, presets=presets)
@@ -66,6 +74,12 @@ def site_data(run_dir, known_only=False, long_games=3):
         done = sum(A.O.shard_state(run_dir, i, sh)[1] for i, sh in enumerate(plan["shards"]))
         all_masks = sum(sh["count"] for sh in plan["shards"])
         out["run"] = dict(masks=done, fraction=done / all_masks, space=all_masks * A.O.NPAT)
+    if sample_dir and os.path.exists(os.path.join(sample_dir, "summary.txt")) and not known_only:
+        import numpy as np
+        h = A.load_sample(sample_dir)["steps"]
+        cum = np.cumsum(h)
+        out["random"] = dict(games=int(h.sum()), median=int(np.searchsorted(cum, h.sum() / 2)),
+                             mean=round(float((np.arange(len(h)) * h).sum() / h.sum()), 2))
     return out, basins
 
 
@@ -76,7 +90,7 @@ def cmd_site(a):
     shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
     long_games = a.long if a.long is not None else 0 if a.known_only else 3
-    data, basins = site_data(a.runs, a.known_only, long_games)
+    data, basins = site_data(a.runs, a.known_only, long_games, a.sample)
     if a.artifact:
         # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN.
         data["artifact"] = True
@@ -655,6 +669,7 @@ def main():
     p = sub.add_parser("site")
     p.add_argument("--out", default=os.path.join(HERE, "site"))
     p.add_argument("--runs", default=os.path.join(HERE, "runs", "full"), help="run folder for new cycles and long games")
+    p.add_argument("--sample", default=os.path.join(HERE, "runs", "random"), help="cvc_sample output, for random deals")
     p.add_argument("--known-only", action="store_true", help="only the cycles of infinite/known_cycles.txt, no run data")
     p.add_argument("--long", type=int, help="how many of the run's longest finite games to offer (default 3, 0 with --known-only)")
     p.add_argument("--artifact", action="store_true", help="build for a claude.ai artifact (hash routing, D3 from the CDN)")

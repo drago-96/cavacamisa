@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Near-misses · cavacamisa</title>
+<meta name="claude:search" content="Near-misses of the infinite deals of cavacamisa, the Italian beggar-my-neighbour: which deals one swap of two cards apart are infinite too, and for any deal a 40 by 40 matrix of what every swap of two of its cards does to the game.">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Length of a game: one neutral ramp, short (light) -> long (dark); flipped in dark mode.
+     Winner: A green, B plum (validated with the loop violet, light and dark). */
+  :root { --len-lo: #dedede; --len-hi: #262626; --win-a: #4f7715; --win-b: #9e4573; }
+  @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; --win-a: #689d48; --win-b: #c86890; } }
+  .topbar, .wrap { max-width: 1480px; }
+
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
+  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
+  .find { display: flex; gap: 0.4rem; flex: 0 1 32rem; }
+  .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
+  .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
+         border: 1px solid var(--border); }
+  h2 { font-size: 1rem; margin: 0 0 0.45rem; }
+  .side h2 { font-size: 0.98rem; }
+  p { margin: 0.4rem 0; }
+  .note { font-size: 0.86rem; color: var(--ink-2); }
+  .note b { color: var(--ink); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.6rem 0; }
+  .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.6rem; }
+  .stat .v { font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 0.72rem; color: var(--ink-2); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14); border-radius: 8px; padding: 0.45rem 0.6rem; font-size: 0.8rem; display: none;
+         z-index: 5; max-width: 24rem; font-variant-numeric: tabular-nums; }
+  .tip .t { font-weight: 600; margin-bottom: 0.25rem; }
+  .tip .f { color: var(--ink-2); margin-top: 0.3rem; }
+  .hand-row { display: flex; align-items: center; gap: 0.4rem; margin: 0.15rem 0; }
+  .hand-row .who { width: 1.2rem; flex: none; color: var(--ink-2); font-size: 0.76rem; }
+  .hand-row .cards { display: flex; gap: 1px; }
+  .mini { position: relative; display: inline-block; width: 7px; height: 11px; border-radius: 1.5px; background: var(--v0); }
+  .mini.v1 { background: var(--v1); } .mini.v2 { background: var(--v2); } .mini.v3 { background: var(--v3); }
+  .mini.hit { outline: 1.5px solid var(--ink); outline-offset: 1px; z-index: 1; }
+
+  /* ---- the map */
+  .map-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: 1rem 2rem; align-items: start; margin-bottom: 1rem; }
+  @media (max-width: 900px) { .map-intro { grid-template-columns: minmax(0, 1fr); } }
+  .map-intro p { font-size: 0.92rem; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 33rem), 1fr)); gap: 1rem; align-items: start; }
+  .group .sub { font-size: 0.84rem; color: var(--ink-2); margin: 0 0 0.6rem; }
+  .group svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+  .group .row-label { font-size: 11px; fill: var(--ink-2); }
+  .group .edge { stroke: var(--axis); stroke-width: 2; stroke-linecap: round; }
+  .group .edge-label { font-size: 10px; fill: var(--ink-2); text-anchor: middle; font-family: var(--mono); }
+  .group .dot { fill: var(--loop); stroke: var(--surface); stroke-width: 2; }
+  .group a:hover .dot, .group a:focus-visible .dot { stroke: var(--ink); stroke-width: 2.5; }
+  .group a:focus { outline: none; }
+  .group .dot-label { font-size: 10px; fill: var(--ink-2); text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .map-legend { margin-top: 1rem; }
+  .key { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+  /* ---- one deal */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 1.25rem; align-items: start; }
+  .side { display: flex; flex-direction: column; gap: 1rem; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .matrix-card { padding: 0.8rem 0.9rem 0.9rem; }
+  .matrix-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.4rem; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 32px; }
+  .seg label { display: flex; align-items: center; padding: 0 0.7rem; cursor: pointer; font-size: 0.86rem; color: var(--ink-2); background: var(--surface); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--ink); font-weight: 600; }
+  .seg label:has(input:checked) { background: var(--page); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--v1); outline-offset: -2px; }
+  .matrix { position: relative; max-width: 760px; margin: 0 auto; }
+  .matrix svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  .matrix .bg { fill: var(--page); }
+  .matrix .axis-label { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+  .matrix .tick { font-size: 9px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .matrix .inf { font-size: 11px; font-weight: 700; fill: #ffffff; text-anchor: middle; pointer-events: none; }
+  .matrix .cross { fill: none; stroke: var(--ink-2); stroke-width: 1; pointer-events: none; }
+  .matrix .hl { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+  .matrix .chip-hl { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+  .matrix-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin-top: 0.6rem; font-size: 0.78rem; color: var(--ink-2); }
+  .ramp { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .ramp svg { display: block; overflow: visible; }
+  .ramp text { font-size: 9px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; }
+  .deal-tiles { display: flex; flex-direction: column; gap: 3px; margin: 0.5rem 0; }
+  .deal-tiles .row { display: flex; align-items: center; gap: 2px; }
+  .deal-tiles .who { width: 1.1rem; color: var(--ink-2); font-size: 0.78rem; font-weight: 600; }
+  .deal-tiles .tile { width: 13px; height: 19px; font-size: 9px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+  .actions .btn { color: var(--ink); text-decoration: none; }
+  .actions .btn.primary { color: var(--surface); }
+  .list { border-top: 1px solid var(--hairline); margin: 0.4rem -0.3rem 0; max-height: 17rem; overflow: auto; }
+  .list .item { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; padding: 0.3rem;
+                border-bottom: 1px solid var(--hairline); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .list .item .what { color: var(--ink); }
+  .list .item .res { color: var(--ink-2); white-space: nowrap; text-align: right; }
+  .list .empty { padding: 0.4rem 0.3rem; font-size: 0.82rem; color: var(--ink-2); }
+  details.table-view { margin-top: 0.8rem; font-size: 0.84rem; }
+  details.table-view summary { cursor: pointer; color: var(--ink-2); }
+  .tbl-wrap { max-height: 24rem; overflow: auto; margin-top: 0.5rem; border-top: 1px solid var(--hairline); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  th { position: sticky; top: 0; background: var(--surface); text-align: left; font-weight: 600; color: var(--ink-2);
+       padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--axis); }
+  td { padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--hairline); }
+  td.num, th.num { text-align: right; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">cavacamisa</a>
+  <nav><a href="index.html">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html" aria-current="page">Near-misses</a></nav>
+</header>
+
+<div class="wrap">
+  <div class="head">
+    <h1 id="title">Near-misses</h1>
+    <form class="find" id="find" autocomplete="off">
+      <input type="text" id="deal" spellcheck="false" placeholder="Any deal: A's 20 cards | B's 20 cards" aria-label="A deal to swap cards of">
+      <button class="btn" type="submit">Show its swaps</button>
+    </form>
+  </div>
+  <div class="msg" id="msg" hidden></div>
+
+  <!-- Without a deal: the swap map of every infinite deal -->
+  <div id="map-view" hidden>
+    <div class="map-intro">
+      <div>
+        <p>Take an infinite deal and swap two of its cards: is the new deal still infinite? Each dot below is an
+          infinite deal; a line joins two of them when <b>swapping two cards</b> turns one into the other. Dots are grouped
+          by the cycle their games end in.</p>
+        <p class="note">Click a dot to see what all 384 swaps of its cards do to the game: who wins, how long it lasts,
+          and when it parts from the infinite game.</p>
+      </div>
+      <div class="card" id="map-stats"></div>
+    </div>
+    <div class="groups" id="groups"></div>
+    <div class="legend map-legend">
+      <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--loop)"/></svg>an infinite deal</span>
+      <span class="key"><svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="var(--axis)" stroke-width="2" stroke-linecap="round"/></svg>one swap apart (the values swapped)</span>
+      <span class="key">numbers under dots: their cycles</span>
+    </div>
+    <div class="tip" id="map-tip"></div>
+  </div>
+
+  <!-- With ?deal=: every swap of that deal -->
+  <div id="deal-view" hidden>
+    <div class="layout">
+      <section class="card matrix-card">
+        <div class="matrix-top">
+          <h2 style="margin:0">Every swap of two cards</h2>
+          <div class="seg" role="radiogroup" aria-label="Colour the swaps by">
+            <label title="How many cards the game after the swap lasts"><input type="radio" name="mode" value="length" checked><span>Length</span></label>
+            <label title="Who wins the game after the swap"><input type="radio" name="mode" value="winner"><span>Winner</span></label>
+            <label title="The card at which the game after the swap first differs from this deal's"><input type="radio" name="mode" value="part"><span>Parts at</span></label>
+          </div>
+        </div>
+        <div class="matrix" id="matrix">
+          <svg id="msvg" role="img" aria-label="Matrix of the swaps: row and column are the two cards swapped"></svg>
+          <div class="tip" id="tip"></div>
+        </div>
+        <div class="matrix-foot" id="mfoot"></div>
+        <details class="table-view" id="table-view">
+          <summary>All the swaps as a table</summary>
+          <div class="tbl-wrap" id="tbl"></div>
+        </details>
+      </section>
+
+      <aside class="side">
+        <section class="card" id="about"></section>
+        <section class="card" id="summary"></section>
+        <section class="card">
+          <h2>Swaps that stay infinite</h2>
+          <div class="list" id="inf-list"></div>
+        </section>
+        <section class="card">
+          <h2>Longest finite games after a swap</h2>
+          <div class="list" id="long-list"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script src="cvc.js"></script>
+<script src="nav.js"></script>
+<script src="data/summary.js" onerror="void 0"></script>
+<script src="data/basins.js" onerror="void 0"></script>
+<script src="nearmiss.js"></script>
+</body>
+</html>

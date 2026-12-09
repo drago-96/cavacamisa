@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
-<meta name="claude:search" content="Home of an interactive explorer for cavacamisa, the Italian beggar-my-neighbour card game, and its deals that never end. Links to a card-by-card game watcher and to diagrams of every infinite deal, with a table of the cycles they fall into. Clean light pages with coloured card tiles.">
+<meta name="claude:search" content="Home of an interactive explorer for cavacamisa, the Italian beggar-my-neighbour card game, and its deals that never end. Links to a card-by-card game watcher, to diagrams of every infinite deal and to their near-misses (deals one swap of two cards away), with a table of the cycles they fall into. Clean light pages with coloured card tiles.">
 <link rel="stylesheet" href="style.css">
 <style>
   .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
@@ -33,7 +33,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a></nav>
+  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a></nav>
 </header>
 
 <div class="wrap">
@@ -69,9 +69,13 @@
         <a href="#cycles-card">Every cycle: see the table below</a>
       </div>
     </section>
-    <section class="card soon">
+    <section class="card">
       <h2>Near-misses</h2>
-      <p>What happens to an infinite deal when you swap two of its cards. Coming later.</p>
+      <p>What happens to an infinite deal when you swap two of its cards: which swaps stay infinite, and how long the others last.</p>
+      <div class="links">
+        <a href="nearmiss.html">Every infinite deal, linked by swaps →</a>
+        <a href="nearmiss.html?deal=0030202030310000031000100200002000000010">The swaps of the 2017 deal →</a>
+      </div>
     </section>
   </div>
 
@@ -109,7 +113,7 @@
       frame = document.createElement("iframe");
       frame.name = "cvc-view";
       frame.className = "view";
-      frame.title = r.page === "game" ? "Game watcher" : "Basins";
+      frame.title = { game: "Game watcher", basin: "Basins", nearmiss: "Near-misses" }[r.page];
       frame.allow = "clipboard-write";
       frame.src = `${r.page}.html#${h}`;
       document.body.appendChild(frame);

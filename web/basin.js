@@ -192,7 +192,8 @@ if (typeof module !== "undefined" && module.exports) {
           occur in a game: the deals, the positions their games pass through, and the cycle. The others lead into the
           cycle too, but no deal leads to them: most positions cannot be produced by any trick.
           <a href="#" id="only-link">${$("only").checked ? "Show all positions" : "Show only these"}</a>.</p>
-        ${B.known ? "" : "<p><b>New cycle</b>: found by the current search, not yet in <code>known_cycles.txt</code>, so its number may still change.</p>"}
+        ${B.known ? "" : `<p><b>New cycle</b>: found ${B.found === "swaps" ? "by swapping two cards of an infinite deal (outside the part of the full search done so far)"
+          : "by the current search"}, not yet in <code>known_cycles.txt</code>, so its number may still change.</p>`}
         ${c && c.deals !== deals ? `<p><b>Warning</b>: the summary lists ${c.deals} deals for this cycle.</p>` : ""}`;
       $("only-link").addEventListener("click", (e) => { e.preventDefault(); setOnly(!$("only").checked); });
     }
@@ -234,7 +235,7 @@ if (typeof module !== "undefined" && module.exports) {
       }
       const actions = s.deal ? `<div class="actions">
           <a class="btn primary" href="game.html?deal=${deal}">Watch this game →</a>
-          <span class="soon">Near-misses: coming later</span></div>` : "";
+          <a class="btn" href="nearmiss.html?deal=${deal}">Swap two cards →</a></div>` : "";
       box.innerHTML = `<div class="sel-head"><h2>${s.deal ? "Infinite deal" : "Position"}</h2>
         <button type="button" id="clear" title="Clear the selection (Esc)">clear ✕</button></div>
         ${handsHTML(s)}${text}${actions}`;

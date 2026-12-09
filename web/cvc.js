@@ -219,6 +219,64 @@ const CVC = (() => {
     return dealStr(best[0]) + "|" + dealStr(best[1]);
   }
 
+  // ---- Near-misses: the deals one swap of two different cards away.
+
+  // Every swap of two different cards of a deal, as [{i, j, deal}] with i < j: 384 of them
+  // (28 x 12 swaps of a 0 with a court card, 3 x 16 of two different court cards).
+  function swaps(deal) {
+    const out = [];
+    for (let i = 0; i < 40; i++) {
+      for (let j = i + 1; j < 40; j++) {
+        if (deal[i] === deal[j]) continue;
+        const e = deal.slice();
+        e[i] = deal[j];
+        e[j] = deal[i];
+        out.push({ i, j, deal: e });
+      }
+    }
+    return out;
+  }
+
+  // For each of the 40 cards (by position in the deal), the number of the card play at
+  // which it is first played (1 = the first card of the game), or 0 if it never is (the
+  // game ends first): as analysis.first_played.
+  function firstPlayed(deal, rule = "empty", maxSteps = 1e6) {
+    const hands = [[...Array(20).keys()], [...Array(20).keys()].map((k) => k + 20)];
+    const first = Array(40).fill(0);
+    let pile = [], cur = 0, penalty = 0, steps = 0, left = 40;
+    while (left && steps < maxSteps) {
+      if (hands[cur].length === 0) break;  // only with rule 'must'
+      const id = hands[cur].shift(), card = deal[id];
+      pile.push(id);
+      steps++;
+      if (!first[id]) { first[id] = steps; left--; }
+      if (penalty && card === 0) {
+        penalty--;
+        if (penalty === 0) {
+          cur = 1 - cur;
+          hands[cur].push(...pile);
+          pile = [];
+        }
+      } else {
+        penalty = card;
+        cur = 1 - cur;
+      }
+      if (rule === "empty" && (hands[0].length === 0 || hands[1].length === 0)) break;
+    }
+    return first;
+  }
+
+  // The card at which the games of deals a and b part: the first card play whose value
+  // differs, or 0 if they never do. Until a card at a position where the deals differ is
+  // played, both games play the same values, so this is the smallest first-played number
+  // among those positions. `first` = firstPlayed(a, rule), if already known.
+  function partingStep(a, b, rule = "empty", first = null) {
+    first = first || firstPlayed(a, rule);
+    let best = 0;
+    for (let p = 0; p < 40; p++) if (a[p] !== b[p] && first[p] && (!best || first[p] < best)) best = first[p];
+    return best;
+  }
+
   // A uniformly random deal; rng() returns a float in [0, 1).
   function randomDeal(rng = Math.random) {
     const d = Array(28).fill(0).concat([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
@@ -230,7 +288,7 @@ const CVC = (() => {
   }
 
   return { RULES, parseDeal, dealStr, play, initialState, step, playTrick, boundaryStep, stateAt,
-           compareCards, cycleStates, cycleId, randomDeal };
+           compareCards, cycleStates, cycleId, swaps, firstPlayed, partingStep, randomDeal };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = CVC;

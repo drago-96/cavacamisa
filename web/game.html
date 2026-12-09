@@ -102,12 +102,25 @@
   .caption { font-size: 0.78rem; color: var(--ink-2); margin: 0.6rem 0.25rem 0 0; }
 
   @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } }
+  /* ---- compare mode (?vs=): two games, the table shows one */
+  body.compare .layout { grid-template-columns: minmax(0, 1fr) 640px; }
+  @media (max-width: 1180px) { body.compare .layout { grid-template-columns: minmax(0, 1fr); } }
+  .compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+  .compare-bar .seg { height: 32px; }
+  .compare-bar p { flex-basis: 100%; margin: 0; font-size: 0.88rem; color: var(--ink-2); }
+  .compare-bar p b { color: var(--ink); font-weight: 600; }
+  .compare-bar .btn { margin-left: auto; height: 32px; font-size: 0.85rem; }
+  .table .tile.moved::after, .mark-dot { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+  .table .tile.moved::after { position: absolute; left: 50%; top: -9px; margin-left: -3px; }
+  .mark-dot { vertical-align: 1px; margin: 0 0.1rem; }
+  .compare-only { display: none !important; }
+  body.compare .compare-only { display: inline-flex !important; }
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html">Home</a><a href="game.html" aria-current="page">Game watcher</a><a href="basin.html">Basins</a></nav>
+  <nav><a href="index.html">Home</a><a href="game.html" aria-current="page">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a></nav>
 </header>
 
 <div class="wrap">
@@ -129,6 +142,14 @@
 
   <div class="layout">
     <div class="main">
+      <section class="card compare-bar" id="compare" hidden>
+        <div class="seg" role="radiogroup" aria-label="The game on the table">
+          <label><input type="radio" name="show" value="0"><span id="show-0">This deal</span></label>
+          <label><input type="radio" name="show" value="1"><span id="show-1">After the swap</span></label>
+        </div>
+        <button class="btn" type="button" id="compare-close" title="Watch only this deal">Stop comparing</button>
+        <p id="compare-text"></p>
+      </section>
       <section class="card summary" aria-live="polite">
         <div class="outcome"><span class="badge" id="badge"></span><span id="outcome"></span></div>
         <div class="stats" id="stats"></div>
@@ -152,7 +173,7 @@
         <p class="narration" id="narration"></p>
         <input class="scrub" type="range" id="scrub" min="0" value="0" aria-label="Position in the game">
         <div class="status-row"><div class="status" id="status"></div>
-          <div class="keys"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> card · <kbd>↑</kbd><kbd>↓</kbd> trick</div></div>
+          <div class="keys"><kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> card · <kbd>↑</kbd><kbd>↓</kbd> trick<span id="keys-switch" hidden> · <kbd>S</kbd> switch game</span></div></div>
         <div class="transport" style="margin-top: 0.7rem">
           <button class="icon-btn" id="b-start" title="Start (Home)"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
           <button class="icon-btn" id="b-ptrick" title="Previous trick (↑)"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
@@ -176,6 +197,7 @@
             <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span>
             <span><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="2.5" fill="currentColor"/></svg>leads</span>
             <span><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--loop)" stroke-width="2" stroke-dasharray="3 2"/></svg>cycle</span>
+            <span class="compare-only"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>games part</span>
           </div>
         </div>
         <div class="strip-wrap" id="strip-wrap">
