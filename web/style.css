@@ -67,6 +67,17 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .topbar nav { display: flex; gap: 1rem; font-size: 0.92rem; }
 .topbar nav a { color: var(--ink-2); }
 .topbar nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.topbar { flex-wrap: wrap; row-gap: 0.4rem; }
+.topbar nav { flex-wrap: wrap; row-gap: 0.2rem; }
+/* EN/IT switch (i18n.js), at the right of the top bar */
+.lang-switch { margin-left: auto; align-self: center; display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
+.lang-switch button {
+  font: 600 0.72rem/1 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.04em;
+  padding: 0.3rem 0.5rem; border: 0; background: transparent; color: var(--ink-2); cursor: pointer;
+}
+.lang-switch button + button { border-left: 1px solid var(--axis); }
+.lang-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); cursor: default; }
+.lang-switch button:not([aria-pressed="true"]):hover { color: var(--ink); background: var(--hairline); }
 
 .wrap { max-width: 1240px; margin: 0 auto; padding: 0.5rem 1.25rem 3rem; }
 

@@ -59,11 +59,13 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
     presets = [dict(label="The first infinite game found (2017)", deal=DEAL_2017, kind="start")]
     for c in cyc:
         presets.append(dict(label=f"Cycle {c['n']}{'' if c['known'] else ' (new)'}: "
-                                  f"repeats every {c['period_steps']} cards", deal=c["deals"][0], kind="cycle"))
+                                  f"repeats every {c['period_steps']} cards", deal=c["deals"][0], kind="cycle",
+                            n=c["n"], known=c["known"], period=c["period_steps"]))
     if have_run and long_games:
         longest = sorted((r for r in A.run_records(run_dir) if r[2] != "loop"), key=lambda r: -r[3])[:long_games]
         for _, deal, outcome, steps, _ in longest:
-            presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal, kind="long"))
+            presets.append(dict(label=f"Long finite game: {steps:,} cards, {outcome} wins", deal=deal, kind="long",
+                                steps=steps, outcome=outcome))
     cycles = [dict(n=c["n"], id=c["id"], known=c["known"], found=c["found"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], states=c["states"],
                    deals=len(c["deals"]), max_dist=max(st[3] for st in graphs[c["n"]])) for c in cyc]

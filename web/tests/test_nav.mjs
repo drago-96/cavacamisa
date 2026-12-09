@@ -30,6 +30,14 @@ roundTrip("game", "");
 roundTrip("game", "deal=random");
 roundTrip("nearmiss", "");
 roundTrip("stats", "");
+// the language, at the end of any hash name (i18n.js)
+for (const lang of ["it", "en"]) {
+  roundTrip("game", `lang=${lang}`);
+  roundTrip("game", `deal=random&lang=${lang}`);
+  roundTrip("stats", `lang=${lang}`);
+  roundTrip("nearmiss", `lang=${lang}`);
+  roundTrip("basin", `cycle=2&reached=1&lang=${lang}`);
+}
 for (const b of ctx.window.CVC_BASINS) {
   roundTrip("basin", `cycle=${b.n}`);
   roundTrip("basin", `cycle=${b.n}&reached=1`);
@@ -43,6 +51,9 @@ for (const b of ctx.window.CVC_BASINS) {
     const sw = `${F}${L}`;  // any other deal will do for vs
     roundTrip("game", `deal=${L}${F}&vs=${sw}`);
     roundTrip("game", `deal=${L}${F}&vs=${sw}&rule=must`);
+    roundTrip("game", `deal=${L}${F}&vs=${sw}&rule=must&lang=it`);
+    roundTrip("basin", `cycle=${b.n}&deal=${L}${F}&lang=it`);
+    roundTrip("nearmiss", `deal=${L}${F}&lang=en`);
   }
 }
 // Links in the pages: every href to one of the pages maps to a hash; others are left alone.
@@ -55,6 +66,7 @@ for (const f of ["index.html", "game.html", "basin.html", "nearmiss.html", "stat
   }
 }
 if (Nav.hashOfHref("https://example.org/game.html") !== null || Nav.hashOfHref("#cycles-card") !== null) fail("outside links");
-if (Nav.fromHash("#cycles-card") !== null || Nav.fromHash("") !== null) fail("other hashes are not pages");
+if (Nav.fromHash("#cycles-card") !== null || Nav.fromHash("") !== null || Nav.fromHash("#it") !== null) fail("other hashes are not pages");
+if (Nav.withLang("", "it") !== "it" || Nav.withLang("#game-random-en", "it") !== "game-random-it" || Nav.withLang("stats-it", null) !== "stats") fail("withLang");
 console.log(`${n} states of the pages: ` + (bad ? `${bad} problems` : "hash names round-trip"));
 process.exit(bad ? 1 : 0);

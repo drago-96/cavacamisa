@@ -33,59 +33,55 @@
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html" aria-current="page">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a><a href="stats.html">Statistics</a></nav>
+  <nav><a href="index.html" aria-current="page" data-t="nav.home"></a><a href="game.html" data-t="nav.game"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a><a href="stats.html" data-t="nav.stats"></a></nav>
 </header>
 
 <div class="wrap">
   <div class="hero">
     <h1>Cavacamisa</h1>
-    <p class="lead">The Italian beggar-my-neighbour. Can a game go on forever?</p>
-    <p>A 40-card Italian deck is split between two players, A and B, who take turns playing the top card
-      of their hand onto a pile. Only aces, twos and threes matter (<b>1</b>, <b>2</b>, <b>3</b>): after one,
-      the opponent must pay that many cards. If they turn up one of those cards themselves, the roles swap;
-      otherwise whoever played the last 1, 2 or 3 takes the pile and puts it under their hand. You lose when you run out of cards.</p>
-    <p>There is no choice anywhere: the deal decides everything. Most games last about 190 cards, but a
-      few deals never end. This site lets you watch any game and explore those that loop.</p>
+    <p class="lead" data-t="home.lead"></p>
+    <p data-t="home.rules"></p>
+    <p data-t="home.nochoice"></p>
     <div class="deal-demo" id="demo" aria-hidden="true"></div>
-    <div class="legend"><span><i class="swatch v0"></i>0 (other cards)</span><span><i class="swatch v1"></i>1</span>
+    <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i>1</span>
       <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span></div>
   </div>
 
   <div class="grid">
     <section class="card">
-      <h2>Game watcher</h2>
-      <p>Any deal, card by card and trick by trick, with the cycle marked for infinite games.</p>
+      <h2 data-t="nav.game"></h2>
+      <p data-t="home.game"></p>
       <div class="links">
-        <a href="game.html?deal=0030202030310000031000100200002000000010">The first infinite game found (2017) →</a>
+        <a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a>
         <a id="longest" href="game.html" hidden></a>
-        <a href="game.html?deal=random">A random deal →</a>
+        <a href="game.html?deal=random" data-t="home.random"></a>
       </div>
     </section>
     <section class="card">
-      <h2>Basins</h2>
-      <p>For each cycle, every position whose game ends in it, drawn as trees around the loop, with all its infinite deals.</p>
+      <h2 data-t="nav.basin"></h2>
+      <p data-t="home.basin"></p>
       <div class="links">
-        <a href="basin.html?cycle=1">The basin of the 2017 cycle →</a>
-        <a href="#cycles-card">Every cycle: see the table below</a>
+        <a href="basin.html?cycle=1" data-t="home.basin2017"></a>
+        <a href="#cycles-card" data-t="home.table"></a>
       </div>
     </section>
     <section class="card">
-      <h2>Near-misses</h2>
-      <p>What happens to an infinite deal when you swap two of its cards: which swaps stay infinite, and how long the others last.</p>
+      <h2 data-t="nav.nearmiss"></h2>
+      <p data-t="home.nearmiss"></p>
       <div class="links">
-        <a href="nearmiss.html">Every infinite deal, linked by swaps →</a>
-        <a href="nearmiss.html?deal=0030202030310000031000100200002000000010">The swaps of the 2017 deal →</a>
+        <a href="nearmiss.html" data-t="home.nmall"></a>
+        <a href="nearmiss.html?deal=0030202030310000031000100200002000000010" data-t="home.nm2017"></a>
       </div>
     </section>
     <section class="card" id="stats-card">
-      <h2>Statistics</h2>
-      <p>From a billion random deals: who wins with which court cards, what each card is worth, and how long games last.</p>
-      <div class="links"><a href="stats.html">Who wins, and how long games last →</a></div>
+      <h2 data-t="nav.stats"></h2>
+      <p data-t="home.stats"></p>
+      <div class="links"><a href="stats.html" data-t="home.statslink"></a></div>
     </section>
   </div>
 
   <section class="card" id="cycles-card">
-    <h2>Infinite games found so far</h2>
+    <h2 data-t="home.cycles"></h2>
     <div id="cycles"></div>
     <p class="note" id="cycles-note"></p>
   </section>
@@ -93,20 +89,25 @@
   <footer id="footer"></footer>
 </div>
 
+<script src="strings.js"></script>
+<script src="i18n.js"></script>
 <script src="cvc.js"></script>
 <script src="nav.js"></script>
 <script src="data/summary.js" onerror="void 0"></script>
 <script>
 (() => {
   const DATA = window.CVC_DATA;
-  const fmt = (n) => n.toLocaleString("en-US");
+  const { t, num } = CVCI18n;
 
   // Published as a claude.ai artifact, this page is also the router that shows the other pages
   // in a frame and keeps their state in its #hash (nav.js). Elsewhere #game-/#basin- links redirect.
+  // The router follows the language of its hash (#game-<deal>-it), and a page's EN/IT switch
+  // changes it there.
   function startRouter() {
     let frame = null, shown = null;
     const route = () => {
-      const h = location.hash.slice(1), r = CVCNav.fromHash(h);
+      const h = location.hash.slice(1), r = CVCNav.fromHash(h), l = CVCI18n.ofHash(h);
+      if (l && l !== CVCI18n.lang) { CVCI18n.use(l); CVCI18n.apply(); render(); }
       document.body.classList.toggle("viewing", !!r);
       if (!r) {
         if (frame) { frame.remove(); frame = null; shown = null; }
@@ -118,7 +119,7 @@
       frame = document.createElement("iframe");
       frame.name = "cvc-view";
       frame.className = "view";
-      frame.title = { game: "Game watcher", basin: "Basins", nearmiss: "Near-misses", stats: "Statistics" }[r.page];
+      frame.title = { game: t("nav.game"), basin: t("nav.basin"), nearmiss: t("nav.nearmiss"), stats: t("nav.stats") }[r.page];
       frame.allow = "clipboard-write";
       frame.src = `${r.page}.html#${h}`;
       document.body.appendChild(frame);
@@ -134,6 +135,8 @@
         if (m.title) document.title = m.title;
       } else if (m.cvc === "go") {
         if (location.hash.slice(1) === m.hash) { shown = null; route(); } else location.hash = m.hash;
+      } else if (m.cvc === "lang") {
+        location.hash = CVCNav.withLang(location.hash.slice(1), m.lang);
       }
     });
     CVCNav.onLinks((h) => { location.hash = h; });
@@ -142,43 +145,52 @@
   const routed = CVCNav.fromHash(location.hash);
   if (DATA && DATA.artifact) startRouter();
   else if (routed) { location.replace(`${routed.page}.html?${routed.q}`); return; }
+  // The EN/IT switch redraws this page in place.
+  CVCI18n.onSwitch((l) => {
+    render();
+    if (DATA && DATA.artifact) location.replace("#" + l);
+    else try { history.replaceState(null, "", "?lang=" + l); } catch (e) { /* file:// in some browsers */ }
+  });
+
   const deal = "0030202030310000031000100200002000000010";
   document.getElementById("demo").innerHTML = [...deal].map((v, i) =>
     (i === 20 ? '<span style="width:10px"></span>' : "") + `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
+  render();
 
-  if (!DATA) {
-    document.getElementById("cycles").innerHTML =
-      '<p class="muted">No data: run <code>./viz.py site</code> and open the generated <code>site/index.html</code>.</p>';
-    return;
-  }
-  const rows = DATA.cycles.map((c) => {
-    const p = DATA.presets.find((x) => x.label.startsWith(`Cycle ${c.n}`));
-    return `<tr><td>Cycle ${c.n}${c.known ? "" : '<span class="new">new</span>'}</td>
-      <td class="num">${fmt(c.period_steps)}</td><td class="num">${fmt(c.period_tricks)}</td>
-      <td>${c.swapped ? "yes" : "no"}</td><td class="num">${fmt(c.deals)}</td><td class="num">${fmt(c.states)}</td>
-      <td class="num">${c.max_dist === undefined ? "" : fmt(c.max_dist)}</td>
-      <td><a href="basin.html?cycle=${c.n}">basin →</a></td>
-      <td>${p ? `<a href="game.html?deal=${p.deal}">watch one →</a>` : ""}</td></tr>`;
-  }).join("");
-  const total = DATA.cycles.reduce((s, c) => s + c.deals, 0);
-  document.getElementById("cycles").innerHTML = `<table>
-    <thead><tr><th>Cycle</th><th class="num">Period (cards)</th><th class="num">Period (tricks)</th>
-      <th>A and B swap each lap</th><th class="num">Infinite deals</th><th class="num">Positions in the basin</th>
-      <th class="num">Farthest (tricks)</th><th></th><th></th></tr></thead>
-    <tbody>${rows}</tbody></table>`;
-  let note = `${fmt(total)} infinite deals in ${DATA.cycles.length} cycles. Each count is exact: once one deal of a
-    cycle is known, running the game backwards lists every deal that ends in it.`;
-  if (DATA.run) note += ` The search over all ${fmt(DATA.run.space || 193584473082000)} deals is ${(100 * DATA.run.fraction).toFixed(1)}% done, so more cycles may appear.`;
-  document.getElementById("cycles-note").textContent = note;
+  // The parts of the page that come from the data.
+  function render() {
+    if (!DATA) {
+      document.getElementById("cycles").innerHTML = `<p class="muted">${t("home.nodata")}</p>`;
+      return;
+    }
+    const rows = DATA.cycles.map((c) => {
+      const p = DATA.presets.find((x) => x.kind === "cycle" && x.n === c.n);
+      return `<tr><td>${t("home.cycle", { n: c.n })}${c.known ? "" : `<span class="new">${t("home.new")}</span>`}</td>
+        <td class="num">${num(c.period_steps)}</td><td class="num">${num(c.period_tricks)}</td>
+        <td>${c.swapped ? t("home.yes") : t("home.no")}</td><td class="num">${num(c.deals)}</td><td class="num">${num(c.states)}</td>
+        <td class="num">${c.max_dist === undefined ? "" : num(c.max_dist)}</td>
+        <td><a href="basin.html?cycle=${c.n}">${t("home.tobasin")}</a></td>
+        <td>${p ? `<a href="game.html?deal=${p.deal}">${t("home.watch")}</a>` : ""}</td></tr>`;
+    }).join("");
+    const total = DATA.cycles.reduce((s, c) => s + c.deals, 0);
+    document.getElementById("cycles").innerHTML = `<table>
+      <thead><tr><th>${t("home.th.cycle")}</th><th class="num">${t("home.th.pcards")}</th><th class="num">${t("home.th.ptricks")}</th>
+        <th>${t("home.th.swap")}</th><th class="num">${t("home.th.deals")}</th><th class="num">${t("home.th.states")}</th>
+        <th class="num">${t("home.th.far")}</th><th></th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+    let note = t("home.note", { deals: total, cycles: DATA.cycles.length });
+    if (DATA.run) note += t("home.noterun", { space: DATA.run.space || 193584473082000, pct: 100 * DATA.run.fraction });
+    document.getElementById("cycles-note").textContent = note;
 
-  const longest = DATA.presets.find((p) => p.kind === "long" || p.label.startsWith("Long finite game"));
-  if (longest) {
-    const a = document.getElementById("longest");
-    a.href = `game.html?deal=${longest.deal}`;
-    a.textContent = `${DATA.run ? "The longest finite game found so far" : "A very long finite game"} (${longest.label.split(": ")[1]}) →`;
-    a.hidden = false;
+    const longest = DATA.presets.find((p) => p.kind === "long");
+    if (longest) {
+      const a = document.getElementById("longest");
+      a.href = `game.html?deal=${longest.deal}`;
+      a.textContent = t("home.longest", { run: !!DATA.run, steps: longest.steps, outcome: longest.outcome });
+      a.hidden = false;
+    }
+    document.getElementById("footer").textContent = t("home.footer", { date: DATA.generated });
   }
-  document.getElementById("footer").textContent = `Data generated ${DATA.generated}.`;
 })();
 </script>
 </body>

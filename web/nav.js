@@ -7,6 +7,9 @@
 //   #game  #game-<40 digits>  #game-random  (+ -vs<40 digits> to compare, -must for the other end rule)
 //   #basin-<n>  #basin-<n>-<40 digits>  #basin-<n>-s<state>  (+ -reached)
 //   #nearmiss  #nearmiss-<40 digits>  #stats
+// Any of them, and the home page, can end with the language: #game-<deal>-it, #stats-en, #it
+// (i18n.js); in the query string it is lang=it. Links between the pages carry the language
+// (CVCI18n.inLinks).
 // A framed page reports its state to the router, and links between the pages go through it.
 const CVCNav = (() => {
   "use strict";
@@ -14,9 +17,17 @@ const CVCNav = (() => {
   const framed = !!W && W.name === "cvc-view" && W.parent !== W;
   const PAGES = ["game", "basin", "nearmiss", "stats"];
   const isDeal = (d) => /^[0-3]{40}$/.test(d || "");
+  const LANGS = ["en", "it"];  // as in i18n.js
+  const isLang = (l) => LANGS.includes(l);
+  /* global CVCI18n */
+  const carried = () => (typeof CVCI18n !== "undefined" ? CVCI18n.inLinks() : null);
 
   // Query parameters of a page -> hash name, and back.
   function toHash(page, q) {
+    const h = pageHash(page, q), l = q.get("lang");
+    return h && isLang(l) ? h + "-" + l : h;
+  }
+  function pageHash(page, q) {
     if (page === "game") {
       const d = q.get("deal") || "";
       return "game" + (isDeal(d) || d === "random" ? "-" + d : "") + (isDeal(q.get("vs")) ? "-vs" + q.get("vs") : "")
@@ -42,7 +53,8 @@ const CVCNav = (() => {
     const q = new URLSearchParams();
     if (page === "basin") q.set("cycle", /^\d+$/.test(parts[0] || "") ? parts.shift() : "1");
     for (const p of parts) {
-      if (isDeal(p) || (page === "game" && p === "random")) q.set("deal", p);
+      if (isLang(p)) q.set("lang", p);
+      else if (isDeal(p) || (page === "game" && p === "random")) q.set("deal", p);
       else if (/^vs[0-3]{40}$/.test(p) && page === "game") q.set("vs", p.slice(2));
       else if (p === "must" && page === "game") q.set("rule", "must");
       else if (p === "reached" && page === "basin") q.set("reached", "1");
@@ -60,6 +72,30 @@ const CVCNav = (() => {
     return m[1] === "index" ? "" : toHash(m[1], new URLSearchParams(query));
   }
 
+  // A hash name with the language links carry: game-<deal> -> game-<deal>-it, "" (home) -> it.
+  function withLang(h, l = carried()) {
+    const parts = String(h || "").replace(/^#/, "").split("-").filter((p) => p && !isLang(p));
+    if (isLang(l)) parts.push(l);
+    return parts.join("-");
+  }
+
+  // A link to one of the pages with the language links carry; other links are left alone.
+  function hrefWithLang(href, l = carried()) {
+    if (!isLang(l) || hashOfHref(href) === null) return href;
+    const [main, frag] = href.split("#");
+    const [path, query = ""] = main.split("?");
+    const q = new URLSearchParams(query);
+    q.set("lang", l);
+    return `${path}?${q}${frag === undefined ? "" : "#" + frag}`;
+  }
+  function withLangQ(q) {
+    const l = carried();
+    if (!isLang(l)) return q;
+    q = new URLSearchParams(q);
+    q.set("lang", l);
+    return q;
+  }
+
   // The page's state at load: from the hash if it names one, else from the query string.
   function params() {
     const h = fromHash(W.location.hash);
@@ -68,6 +104,7 @@ const CVCNav = (() => {
 
   // Record the page's current state: in the router's hash when framed, else in the query string.
   function report(page, q) {
+    q = withLangQ(q);
     if (framed) {
       W.parent.postMessage({ cvc: "state", hash: toHash(page, q), title: W.document.title }, "*");
     } else {
@@ -78,7 +115,7 @@ const CVCNav = (() => {
   // A link to share the page's current state.
   function shareLink(page, q) {
     const url = W.CVC_DATA && W.CVC_DATA.site_url;
-    return framed && url ? url + "#" + toHash(page, q) : W.location.href;
+    return framed && url ? url + "#" + toHash(page, withLangQ(q)) : W.location.href;
   }
 
   // Calls go(hash) instead of following plain clicks on links to the pages.
@@ -90,19 +127,30 @@ const CVCNav = (() => {
       const h = hashOfHref(a.getAttribute("href"));
       if (h === null) return;
       e.preventDefault();
-      go(h);
+      go(withLang(h));
     });
   }
 
   // Goes to a link to one of the pages from code, as a click on it would.
   function open(href) {
     const h = framed ? hashOfHref(href) : null;
-    if (h !== null) W.parent.postMessage({ cvc: "go", hash: h }, "*");
-    else W.location.href = href;
+    if (h !== null) W.parent.postMessage({ cvc: "go", hash: withLang(h) }, "*");
+    else W.location.href = hrefWithLang(href);
   }
 
   if (framed) onLinks((hash) => W.parent.postMessage({ cvc: "go", hash }, "*"));
-  return { framed, PAGES, toHash, fromHash, hashOfHref, params, report, shareLink, onLinks, open };
+  // Not framed: plain links to the pages get the language as they are followed (new tabs too).
+  else if (W && W.document) {
+    for (const type of ["click", "auxclick"]) {
+      W.document.addEventListener(type, (e) => {
+        const a = e.target.closest && e.target.closest("a[href]");
+        if (!a) return;
+        const href = a.getAttribute("href"), h = hrefWithLang(href);
+        if (h !== href) a.setAttribute("href", h);
+      }, true);
+    }
+  }
+  return { framed, PAGES, toHash, fromHash, hashOfHref, withLang, hrefWithLang, params, report, shareLink, onLinks, open };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = CVCNav;

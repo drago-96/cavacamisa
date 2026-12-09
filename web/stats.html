@@ -100,10 +100,10 @@
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
 </style>
 </head>
-<body>
+<body data-t-title="nav.stats">
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html">Home</a><a href="game.html">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a><a href="stats.html" aria-current="page">Statistics</a></nav>
+  <nav><a href="index.html" data-t="nav.home"></a><a href="game.html" data-t="nav.game"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a><a href="stats.html" aria-current="page" data-t="nav.stats"></a></nav>
 </header>
 
 <div class="wrap">
@@ -187,6 +187,8 @@
 </div>
 
 <script src="vendor/d3.min.js" onerror="void 0"></script>
+<script src="strings.js"></script>
+<script src="i18n.js"></script>
 <script src="nav.js"></script>
 <script src="data/summary.js" onerror="void 0"></script>
 <script src="data/stats.js" onerror="void 0"></script>

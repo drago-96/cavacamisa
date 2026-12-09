@@ -136,10 +136,10 @@
   @media (prefers-reduced-motion: reduce) { .evalbar .ev-a { transition: none; } }
 </style>
 </head>
-<body>
+<body data-t-title="nav.game">
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html">Home</a><a href="game.html" aria-current="page">Game watcher</a><a href="basin.html">Basins</a><a href="nearmiss.html">Near-misses</a><a href="stats.html">Statistics</a></nav>
+  <nav><a href="index.html" data-t="nav.home"></a><a href="game.html" aria-current="page" data-t="nav.game"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a><a href="stats.html" data-t="nav.stats"></a></nav>
 </header>
 
 <div class="wrap">
@@ -236,6 +236,8 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="strings.js"></script>
+<script src="i18n.js"></script>
 <script src="cvc.js"></script>
 <script src="nav.js"></script>
 <script src="data/summary.js" onerror="void 0"></script>
