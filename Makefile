@@ -35,6 +35,10 @@ test: cvc_check
 test-sample: cvc_sample
 	python3 tests/test_sample.py
 
+# position.py (needs numpy: run with the .venv active)
+test-positions: cvc_check
+	python3 tests/test_positions.py
+
 # D3 for the web pages (not committed): a pinned version, checked against its SHA-256.
 D3_VERSION = 7.9.2
 D3_SHA256 = 912111098ea99503a6f4967361d2bbdc9dbf58cf9c678c8e27e5b02d1a07f0c1
@@ -64,4 +68,4 @@ test-web: cvc_check
 clean:
 	rm -f cvc_enum cvc_check cvc_sample cvc_gpu cvc_gpu_cpu
 
-.PHONY: all test test-sample test-web vendor clean
+.PHONY: all test test-sample test-positions test-web vendor clean
