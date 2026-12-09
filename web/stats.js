@@ -146,8 +146,7 @@ if (typeof module !== "undefined" && module.exports) {
       const sumC = M.summary(LEN.lengths.cards), sumT = M.summary(LEN.lengths.tricks);
       const ci = M.wilson(S.A, S.games), [leadMax, leadAt] = M.lead(H);
       const inf = DATA && DATA.cycles ? DATA.cycles.reduce((s, c) => s + c.deals, 0) : null;
-      const sample = t("st.intro.sample", { games: S.games, seed: S.seed, all: D.all_deals, pm: 50 * (ci[1] - ci[0]),
-                                            pmMax: 100 * Math.max(...H.map((h) => (h.ci[1] - h.ci[0]) / 2)) });
+      const sample = t("st.intro.sample", { games: S.games, all: D.all_deals, pm: 50 * (ci[1] - ci[0]) });
       $("intro").innerHTML = R
         ? t("st.intro.run", { sample, partial, pct: 100 * R.fraction, games: R.games })
         : t("st.intro.all", { sample });
@@ -159,7 +158,7 @@ if (typeof module !== "undefined" && module.exports) {
          t("st.t.median.s", { tricks: sumT.median, meanC: sumC.mean, meanT: sumT.mean, partial, sample: M.summary(D.lengths.cards).median })],
         R
           ? [t("st.cards", { n: R.longest.cards.n }), t("st.t.longest.k", { partial }),
-             t("st.t.longest.s", { partial, p: R.longest.cards.outcome, watch: watch(R.longest.cards), far })]
+             t("st.t.longest.s", { p: R.longest.cards.outcome, watch: watch(R.longest.cards) })]
           : [t("st.cards", { n: sumC.max }), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far })],
         [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k"), t("st.t.worth.s")],
         [`${fmt(S.loop)}`, t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : ""],
@@ -271,7 +270,7 @@ if (typeof module !== "undefined" && module.exports) {
         .call(d3.axisBottom(wx).ticks(state.measure === "value" ? 8 : 12).tickFormat(d3.format("d")));
       g.append("text").attr("class", "axis-title").attr("x", wm.l + (WW - wm.l - wm.r) / 2).attr("y", WH - 8).attr("text-anchor", "middle")
         .text(state.measure === "value"
-          ? t("st.worth.x.value", { r2: fitV.rel[1], r3: fitV.rel[2], total: fitV.total })
+          ? t("st.worth.x.value", { r2: fitV.rel[1], r3: fitV.rel[2] })
           : t("st.worth.x.count"));
       g.append("text").attr("class", "axis-title").attr("transform", `translate(14,${(WH - wm.b + wm.t) / 2}) rotate(-90)`)
         .attr("text-anchor", "middle").text(t("st.pA"));
@@ -314,7 +313,7 @@ if (typeof module !== "undefined" && module.exports) {
       const rows = [1, 2, 3].map((v) => `<div class="row"><span class="tile v${v}">${v}</span>
         <span class="num">${v === 1 ? "1" : fix(fitV.rel[v - 1], 2)}</span>
         <span class="bar" style="width:${(9 * fitV.rel[v - 1]).toFixed(2)}rem"></span></div>`).join("");
-      $("values").innerHTML = rows + t("st.values", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2], total: fitV.total });
+      $("values").innerHTML = rows + t("st.values", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] });
     }
 
     function wireWorth() {
@@ -451,10 +450,10 @@ if (typeof module !== "undefined" && module.exports) {
       // the longest games against the line: under an exponential tail, 5 or more expected for each one seen has odds below 1%
       const expAt = N * M.fitAt(tl, s.max), obsAt = Math.round(surv[s.max] * N);
       if (!done && expAt >= 5 * obsAt) {
-        note += t("st.len.below", { exp: expAt, max: s.max, unit, N, obs: obsAt, far: roundTo10(far) });
+        note += t("st.len.below", { exp: expAt, max: s.max, unit, N, obs: obsAt });
       }
       if (partial) {
-        note += t("st.len.partial", { N, pct: 100 * R.fraction, winR: (100 * R.A) / R.games, winS: (100 * S.A) / S.games,
+        note += t("st.len.partial", { winR: (100 * R.A) / R.games, winS: (100 * S.A) / S.games,
                                       median: s.median, unit, smedian: M.summary(D.lengths[unit]).median, h: D.tail[unit].halving });
       }
       $("len-note").innerHTML = note;

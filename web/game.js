@@ -229,7 +229,7 @@
     const what = swap ? t("game.cmp.swap", { p0: NAME[p0 < 20 ? 0 : 1], k0: (p0 % 20) + 1, v0: a[p0], p1: NAME[p1 < 20 ? 0 : 1], k1: (p1 % 20) + 1, v1: a[p1] })
       : t("game.cmp.diff", { n: diff.length });
     $("compare-text").innerHTML = t("game.cmp.intro", { what })
-      + (part ? t("game.cmp.part", { same: part - 1, card: part, trick: partRow + 1, swap, o0: outcomeLong(games[0].g), o1: outcomeLong(games[1].g) })
+      + (part ? t("game.cmp.part", { card: part, trick: partRow + 1, o0: outcomeLong(games[0].g), o1: outcomeLong(games[1].g) })
         : t("game.cmp.same"));
   }
 

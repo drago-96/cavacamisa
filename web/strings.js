@@ -4,78 +4,79 @@
 // arguments a and the formatters f of the language (f.num(x, decimals), f.dec(x, max decimals),
 // f.sig(x, digits), f.pl(n, one, many), f.ord(k), f.and(list), f.date(iso)). Both languages must have the same keys (make test-web checks it).
 //
-// Words (decided 2026-12-09). The site says orbit, not cycle, and constellation, not basin, in both
-// languages (the code and the research notes keep cycle and basin). Italian: court cards = carte che
-// contano (asso, due, tre); hand = mano; trick = presa; pile = carte in tavola; deal = mescolata;
-// orbit = orbita, lap = giro; constellation = costellazione; near-misses = quasi infinite;
-// swap = scambio; to pay = pagare; the watcher = Gioca (Play).
+// Orbit (orbita) is a repeating cycle. Constellation (costellazione) is the corresponding
+// basin of attraction. Deal (mescolata) means the initial order of both hands. The rules call
+// aces, twos and threes by name. Short labels and charts use 1, 2 and 3.
 const CVC_STRINGS = {
   // the top bar, on every page (also the page titles: "<name> · cavacamisa")
   "lang.switch": { en: "Language", it: "Lingua" },
-  "nav.home": { en: "Home", it: "Inizio" },
-  "nav.game": { en: "Play", it: "Gioca" },
-  "nav.basin": { en: "Constellations", it: "Costellazioni" },
-  "nav.nearmiss": { en: "Near-misses", it: "Quasi infinite" },
+  "nav.game": { en: "Replay", it: "Simulatore" },
   "nav.stats": { en: "Statistics", it: "Statistiche" },
+  "nav.basin": { en: "Constellations", it: "Costellazioni" },
+  "nav.nearmiss": { en: "Card swaps", it: "Scambi" },
 
   // index.html
   "home.lead": {
-    en: "The Italian beggar-my-neighbour. Can a game go on forever?",
-    it: "Il gioco di carte senza scelte. Una partita può andare avanti per sempre?",
+    en: "A card game with no choices. Some deals never end.",
+    it: "Un gioco di carte senza scelte. Alcune partite durano all’infinito.",
+  },
+  "home.project": {
+    en: `Cavacamisa is the Italian version of beggar-my-neighbour. Suits don’t affect play, so there are
+      <b>193,584,473,082,000</b> distinct deals by card value. The goal is to test every one, find all the infinite games
+      and measure how long the rest last.`,
+    it: `Cavacamisa è la variante italiana di <i lang="en">beggar-my-neighbour</i>. I semi non contano.
+      Se distinguiamo le carte solo per valore, le distribuzioni iniziali possibili sono <b>193.584.473.082.000</b>.
+      L’obiettivo è provarle tutte, trovare ogni partita infinita e misurare la durata delle altre.`,
   },
   "home.rules": {
-    en: `A 40-card Italian deck is split between two players, A and B, who take turns playing the top card
-      of their hand onto a pile. Only aces, twos and threes matter (<b>1</b>, <b>2</b>, <b>3</b>): after one,
-      the opponent must pay that many cards. If they turn up one of those cards themselves, the roles swap;
-      otherwise whoever played the last 1, 2 or 3 takes the pile and puts it under their hand. You lose when you run out of cards.`,
-    it: `Le 40 carte di un mazzo italiano vengono divise tra due giocatori, A e B, che a turno girano sul tavolo
-      la prima carta della propria mano. Contano solo assi, due e tre (<b>1</b>, <b>2</b>, <b>3</b>): dopo una di
-      queste carte l'avversario deve pagarne altrettante. Se mentre paga gira anche lui una carta che conta, i ruoli
-      si invertono; altrimenti chi ha giocato l'ultimo 1, 2 o 3 prende le carte in tavola e le mette sotto la propria
-      mano. Perde chi resta senza carte.`,
+    en: `Each player starts with 20 cards. A goes first, then the players take turns flipping the top card of their own stack.
+      An ace, two or three makes the opponent pay 1, 2 or 3 cards in a row. If they flip an ace, two or three while paying,
+      the roles reverse. If they pay in full with zeros, the player who set the payment takes the pile, adds it under their stack in play order
+      and leads the next trick. Under the rule used here, you lose when you run out of cards.`,
+    it: `Si parte con 20 carte a testa. A gioca per primo, poi i due giocatori girano a turno la prima carta del proprio mazzetto.
+      Un asso, un due o un tre obbliga l’avversario a pagare 1, 2 o 3 carte di fila. Se durante il pagamento esce un asso, un due o un tre,
+      i ruoli si invertono. Se escono solo zeri e il pagamento è completo, chi l’ha imposto raccoglie le carte in tavola,
+      le mette sotto il proprio mazzetto nell’ordine in cui sono uscite e apre la presa successiva. Nella variante usata qui, chi resta senza carte perde.`,
   },
-  "home.nochoice": {
-    en: `There is no choice anywhere: the deal decides everything. Most games last about 190 cards, but a
-      few deals never end. This site lets you watch any game and explore those that loop.`,
-    it: `Non c'è nessuna scelta: la mescolata decide tutto. Di solito una partita dura circa 190 carte, ma alcune
-      mescolate non finiscono mai. Qui puoi guardare qualsiasi partita ed esplorare quelle che si ripetono all'infinito.`,
-  },
-  "home.other": { en: "0 (other cards)", it: "0 (le altre carte)" },
+  "home.other": { en: "0 · other cards", it: "0 · altre carte" },
+  "home.ace": { en: "1 · ace", it: "1 · asso" },
+  "home.two": { en: "2 · two", it: "2 · due" },
+  "home.three": { en: "3 · three", it: "3 · tre" },
   "home.game": {
-    en: "Any deal, card by card and trick by trick, with the orbit marked for infinite games.",
-    it: "Qualsiasi mescolata, carta per carta e presa per presa, con l'orbita segnata nelle partite infinite.",
+    en: "Replay any deal, card by card. If the game runs forever, jump straight to the start of its orbit.",
+    it: "Segui qualsiasi partita, carta per carta. Se è infinita, salta direttamente all’inizio del ciclo.",
   },
-  "home.first": { en: "The first infinite game found (2017) →", it: "La prima partita infinita trovata (2017) →" },
+  "home.first": { en: "Watch the first infinite game we found (2017) →", it: "Guarda la prima partita infinita scoperta nel progetto (2017) →" },
   "home.longest": {
-    en: (a, f) => `${a.run ? "The longest finite game found so far" : "A very long finite game"} (${f.pl(a.steps, "card", "cards")}, ${a.outcome} wins) →`,
-    it: (a, f) => `${a.run ? "La partita finita più lunga trovata finora" : "Una partita finita molto lunga"} (${f.pl(a.steps, "carta", "carte")}, vince ${a.outcome}) →`,
+    en: (a, f) => `${a.run ? `Longest finite game${a.done ? "" : " found so far"}` : "A very long finite game"} (${f.pl(a.steps, "card", "cards")}, ${a.outcome} wins) →`,
+    it: (a, f) => `${a.run ? `La partita finita più lunga${a.done ? "" : " trovata finora"}` : "Una partita finita molto lunga"} (${f.pl(a.steps, "carta", "carte")}, vince ${a.outcome}) →`,
   },
-  "home.random": { en: "A random deal →", it: "Una mescolata a caso →" },
+  "home.random": { en: "Replay a random deal →", it: "Guarda una partita a caso →" },
   "home.basin": {
-    en: "The constellation of an orbit is every position whose game falls into it: drawn as trees around the ring, with all its infinite deals.",
-    it: "La costellazione di un'orbita è l'insieme delle posizioni da cui la partita ci finisce dentro: disegnate come alberi attorno all'anello, con tutte le sue mescolate infinite.",
+    en: "Different deals can lead to the same repeating cycle, or orbit. Follow the branches into the ring to see which positions lead there.",
+    it: "Partite diverse possono entrare nello stesso ciclo, detto orbita. Segui i rami verso l’anello per vedere da quali posizioni ci si arriva.",
   },
   "home.basin2017": { en: "The constellation of the 2017 orbit →", it: "La costellazione dell'orbita del 2017 →" },
-  "home.table": { en: "Every orbit: see the table below", it: "Tutte le orbite: vedi la tabella qui sotto" },
+  "home.table": { en: "Browse the orbit catalog ↓", it: "Vai al catalogo delle orbite ↓" },
   "home.nearmiss": {
-    en: "What happens to an infinite deal when you swap two of its cards: which swaps stay infinite, and how long the others last.",
-    it: "Cosa succede a una mescolata infinita se scambi due delle sue carte: quali scambi restano infiniti e quanto durano gli altri.",
+    en: "Swap two cards in an infinite deal. Will the game end, find a different orbit or return to the same one?",
+    it: "Scambia due carte all’inizio di una partita infinita. La partita finirà, entrerà in un’altra orbita o tornerà nella stessa?",
   },
-  "home.nmall": { en: "Every infinite deal, linked by swaps →", it: "Tutte le mescolate infinite, collegate dagli scambi →" },
-  "home.nm2017": { en: "The swaps of the 2017 deal →", it: "Gli scambi della mescolata del 2017 →" },
+  "home.nmall": { en: "Explore the swap map →", it: "Esplora la mappa degli scambi →" },
+  "home.nm2017": { en: "Try swaps on the 2017 deal →", it: "Prova gli scambi sulla partita del 2017 →" },
   "home.stats": {
-    en: "From a billion random deals: who wins with which court cards, what each card is worth, and how long games last.",
-    it: "Da un miliardo di mescolate a caso: chi vince con quali carte che contano, quanto vale ciascuna e quanto durano le partite.",
+    en: "How much is an ace worth? Does going first help? A billion random deals give us estimates. The exhaustive search tracks how long games can last.",
+    it: "Quanto vale un asso? Conviene iniziare? Un miliardo di partite casuali dà una stima. La ricerca esaustiva misura fin dove può arrivare la durata di una partita.",
   },
-  "home.statslink": { en: "Who wins, and how long games last →", it: "Chi vince, e quanto durano le partite →" },
-  "home.cycles": { en: "Infinite games found so far", it: "Le partite infinite trovate finora" },
+  "home.statslink": { en: "Explore the statistics →", it: "Esplora le statistiche →" },
+  "home.cycles": { en: "Catalog of infinite games", it: "Catalogo delle partite infinite" },
   "home.th.cycle": { en: "Orbit", it: "Orbita" },
   "home.th.pcards": { en: "Period (cards)", it: "Periodo (carte)" },
   "home.th.ptricks": { en: "Period (tricks)", it: "Periodo (prese)" },
-  "home.th.swap": { en: "A and B swap each lap", it: "A e B si scambiano a ogni giro" },
+  "home.th.swap": { en: "A and B swap roles each lap", it: "A e B si scambiano i ruoli a ogni giro" },
   "home.th.deals": { en: "Infinite deals", it: "Mescolate infinite" },
   "home.th.states": { en: "Positions in the constellation", it: "Posizioni nella costellazione" },
-  "home.th.far": { en: "Farthest (tricks)", it: "Più lontana (prese)" },
+  "home.th.far": { en: "Max. distance (tricks)", it: "Distanza max. (prese)" },
   "home.cycle": { en: (a) => `Orbit ${a.n}`, it: (a) => `Orbita ${a.n}` },
   "home.new": { en: "new", it: "nuova" },
   "home.yes": { en: "yes", it: "sì" },
@@ -83,51 +84,51 @@ const CVC_STRINGS = {
   "home.tobasin": { en: "constellation →", it: "costellazione →" },
   "home.watch": { en: "watch one →", it: "guardane una →" },
   "home.note": {
-    en: (a, f) => `${f.pl(a.deals, "infinite deal", "infinite deals")} in ${f.pl(a.cycles, "orbit", "orbits")}. Each count is exact: once one deal of an
-      orbit is known, running the game backwards lists every deal that falls into it.`,
-    it: (a, f) => `${f.pl(a.deals, "mescolata infinita", "mescolate infinite")} in ${f.pl(a.cycles, "orbita", "orbite")}. Ogni conteggio è esatto:
-      trovata una mescolata di un'orbita, giocando la partita all'indietro si elencano tutte quelle che ci finiscono dentro.`,
+    en: (a, f) => `${f.pl(a.deals, "infinite deal", "infinite deals")} in ${f.pl(a.cycles, "orbit", "orbits")} shown here. Each orbit’s count is exact.
+      Working backward from the cycle finds every starting deal that reaches it.`,
+    it: (a, f) => `${f.pl(a.deals, "mescolata infinita", "mescolate infinite")} in ${f.pl(a.cycles, "orbita", "orbite")} nel catalogo.
+      Il totale di ogni orbita è esatto. Partendo dal ciclo e risalendo alle posizioni precedenti si trovano tutte le distribuzioni iniziali che lo raggiungono.`,
   },
   "home.noterun": {
-    en: (a, f) => ` The search over all ${f.num(a.space)} deals is ${f.num(a.pct, 1)}% done, so more orbits may appear.`,
-    it: (a, f) => ` La ricerca su tutte le ${f.num(a.space)} mescolate è arrivata ${f.art("al", f.num(a.pct, 1))}%: potrebbero comparire altre orbite.`,
+    en: (a, f) => a.done ? " The exhaustive search is complete." : ` The search has tested ${f.dec(a.pct, 2)}% of all deals so far. More orbits may turn up.`,
+    it: (a, f) => a.done ? " La ricerca esaustiva è completa." : ` La ricerca ha esaminato ${f.art("il", f.dec(a.pct, 2))}% delle distribuzioni possibili. Potrebbero emergere altre orbite.`,
   },
   "home.nodata": {
     en: "No data: run <code>./viz.py site</code> and open the generated <code>site/index.html</code>.",
     it: "Nessun dato: esegui <code>./viz.py site</code> e apri il file generato <code>site/index.html</code>.",
   },
   "home.footer": { en: (a, f) => `Data generated ${f.date(a.date)}.`, it: (a, f) => `Dati generati ${f.art("il", f.date(a.date))}.` },
-  // game.html, game.js: Play
-  "game.deal.aria": { en: "Deal: A's 20 cards | B's 20 cards, top card first", it: "Mescolata: le 20 carte di A | le 20 carte di B, dalla prima in cima" },
-  "game.deal.ph": { en: "A's 20 cards | B's 20 cards, top first (0-3)", it: "20 carte di A | 20 carte di B, prima quella in cima (0-3)" },
-  "game.watch": { en: "Watch", it: "Guarda" },
+  // game.html, game.js: Replay
+  "game.deal.aria": { en: "A deal as 40 digits. A's 20 cards first, then B's. Enter each hand from top to bottom.", it: "Una mescolata in 40 cifre. Prima le 20 carte di A, poi quelle di B. Per ogni mano, dalla cima del mazzetto al fondo." },
+  "game.deal.ph": { en: "A’s 20 cards | B’s 20 cards (0–3, top first)", it: "20 carte di A | 20 carte di B (0–3, dalla cima)" },
+  "game.watch": { en: "Load deal", it: "Carica" },
   "game.random": { en: "Random deal", it: "Mescolata a caso" },
-  "game.presets.aria": { en: "Interesting deals", it: "Mescolate interessanti" },
-  "game.presets.head": { en: "Interesting deals…", it: "Mescolate interessanti…" },
+  "game.presets.aria": { en: "Example deals", it: "Partite di esempio" },
+  "game.presets.head": { en: "Example deals…", it: "Partite di esempio…" },
   "game.preset": {
     en: (p, f) => (p.kind === "cycle" ? `Orbit ${p.n}${p.known ? "" : " (new)"}: repeats every ${f.pl(p.period, "card", "cards")}`
-      : p.kind === "long" ? `Long finite game: ${f.pl(p.steps, "card", "cards")}, ${p.outcome} wins` : "The first infinite game found (2017)"),
+      : p.kind === "long" ? `${f.pl(p.steps, "card", "cards")} · ${p.outcome} wins` : "The 2017 infinite game"),
     it: (p, f) => (p.kind === "cycle" ? `Orbita ${p.n}${p.known ? "" : " (nuova)"}: si ripete ogni ${f.pl(p.period, "carta", "carte")}`
-      : p.kind === "long" ? `Partita finita lunga: ${f.pl(p.steps, "carta", "carte")}, vince ${p.outcome}` : "La prima partita infinita trovata (2017)"),
+      : p.kind === "long" ? `${f.pl(p.steps, "carta", "carte")} · vince ${p.outcome}` : "La partita infinita del 2017"),
   },
   "game.rule.aria": { en: "End rule", it: "Regola di fine partita" },
   "game.rule.empty": { en: "Empty hand loses", it: "Perde chi resta senza carte" },
   "game.rule.empty.title": {
-    en: "You lose as soon as your hand is empty (the rule used everywhere in this project)",
-    it: "Perdi appena resti senza carte in mano (la regola usata ovunque in questo progetto)",
+    en: "You lose as soon as you run out of cards. The search uses this rule.",
+    it: "Perdi appena resti senza carte. La ricerca usa questa regola.",
   },
   "game.rule.must": { en: "Can't play loses", it: "Perde chi non può giocare" },
   "game.rule.must.title": { en: "You lose only when you must play and have no cards", it: "Perdi solo quando devi giocare e non hai carte" },
   "game.copy": { en: "Copy link", it: "Copia link" },
   "game.copy.title": { en: "Copy a link to this game", it: "Copia un link a questa partita" },
   "game.copied": { en: "Link copied", it: "Link copiato" },
-  "game.copyfail": { en: "Couldn't copy the link: copy the address instead", it: "Non sono riuscito a copiare il link: copia l'indirizzo della pagina" },
+  "game.copyfail": { en: "Copy the link from the address bar.", it: "Copia il link dalla barra degli indirizzi." },
   "deal.invalid": {
-    en: "Not a valid deal: it needs 40 cards (digits 0-3): 28 zeros and four each of 1, 2 and 3.",
-    it: "Mescolata non valida: servono 40 carte (cifre da 0 a 3): 28 zeri e quattro ciascuno di 1, 2 e 3.",
+    en: "Enter 40 digits with 28 zeros and four each of 1, 2 and 3. A’s 20 cards come first.",
+    it: "Inserisci 40 cifre, con 28 zeri, quattro 1, quattro 2 e quattro 3. Le prime 20 carte sono di A.",
   },
   "game.cmp.aria": { en: "The game on the table", it: "La partita sul tavolo" },
-  "game.cmp.close": { en: "Stop comparing", it: "Smetti di confrontare" },
+  "game.cmp.close": { en: "Close comparison", it: "Chiudi il confronto" },
   "game.cmp.close.title": { en: "Watch only this deal", it: "Guarda solo questa mescolata" },
   "game.lbl.this": { en: "This deal", it: "Questa mescolata" },
   "game.lbl.swap": { en: "After the swap", it: "Dopo lo scambio" },
@@ -139,18 +140,18 @@ const CVC_STRINGS = {
   },
   "game.cmp.diff": { en: (a, f) => `differ at ${f.pl(a.n, "position", "positions")}`, it: (a, f) => `differiscono in ${f.pl(a.n, "posizione", "posizioni")}` },
   "game.cmp.intro": {
-    en: (a) => `The two deals ${a.what}, marked <span class="mark-dot"></span> on the table. `,
-    it: (a) => `Le due mescolate ${a.what} (segnate con <span class="mark-dot"></span> sul tavolo). `,
+    en: (a) => `The two deals ${a.what}. The table marks the affected cards with <span class="mark-dot"></span>. `,
+    it: (a) => `Le due mescolate ${a.what}. Sul tavolo, le carte interessate sono segnate con <span class="mark-dot"></span>. `,
   },
   "game.cmp.part": {
-    en: (a, f) => `Both games play the same first ${f.pl(a.same, "card", "cards")}; <b>card ${f.num(a.card)}</b> (trick ${f.num(a.trick)}) is one of
-      ${a.swap ? "the two swapped" : "these"} cards, and from there they part: this deal ${a.o0}, the other ${a.o1}.`,
-    it: (a, f) => `Le due partite giocano ${a.same === 1 ? "la stessa prima carta" : `le stesse prime ${f.num(a.same)} carte`}; la <b>carta ${f.num(a.card)}</b>
-      (presa ${f.num(a.trick)}) è una ${a.swap ? "delle due scambiate" : "di queste"}, e da lì si separano: questa mescolata ${a.o0}, l'altra ${a.o1}.`,
+    en: (a, f) => `The games first diverge at <b>card ${f.num(a.card)}</b> (trick ${f.num(a.trick)}).
+      This game ${a.o0}. The other ${a.o1}.`,
+    it: (a, f) => `Le due partite divergono alla <b>carta ${f.num(a.card)}</b> (presa ${f.num(a.trick)}).
+      Questa ${a.o0}. L’altra ${a.o1}.`,
   },
   "game.cmp.same": {
-    en: "These cards are never played, so the two games are the same.",
-    it: "Queste carte non vengono mai giocate, quindi le due partite sono uguali.",
+    en: "Both games play the same sequence of card values.",
+    it: "Le due partite giocano la stessa sequenza di valori.",
   },
   "game.out.ends": {
     en: (a, f) => `ends after ${f.pl(a.steps, "card", "cards")} (${a.p} wins)`,
@@ -166,47 +167,49 @@ const CVC_STRINGS = {
   "game.st.ptricks": { en: "tricks per lap", it: "prese a giro" },
   "game.st.pcards": { en: "cards per lap", it: "carte a giro" },
   "game.st.cards": { en: "cards played", it: "carte giocate" },
-  "game.st.tricks": { en: "tricks", it: "prese" },
+  "game.st.tricks": { en: "completed tricks", it: "prese concluse" },
   "game.st.longest": { en: "cards in the longest trick", it: "carte nella presa più lunga" },
-  "game.st.eval": { en: "the model's eval at the deal", it: "la valutazione del modello all'inizio" },
+  "game.st.eval": { en: "model estimate at the start", it: "stima del modello all’inizio" },
   "game.ex.loop": {
-    en: (a, f) => `After <b>${f.pl(a.mu, "trick", "tricks")}</b> (${f.pl(a.muSteps, "card", "cards")}) the game enters an orbit and repeats
-      every <b>${f.pl(a.P, "trick", "tricks")}</b> (${f.pl(a.PSteps, "card", "cards")}) forever${a.swapped ? ", with A and B swapping places each lap." : "."}`,
-    it: (a, f) => `Dopo <b>${f.pl(a.mu, "presa", "prese")}</b> (${f.pl(a.muSteps, "carta", "carte")}) la partita entra in un'orbita e si ripete
-      ogni <b>${f.pl(a.P, "presa", "prese")}</b> (${f.pl(a.PSteps, "carta", "carte")}) per sempre${a.swapped ? ", con A e B che si scambiano di posto a ogni giro." : "."}`,
+    en: (a, f) => (a.mu ? `The game enters the orbit after <b>${f.pl(a.mu, "trick", "tricks")}</b> (${f.pl(a.muSteps, "card", "cards")}). `
+      : "The game starts on the orbit. ")
+      + `The same sequence of <b>${f.pl(a.P, "trick", "tricks")}</b> (${f.pl(a.PSteps, "card", "cards")}) repeats forever.`
+      + (a.swapped ? " A and B swap roles each lap. It takes two laps for each player to get their own hand back." : ""),
+    it: (a, f) => (a.mu ? `La partita entra nell’orbita dopo <b>${f.pl(a.mu, "presa", "prese")}</b> (${f.pl(a.muSteps, "carta", "carte")}). `
+      : "La partita parte già sull’orbita. ")
+      + `La stessa sequenza di <b>${f.pl(a.P, "presa", "prese")}</b> (${f.pl(a.PSteps, "carta", "carte")}) si ripete all’infinito.`
+      + (a.swapped ? " A e B si scambiano i ruoli a ogni giro. La posizione all’ingresso nell’orbita ritorna dopo due giri." : ""),
   },
   "game.ex.orbit": {
-    en: (a, f) => ` This is <b>orbit ${a.n}</b>${a.known ? "" : " (new: not yet in known_cycles.txt)"}:
-      ${f.pl(a.deals, "deal falls", "deals fall")} into it. <a href="${a.href}">See this deal in its constellation →</a>`,
-    it: (a, f) => ` È l'<b>orbita ${a.n}</b>${a.known ? "" : " (nuova: non ancora in known_cycles.txt)"}:
-      ci ${a.deals === 1 ? "finisce" : "finiscono"} ${f.pl(a.deals, "mescolata", "mescolate")}. <a href="${a.href}">Guarda questa mescolata nella sua costellazione →</a>`,
+    en: (a, f) => ` <b>Orbit ${a.n}</b>${a.known ? "" : " (provisional number)"} has ${f.pl(a.deals, "starting deal", "starting deals")} in its basin.
+      <a href="${a.href}">Find this deal in the constellation →</a>`,
+    it: (a, f) => ` Il bacino dell’<b>orbita ${a.n}</b>${a.known ? "" : " (numero provvisorio)"} contiene ${f.pl(a.deals, "mescolata iniziale", "mescolate iniziali")}.
+      <a href="${a.href}">Trova questa mescolata nella costellazione →</a>`,
   },
   "game.ex.unknown": { en: " <b>This orbit is not in the list of known orbits.</b>", it: " <b>Quest'orbita non è nell'elenco delle orbite note.</b>" },
   "game.ex.finite": {
-    en: (a, f) => `${a.loser} runs out of cards after <b>${f.pl(a.steps, "card", "cards")}</b> and ${f.pl(a.tricks, "trick", "tricks")}.
-      A random deal lasts about 190 cards.`,
-    it: (a, f) => `${a.loser} resta senza carte dopo <b>${f.pl(a.steps, "carta", "carte")}</b> e ${f.pl(a.tricks, "presa", "prese")}.
-      Una mescolata a caso dura circa 190 carte.`,
+    en: (a, f) => `The game ends with ${a.loser} out of cards. In total, <b>${f.pl(a.steps, "card", "cards")}</b> played and ${f.pl(a.tricks, "completed trick", "completed tricks")}.`,
+    it: (a, f) => `La partita finisce con ${a.loser} senza carte. In tutto, <b>${f.pl(a.steps, "carta giocata", "carte giocate")}</b> e ${f.pl(a.tricks, "presa conclusa", "prese concluse")}.`,
   },
   "game.ex.nearmiss": {
-    en: (a) => ` <a href="${a.href}">Swap two of its cards: near-misses →</a>`,
-    it: (a) => ` <a href="${a.href}">Scambia due delle sue carte: quasi infinite →</a>`,
+    en: (a) => ` <a href="${a.href}">See what changes when you swap two cards →</a>`,
+    it: (a) => ` <a href="${a.href}">Scambia due carte e guarda cosa cambia →</a>`,
   },
   "game.table.aria": { en: "The table", it: "Il tavolo" },
   "game.toplay": { en: "to play", it: "di turno" },
   "game.count": { en: (a, f) => f.pl(a.n, "card", "cards"), it: (a, f) => f.pl(a.n, "carta", "carte") },
   "game.pile.empty": { en: "empty pile", it: "nessuna carta in tavola" },
-  "game.owes": { en: (a) => `${a.p} owes <b>${a.n}</b>`, it: (a) => `${a.p} deve pagarne <b>${a.n}</b>` },
+  "game.owes": { en: (a, f) => `${a.p} owes <b>${f.pl(a.n, "card", "cards")}</b>`, it: (a, f) => `${a.p} deve pagare <b>${f.pl(a.n, "carta", "carte")}</b>` },
   "game.table.note": {
-    en: `Top of each hand on the left; the outlined card is played next. A captured pile goes under the winner's hand, on the right.<span class="eval-only"> The bar on the
-      left: the model's chance that A (top) or B (bottom) wins, at the start of this trick.</span>`,
-    it: `La cima di ogni mano è a sinistra; la carta bordata è la prossima a essere giocata. Le carte prese vanno sotto la mano di chi vince la presa, a destra.<span class="eval-only">
-      La barra a sinistra: la probabilità che vinca A (in alto) o B (in basso) secondo il modello, all'inizio di questa presa.</span>`,
+    en: `The outline marks the next card. Cards won in a trick go to the right, under the winner’s stack.<span class="eval-only">
+      The bar shows the model’s estimate of who wins, based on the hands at the start of the trick.</span>`,
+    it: `Il bordo evidenzia la prossima carta. Chi fa la presa mette le carte vinte in fondo al proprio mazzetto, a destra.<span class="eval-only">
+      La barra mostra la probabilità di vittoria stimata dal modello in base alle mani all’inizio della presa.</span>`,
   },
   "game.nar.first": { en: (a) => `${a.p} leads the first trick.`, it: (a) => `${a.p} è di mano nella prima presa.` },
   "game.nar.take": {
-    en: (a, f) => `${a.p} pays a 0 and has paid in full: <b>${a.x} takes the pile</b> (${f.pl(a.n, "card", "cards")}) and leads the next trick.`,
-    it: (a, f) => `${a.p} paga uno 0 e ha finito di pagare: <b>${a.x} prende le carte in tavola</b> (${f.pl(a.n, "carta", "carte")}) ed è di mano nella presa successiva.`,
+    en: (a, f) => `${a.p} pays the last card. <b>${a.x} takes the pile</b> (${f.pl(a.n, "card", "cards")}).`,
+    it: (a, f) => `${a.p} paga l’ultima carta. <b>${a.x} raccoglie le carte in tavola</b> (${f.pl(a.n, "carta", "carte")}).`,
   },
   "game.nar.court": {
     en: (a, f) => `${a.p} ${a.paying ? "answers with" : "plays"} a <b>${a.card}</b>: ${a.paying ? "now " : ""}${a.o} must pay ${f.pl(a.card, "card", "cards")}.`,
@@ -222,8 +225,8 @@ const CVC_STRINGS = {
     it: (a) => ` <b>Vince ${a.w}</b>: ${a.l} è rimasto senza carte.`,
   },
   "game.nar.part": {
-    en: " <b>The two games part here</b>: this is one of the swapped cards.",
-    it: " <b>Qui le due partite si separano</b>: questa è una delle carte scambiate.",
+    en: " <b>The two games diverge here.</b>",
+    it: " <b>Qui le due partite divergono.</b>",
   },
   "game.status.loop": {
     en: (a, f) => `Card ${f.num(a.card)} · trick ${f.num(a.trick)} · `
@@ -238,12 +241,12 @@ const CVC_STRINGS = {
   "game.status.other": { en: (a, f) => ` · the other game is at card ${f.num(a.t)}`, it: (a, f) => ` · l'altra partita è alla carta ${f.num(a.t)}` },
   "game.eval.won": { en: (a) => `${a.p} has won`, it: (a) => `Ha vinto ${a.p}` },
   "game.eval.at": {
-    en: (a) => `Eval at the start of this trick: ${a.e}, the model's chance to win`,
-    it: (a) => `Valutazione all'inizio di questa presa: ${a.e}, la probabilità di vincere secondo il modello`,
+    en: (a) => `Estimated chance to win at the start of the trick (${a.e})`,
+    it: (a) => `Probabilità di vittoria stimata all’inizio della presa (${a.e})`,
   },
   "game.eval.model": {
-    en: " (a rough model of the statistics page: it counts only the court cards each player holds)",
-    it: " (un modello approssimativo, dalla pagina delle statistiche: tiene conto solo delle carte che contano in mano a ciascuno)",
+    en: " from the counts of aces, twos and threes in each hand.",
+    it: " in base al numero di assi, due e tre in ciascuna mano.",
   },
   "game.scrub.aria": { en: "Position in the game", it: "Posizione nella partita" },
   "game.keys": {
@@ -261,19 +264,15 @@ const CVC_STRINGS = {
   "game.speed": { en: "Speed", it: "Velocità" },
   "game.speed.text": { en: (a) => `${a.n} cards per second`, it: (a) => `${a.n} carte al secondo` },
   "game.strip.aria": { en: "Every trick of the game", it: "Tutte le prese della partita" },
-  "game.strip.h": { en: "Tricks overview", it: "Le prese" },
+  "game.strip.h": { en: "Trick by trick", it: "Una presa alla volta" },
   "game.leg.leads": { en: "leads", it: "è di mano" },
   "game.leg.orbit": { en: "orbit", it: "orbita" },
-  "game.leg.part": { en: "games part", it: "le partite si separano" },
+  "game.leg.part": { en: "first difference", it: "prima differenza" },
   "game.caption": {
-    en: `One row per trick: A's hand left of the centre line, B's right, top cards at the line. Click a row to jump there.<span class="eval-only">
-      <b>eval</b>: the model's chance that A wins at the start of each trick, to the left when A is ahead, to the right
-      when B is. A rough model: a logistic fit to starting hands of random deals (statistics page), it only counts the
-      court cards each player holds.</span>`,
-    it: `Una riga per presa: la mano di A a sinistra della linea centrale, quella di B a destra, con le prime carte vicino alla linea.
-      Clicca una riga per andarci.<span class="eval-only"> <b>val.</b>: la probabilità che vinca A all'inizio di ogni presa secondo il modello,
-      verso sinistra quando è avanti A, verso destra quando è avanti B. Un modello approssimativo: una regressione logistica sulle mani
-      iniziali di mescolate a caso (pagina delle statistiche), che tiene conto solo delle carte che contano in mano a ciascuno.</span>`,
+    en: `Click a row to jump to that trick. A’s hand is on the left and B’s on the right, with the top cards nearest the centre line.<span class="eval-only">
+      The <b>eval</b> column leans toward the player the model favours. It applies the logistic fit from the starting hands in the random sample to each trick.</span>`,
+    it: `Clicca su una riga per andare a quella presa. La mano di A è a sinistra, quella di B a destra, con le prime carte vicino alla linea centrale.<span class="eval-only">
+      La colonna <b>val.</b> punta verso il giocatore favorito dal modello. A ogni presa applichiamo la regressione logistica stimata sulle mani iniziali del campione casuale.</span>`,
   },
   "game.strip.end": { en: "end", it: "fine" },
   "game.strip.orbit": { en: "orbit", it: "orbita" },
@@ -297,12 +296,12 @@ const CVC_STRINGS = {
     it: "La costellazione dell'orbita, disegnata come alberi attorno a un anello",
   },
   "basin.ramp": { en: "leader's cards: few <i></i> many", it: "carte di chi è di mano: poche <i></i> molte" },
-  "basin.key.deal": { en: "deal (20 cards each)", it: "mescolata (20 carte a testa)" },
-  "basin.key.orbit": { en: "the orbit, played clockwise", it: "l'orbita, percorsa in senso orario" },
-  "basin.only": { en: "only positions that games reach", it: "solo le posizioni che le partite raggiungono" },
-  "basin.zoom": { en: "Scroll to zoom, drag to pan.", it: "Scorri per ingrandire, trascina per spostarti." },
-  "basin.reset": { en: "Reset view", it: "Ripristina la vista" },
-  "basin.deals.h": { en: "Infinite deals in this constellation", it: "Mescolate infinite in questa costellazione" },
+  "basin.key.deal": { en: "starting deal (20 each)", it: "mescolata iniziale (20 a testa)" },
+  "basin.key.orbit": { en: "orbit · clockwise", it: "orbita · senso orario" },
+  "basin.only": { en: "Only reachable positions", it: "Solo posizioni raggiungibili" },
+  "basin.zoom": { en: "Scroll to zoom. Drag to move.", it: "Usa la rotella per lo zoom. Trascina per spostarti." },
+  "basin.reset": { en: "Reset view", it: "Ripristina" },
+  "basin.deals.h": { en: "Starting deals that reach this orbit", it: "Mescolate che portano a quest’orbita" },
   "basin.nod3": {
     en: "<p>D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.</p>",
     it: "<p>Manca D3: esegui <code>make vendor</code> e poi <code>./viz.py site</code>.</p>",
@@ -326,47 +325,43 @@ const CVC_STRINGS = {
     en: (a, f) => `${f.pl(a.tricks, "trick", "tricks")} · ${f.pl(a.cards, "card", "cards")}`,
     it: (a, f) => `${f.pl(a.tricks, "presa", "prese")} · ${f.pl(a.cards, "carta", "carte")}`,
   },
-  "basin.center.swap": { en: "A and B swap each lap", it: "A e B si scambiano a ogni giro" },
+  "basin.center.swap": { en: "A ↔ B each lap", it: "A ↔ B a ogni giro" },
   "basin.center.forever": { en: "↻ forever", it: "↻ per sempre" },
   "basin.about.p1": {
-    en: (a, f) => `Every game in this constellation ends up repeating the same <b>${f.pl(a.tricks, "trick", "tricks")}
-      (${f.pl(a.cards, "card", "cards")})</b> forever${a.swapped ? ", with A and B swapping places each lap" : ""}.`,
-    it: (a, f) => `Ogni partita di questa costellazione finisce per ripetere le stesse <b>${f.pl(a.tricks, "presa", "prese")}
-      (${f.pl(a.cards, "carta", "carte")})</b> per sempre${a.swapped ? ", con A e B che si scambiano di posto a ogni giro" : ""}.`,
+    en: (a, f) => `This orbit repeats every <b>${f.pl(a.tricks, "trick", "tricks")} (${f.pl(a.cards, "card", "cards")})</b>.
+      Its <b>basin of attraction</b>, drawn here as a constellation, includes every position that leads into it.${a.swapped ? " A and B swap roles each lap." : ""}`,
+    it: (a, f) => `Quest’orbita si ripete ogni <b>${f.pl(a.tricks, "presa", "prese")} (${f.pl(a.cards, "carta", "carte")})</b>.
+      Il suo <b>bacino di attrazione</b>, qui disegnato come una costellazione, comprende tutte le posizioni che la raggiungono.${a.swapped ? " A e B si scambiano i ruoli a ogni giro." : ""}`,
   },
   "basin.st.states": { en: "positions in the constellation", it: "posizioni nella costellazione" },
   "basin.st.deals": { en: "infinite deals", it: "mescolate infinite" },
   "basin.st.onorbit": { en: "positions on the orbit", it: "posizioni sull'orbita" },
-  "basin.st.far": { en: "farthest from the orbit", it: "la più lontana dall'orbita" },
+  "basin.st.far": { en: "maximum distance to the orbit", it: "distanza massima dall’orbita" },
   "basin.about.p2": {
-    en: `Each dot is a position between two tricks: two hands and an empty pile. Every position leads to exactly
-      one next position, so the lines run inward, from each dot to where its game goes next, until they reach
-      the ring. There the game goes round clockwise forever.`,
-    it: `Ogni punto è una posizione tra due prese: due mani e nessuna carta in tavola. Ogni posizione porta a una sola
-      posizione successiva, quindi le linee vanno verso l'interno, da ogni punto a dove va poi la sua partita, fino
-      all'anello. Lì la partita gira in senso orario per sempre.`,
+    en: `Each dot records the two ordered hands with the pile empty and the player about to lead listed first.
+      Each step inward plays one trick. Once on the ring, play follows it clockwise forever.`,
+    it: `Ogni punto mostra le due mani a tavolo vuoto, nell’ordine delle carte, con la mano di chi inizia la presa per prima.
+      Ogni passo verso l’interno corrisponde a una presa. Sull’anello, la partita prosegue in senso orario all’infinito.`,
   },
   "basin.about.p3": {
-    en: `The outlined dots are <b>deals</b> (20 cards each): this constellation holds every deal that falls into this orbit.
-      The colour is how many cards the player about to lead holds.`,
-    it: `I punti bordati sono <b>mescolate</b> (20 carte a testa): questa costellazione contiene tutte le mescolate che
-      finiscono in quest'orbita. Il colore indica quante carte ha chi è di mano.`,
+    en: `Outlined dots mark <b>starting deals</b> with 20 cards each. Select a dot to trace its path to the orbit.
+      Its colour shows how many cards the player about to lead holds.`,
+    it: `I punti con un bordo segnano le <b>mescolate iniziali</b>, con 20 carte a testa. Seleziona un punto per seguirne il percorso fino all’orbita.
+      Il colore indica quante carte ha chi è di mano.`,
   },
   "basin.about.p4": {
-    en: (a, f) => `Only <b>${f.num(a.reached)} of the ${f.num(a.total)} positions</b> (${f.num(a.pct)}%) ever
-      occur in a game: the deals, the positions their games pass through, and the orbit. The others lead into the
-      orbit too, but no deal leads to them: most positions cannot be produced by any trick.`,
-    it: (a, f) => `Solo <b>${f.num(a.reached)} delle ${f.num(a.total)} posizioni</b> (${f.num(a.pct)}%) compaiono
-      davvero in una partita: le mescolate, le posizioni da cui passano le loro partite e l'orbita. Anche le altre
-      portano all'orbita, ma nessuna mescolata porta a loro: la maggior parte delle posizioni non può uscire da nessuna presa.`,
+    en: (a, f) => `Only <b>${f.num(a.reached)} of ${f.num(a.total)} positions</b> (${f.num(a.pct)}%) can occur in games that start with 20 cards each.
+      The rest would reach the orbit if play started from those positions.`,
+    it: (a, f) => `Solo <b>${f.num(a.reached)} posizioni su ${f.num(a.total)}</b> (${f.num(a.pct)}%) si possono incontrare partendo da 20 carte a testa.
+      Anche le altre porterebbero all’orbita se si cominciasse a giocare da lì.`,
   },
   "basin.showall": { en: "Show all positions", it: "Mostra tutte le posizioni" },
-  "basin.showonly": { en: "Show only these", it: "Mostra solo queste" },
+  "basin.showonly": { en: "Show only reachable positions", it: "Mostra solo le posizioni raggiungibili" },
   "basin.about.new": {
-    en: (a) => `<b>New orbit</b>: found ${a.swaps ? "by swapping two cards of an infinite deal (outside the part of the full search done so far)"
-      : "by the current search"}, not yet in <code>known_cycles.txt</code>, so its number may still change.`,
-    it: (a) => `<b>Orbita nuova</b>: trovata ${a.swaps ? "scambiando due carte di una mescolata infinita (fuori dalla parte della ricerca completa fatta finora)"
-      : "dalla ricerca in corso"}, non ancora in <code>known_cycles.txt</code>, quindi il suo numero può ancora cambiare.`,
+    en: (a) => `<b>New orbit.</b> ${a.swaps ? "A swap of two cards in a known infinite deal led to this orbit."
+      : "The exhaustive search found this orbit."} Its number is provisional.`,
+    it: (a) => `<b>Nuova orbita.</b> ${a.swaps ? "È emersa scambiando due carte in una mescolata infinita già nota."
+      : "È emersa dalla ricerca esaustiva."} Il numero è provvisorio.`,
   },
   "basin.about.warn": {
     en: (a) => `<b>Warning</b>: the summary lists ${a.n} deals for this orbit.`,
@@ -380,19 +375,19 @@ const CVC_STRINGS = {
     en: (a, f) => (a.kind === "orbit" ? (a.v ? `${f.pl(a.v, "deal joins", "deals join")} the orbit here` : "no deal joins the orbit here")
       : a.kind === "deal" ? (a.v ? `${f.pl(a.v, "other deal passes", "other deals pass")} through here` : "no other deal passes through here")
         : a.v ? `${f.pl(a.v, "deal passes", "deals pass")} through here` : "no game ever reaches this position"),
-    it: (a, f) => (a.kind === "orbit" ? (a.v ? `qui ${a.v === 1 ? "entra" : "entrano"} nell'orbita ${f.pl(a.v, "mescolata", "mescolate")}` : "qui non entra nell'orbita nessuna mescolata")
-      : a.kind === "deal" ? (a.v ? `di qui ${a.v === 1 ? "passa un'altra mescolata" : `passano altre ${f.num(a.v)} mescolate`}` : "di qui non passa nessun'altra mescolata")
-        : a.v ? `di qui ${a.v === 1 ? "passa" : "passano"} ${f.pl(a.v, "mescolata", "mescolate")}` : "nessuna partita raggiunge mai questa posizione"),
+    it: (a, f) => (a.kind === "orbit" ? (a.v ? `da ${f.pl(a.v, "mescolata si entra", "mescolate si entra")} in orbita in questo punto` : "nessuna partita entra in orbita in questo punto")
+      : a.kind === "deal" ? (a.v ? `${a.v === 1 ? "un’altra partita passa" : `altre ${f.num(a.v)} partite passano`} da qui` : "nessun’altra partita passa da qui")
+        : a.v ? `${f.pl(a.v, "partita passa", "partite passano")} da qui` : "nessuna partita con 20 carte a testa passa da qui"),
   },
   "basin.hand": {
     en: (a, f) => (a.deal ? `${a.p} · 20 cards` : `${a.lead ? "leads" : "follows"} · ${f.num(a.n)}`),
-    it: (a, f) => (a.deal ? `${a.p} · 20 carte` : `${a.lead ? "di mano" : "segue"} · ${f.num(a.n)}`),
+    it: (a, f) => (a.deal ? `${a.p} · 20 carte` : `${a.lead ? "di mano" : "risponde"} · ${f.num(a.n)}`),
   },
   "basin.bars.on": { en: "on the orbit", it: "sull'orbita" },
   "basin.bars.away": { en: (a, f) => `${f.pl(a.d, "trick", "tricks")} away`, it: (a, f) => `a ${f.pl(a.d, "presa", "prese")}` },
   "basin.deal.title": { en: "Select this deal", it: "Seleziona questa mescolata" },
   "basin.deal.on": { en: "on orbit", it: "sull'orbita" },
-  "basin.deal.away": { en: (a) => `${a.d} away`, it: (a) => `a distanza ${a.d}` },
+  "basin.deal.away": { en: (a, f) => `${f.pl(a.d, "trick", "tricks")} away`, it: (a, f) => `a ${f.pl(a.d, "presa", "prese")}` },
   "basin.sel.orbit": {
     en: (a) => `<p>This position is <b>${a.where}</b>. ${a.up}.</p>`,
     it: (a) => `<p>Questa posizione è <b>${a.where}</b>. ${a.up}.</p>`,
@@ -400,8 +395,8 @@ const CVC_STRINGS = {
   "basin.sel.path": {
     en: (a, f) => `<p>${a.deal ? "This game" : "From here, the game"} reaches the orbit after <b>${f.pl(a.dist, "trick", "tricks")}</b>
       (${f.pl(a.cards, "card", "cards")}), entering it at position ${a.entry} of ${a.P}.</p><p>${a.up}.</p>`,
-    it: (a, f) => `<p>${a.deal ? "Questa partita" : "Da qui, la partita"} raggiunge l'orbita dopo <b>${f.pl(a.dist, "presa", "prese")}</b>
-      (${f.pl(a.cards, "carta", "carte")}), ed entra alla posizione ${a.entry} di ${a.P}.</p><p>${a.up}.</p>`,
+    it: (a, f) => `<p>${a.deal ? "La partita" : "Da qui la partita"} entra in orbita dopo <b>${f.pl(a.dist, "presa", "prese")}</b>
+      (${f.pl(a.cards, "carta", "carte")}), alla posizione ${a.entry} su ${a.P}.</p><p>${a.up}.</p>`,
   },
   "basin.watch": { en: "Watch this game →", it: "Guarda questa partita →" },
   "basin.swap": { en: "Swap two cards →", it: "Scambia due carte →" },
@@ -413,7 +408,7 @@ const CVC_STRINGS = {
   "basin.tip.f": { en: (a) => `${a.up} · click to select`, it: (a) => `${a.up} · clicca per selezionare` },
   "basin.finite": {
     en: (a, f) => `That deal is finite: ${a.p} wins after ${f.pl(a.steps, "card", "cards")}. <a href="${a.href}">Watch it →</a>`,
-    it: (a, f) => `Questa mescolata finisce: vince ${a.p} dopo ${f.pl(a.steps, "carta", "carte")}. <a href="${a.href}">Guardala →</a>`,
+    it: (a, f) => `Vince ${a.p} dopo ${f.pl(a.steps, "carta giocata", "carte giocate")}. <a href="${a.href}">Guarda la partita →</a>`,
   },
   "basin.notdata": {
     en: "That deal is infinite, but its orbit is not in the data (rerun <code>./viz.py site</code>).",
@@ -423,44 +418,40 @@ const CVC_STRINGS = {
     en: (a) => `That deal is in the constellation of orbit ${a.n}.`,
     it: (a) => `Questa mescolata è nella costellazione dell'orbita ${a.n}.`,
   },
-  // nearmiss.html, nearmiss.js: Near-misses
+  // nearmiss.html, nearmiss.js: Card swaps
   "nm.find.ph": { en: "Any deal: A's 20 cards | B's 20 cards", it: "Una mescolata qualsiasi: 20 carte di A | 20 carte di B" },
-  "nm.find.aria": { en: "A deal to swap cards of", it: "Una mescolata di cui scambiare le carte" },
-  "nm.find": { en: "Show its swaps", it: "Mostra i suoi scambi" },
+  "nm.find.aria": { en: "Starting deal for the swap analysis", it: "Mescolata iniziale da analizzare" },
+  "nm.find": { en: "Show swaps", it: "Mostra gli scambi" },
   "nm.intro": {
-    en: `Take an infinite deal and swap two of its cards: is the new deal still infinite? Each dot below is an
-      infinite deal; a line joins two of them when <b>swapping two cards</b> turns one into the other. Dots are grouped
-      by the orbit their games end in.`,
-    it: `Prendi una mescolata infinita e scambia due delle sue carte: la nuova mescolata è ancora infinita? Ogni punto qui
-      sotto è una mescolata infinita; una linea ne unisce due quando <b>scambiando due carte</b> si passa dall'una all'altra.
-      I punti sono raggruppati per l'orbita in cui finiscono le loro partite.`,
+    en: `Can one swap break an infinite game? Each dot is a starting deal that plays forever. A line connects two deals
+      if <b>swapping two cards</b> turns one into the other.`,
+    it: `Basta uno scambio per interrompere una partita infinita? Ogni punto è una mescolata da cui parte una partita infinita.
+      Un segmento collega due mescolate se basta <b>scambiare due carte</b> per passare dall’una all’altra.`,
   },
   "nm.intro.note": {
-    en: `Click a dot to see what all 384 swaps of its cards do to the game: who wins, how long it lasts,
-      and when it parts from the infinite game.`,
-    it: `Clicca un punto per vedere cosa fanno alla partita tutti i 384 scambi delle sue carte: chi vince, quanto dura
-      e quando si separa dalla partita infinita.`,
+    en: `Select a dot to see all 384 swaps of cards with different values. Compare winners, game lengths and the first card where play changes.`,
+    it: `Seleziona un punto per vedere tutti i 384 scambi tra carte di valore diverso. Confronta chi vince, quanto dura la partita e a quale carta cambia.`,
   },
   "nm.leg.deal": { en: "an infinite deal", it: "una mescolata infinita" },
-  "nm.leg.edge": { en: "one swap apart (the values swapped)", it: "a uno scambio di distanza (i valori scambiati)" },
-  "nm.leg.num": { en: "numbers under dots: their orbits", it: "numeri sotto i punti: le loro orbite" },
+  "nm.leg.edge": { en: "one swap · values shown on the line", it: "uno scambio · valori indicati sul segmento" },
+  "nm.leg.num": { en: "orbit numbers below dots", it: "numero dell’orbita sotto al punto" },
   "nm.matrix.h": { en: "Every swap of two cards", it: "Tutti gli scambi di due carte" },
-  "nm.mode.aria": { en: "Colour the swaps by", it: "Colora gli scambi per" },
+  "nm.mode.aria": { en: "Swap matrix colours", it: "Colori della matrice degli scambi" },
   "nm.mode.length": { en: "Length", it: "Durata" },
-  "nm.mode.length.title": { en: "How many cards the game after the swap lasts", it: "Quante carte dura la partita dopo lo scambio" },
+  "nm.mode.length.title": { en: "Cards played after changing the starting deal", it: "Numero di carte giocate nella partita dopo lo scambio" },
   "nm.mode.winner": { en: "Winner", it: "Vincitore" },
   "nm.mode.winner.title": { en: "Who wins the game after the swap", it: "Chi vince la partita dopo lo scambio" },
-  "nm.mode.part": { en: "Parts at", it: "Si separa a" },
+  "nm.mode.part": { en: "First difference", it: "Prima differenza" },
   "nm.mode.part.title": {
-    en: "The card at which the game after the swap first differs from this deal's",
-    it: "La carta da cui la partita dopo lo scambio diventa diversa da quella di questa mescolata",
+    en: "The first card played whose value differs from the original game",
+    it: "La prima carta giocata con un valore diverso rispetto alla partita originale",
   },
   "nm.msvg.aria": {
     en: "Matrix of the swaps: row and column are the two cards swapped",
     it: "Matrice degli scambi: riga e colonna sono le due carte scambiate",
   },
-  "nm.table": { en: "All the swaps as a table", it: "Tutti gli scambi in una tabella" },
-  "nm.inf.h": { en: "Swaps that stay infinite", it: "Scambi che restano infiniti" },
+  "nm.table": { en: "All swaps in a table", it: "Tabella di tutti gli scambi" },
+  "nm.inf.h": { en: "Swaps that yield infinite games", it: "Scambi che danno partite infinite" },
   "nm.long.h": { en: "Longest finite games after a swap", it: "Le partite finite più lunghe dopo uno scambio" },
   "nm.nodata": {
     en: '<p class="note">No data: run <code>./viz.py site</code> and open the generated <code>site/nearmiss.html</code>.</p>',
@@ -470,7 +461,7 @@ const CVC_STRINGS = {
     en: "Not a valid deal in the address: showing every infinite deal instead.",
     it: "L'indirizzo non contiene una mescolata valida: ecco invece tutte le mescolate infinite.",
   },
-  "nm.title.deal": { en: "Near-misses of a deal", it: "Gli scambi di una mescolata" },
+  "nm.title.deal": { en: "Swaps for this deal", it: "Scambi per questa mescolata" },
   "nm.orbits": {
     en: (a) => `${a.k === 1 ? "Orbit" : "Orbits"} ${a.list}`,
     it: (a) => `${a.k === 1 ? "Orbita" : "Orbite"} ${a.list}`,
@@ -483,8 +474,8 @@ const CVC_STRINGS = {
       + (a.shape === "single" ? "" : ` in ${f.pl(a.comps, ...{ triangle: ["triangolo", "triangoli"], chain: ["catena", "catene"] }[a.shape] || ["gruppo", "gruppi"])}`),
   },
   "nm.group.single": {
-    en: "No swap of two cards of these deals gives another infinite deal.",
-    it: "Nessuno scambio di due carte di queste mescolate dà un'altra mescolata infinita.",
+    en: "Every swap of two different values produces a finite game for these deals.",
+    it: "In queste partite, qualunque scambio tra carte di valore diverso fa sì che la partita finisca.",
   },
   "nm.group.same": {
     en: (a) => {
@@ -496,8 +487,8 @@ const CVC_STRINGS = {
     it: (a) => {
       const NUM = ["nessuna", "una", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci"];
       const name = { triangle: "triangolo", chain: "catena" }[a.shape] || "gruppo";
-      return `In ogni ${name}, le ${NUM[a.size] || a.size} mescolate differiscono solo in ${NUM[a.npos] || a.npos} posizion${a.npos === 1 ? "e" : "i"}, che
-        contengono ${a.values}: ${a.size === a.ways ? `tutti i ${a.ways} modi di disporle danno una partita infinita` : `${a.size} dei ${a.ways} modi di disporle danno una partita infinita`}.`;
+      return `In ogni ${name}, le ${NUM[a.size] || a.size} mescolate differiscono solo in ${NUM[a.npos] || a.npos} posizion${a.npos === 1 ? "e" : "i"}.
+        Le carte in gioco sono ${a.values}. ${a.size === a.ways ? `Tutti i ${a.ways} ordini possibili danno una partita infinita` : `${a.size} ordini su ${a.ways} danno una partita infinita`}.`;
     },
   },
   "nm.group.chain": { en: " Each deal is one swap from the next.", it: " Ogni mescolata è a uno scambio dalla successiva." },
@@ -513,28 +504,28 @@ const CVC_STRINGS = {
   },
   "nm.where.A": { en: "in A's hand", it: "nella mano di A" },
   "nm.where.B": { en: "in B's hand", it: "nella mano di B" },
-  "nm.where.AB": { en: "in both hands", it: "in tutte e due" },
+  "nm.where.AB": { en: "in both hands", it: "in entrambe le mani" },
   "nm.dot.aria": { en: (a) => `Orbit ${a.n} deal ${a.deal}: its swaps`, it: (a) => `Orbita ${a.n}, mescolata ${a.deal}: i suoi scambi` },
-  "nm.stats.h": { en: "All infinite deals", it: "Tutte le mescolate infinite" },
+  "nm.stats.h": { en: "Swaps across the catalog", it: "Gli scambi nel catalogo" },
   "nm.stats.deals": {
     en: (a, f) => `infinite deals, ${f.pl(a.k, "orbit", "orbits")}`,
     it: (a, f) => `mescolate infinite, ${f.pl(a.k, "orbita", "orbite")}`,
   },
-  "nm.stats.swaps": { en: "swaps of two different cards", it: "scambi di due carte diverse" },
-  "nm.stats.inf": { en: "stay infinite", it: "restano infiniti" },
-  "nm.stats.other": { en: "of them in another orbit", it: "di cui in un'altra orbita" },
+  "nm.stats.swaps": { en: "swaps between different values", it: "scambi tra valori diversi" },
+  "nm.stats.inf": { en: "swaps yielding infinite games", it: "scambi che danno partite infinite" },
+  "nm.stats.other": { en: "swaps that change the orbit", it: "scambi che cambiano l’orbita" },
   "nm.stats.note": {
-    en: (a, f) => `Every deal has 384 swaps of two different cards.${a.inf ? ` Only <b>${f.num(a.inf)}</b> of these
-      ${f.num(a.swaps)} give another infinite deal: ${f.num(a.pct, 2)}%.` : ""}`,
-    it: (a, f) => `Ogni mescolata ha 384 scambi di due carte diverse.${a.inf ? ` Solo <b>${f.num(a.inf)}</b> di questi
-      ${f.num(a.swaps)} danno un'altra mescolata infinita: ${f.art("il", f.num(a.pct, 2))}%.` : ""}`,
+    en: (a, f) => `We count each swap from its starting deal, so a link between two infinite deals counts in both directions.${a.inf ? `
+      <b>${f.num(a.inf)} of ${f.num(a.swaps)} swaps (${f.num(a.pct, 2)}%)</b> yield another infinite game.` : ""}`,
+    it: (a, f) => `Contiamo gli scambi a partire da ogni mescolata. Un collegamento tra due mescolate infinite conta quindi in entrambe le direzioni.${a.inf ? `
+      <b>${f.num(a.inf)} scambi su ${f.num(a.swaps)} (${f.num(a.pct, 2)}%)</b> danno un’altra partita infinita.` : ""}`,
   },
   "nm.tip.map.t": { en: (a) => `Infinite deal · orbit ${a.n}`, it: (a) => `Mescolata infinita · orbita ${a.n}` },
   "nm.tip.map.f": {
     en: (a, f) => (a.k ? `${f.pl(a.k, "swap", "swaps")} of the outlined cards stay${a.k === 1 ? "s" : ""} infinite: ${a.list}` : "no swap stays infinite")
       + " · click for all its swaps",
-    it: (a, f) => (a.k ? `${f.pl(a.k, "scambio", "scambi")} delle carte bordate ${a.k === 1 ? "resta infinito" : "restano infiniti"}: ${a.list}`
-      : "nessuno scambio resta infinito") + " · clicca per tutti i suoi scambi",
+    it: (a, f) => (a.k ? `${f.pl(a.k, "scambio dà una partita infinita", "scambi danno partite infinite")} (${a.list})`
+      : "tutti gli scambi danno partite finite") + " · clicca per vedere tutti gli scambi",
   },
   "nm.axis.top": { en: (a) => `${a.p}'s hand →`, it: (a) => `mano di ${a.p} →` },
   "nm.axis.left": { en: (a) => `← ${a.p}'s hand`, it: (a) => `← mano di ${a.p}` },
@@ -552,11 +543,10 @@ const CVC_STRINGS = {
     it: (a, f) => `Scambia ${f.art("la", f.ord(a.k0))} carta di ${a.p0} (${+a.v0 === 0 ? "uno" : "un"} ${a.v0}) con ${f.art("la", f.ord(a.k1))} di ${a.p1}
       (${+a.v1 === 0 ? "uno" : "un"} ${a.v1})`,
   },
-  "nm.part.never": { en: "Neither card is ever played: the same game.", it: "Nessuna delle due carte viene mai giocata: la stessa partita." },
+  "nm.part.never": { en: "The game ends before either swapped card is played.", it: "La partita finisce prima che esca una delle due carte scambiate." },
   "nm.part": {
-    en: (a, f) => `Plays the same first ${f.pl(a.same, "card", "cards")} as this deal's game; card ${f.num(a.card)} is one of the swapped cards.`,
-    it: (a, f) => `Gioca ${a.same === 1 ? "la stessa prima carta" : `le stesse prime ${f.num(a.same)} carte`} della partita di questa mescolata;
-      la carta ${f.num(a.card)} è una di quelle scambiate.`,
+    en: (a, f) => `Play diverges at card ${f.num(a.card)}, when the first swapped card is played.`,
+    it: (a, f) => `Le partite divergono alla carta ${f.num(a.card)}, quando esce la prima delle due carte scambiate.`,
   },
   "nm.tip.click": { en: "Click to watch both games.", it: "Clicca per guardare le due partite." },
   "nm.foot.inf": { en: (a, f) => `∞ infinite (${f.num(a.n)})`, it: (a, f) => `∞ infinita (${f.num(a.n)})` },
@@ -567,10 +557,10 @@ const CVC_STRINGS = {
   "nm.foot.median": { en: (a, f) => `▼ random deals: median ${f.num(a.m)}`, it: (a, f) => `▼ mescolate a caso: mediana ${f.num(a.m)}` },
   "nm.side.inf.h": { en: (a) => `Infinite deal${a.n ? ` · orbit ${a.n}` : ""}`, it: (a) => `Mescolata infinita${a.n ? ` · orbita ${a.n}` : ""}` },
   "nm.side.inf": {
-    en: (a, f) => `This deal's game never ends: ${a.mu ? `after ${f.pl(a.mu, "trick", "tricks")} it repeats` : "it repeats from the start"} every ${f.pl(a.period, "card", "cards")}${
-      a.n ? ` (orbit ${a.n})` : ", in an orbit not in the data"}.`,
-    it: (a, f) => `La partita di questa mescolata non finisce mai: ${a.mu ? `dopo ${f.pl(a.mu, "presa", "prese")} si ripete` : "si ripete fin dall'inizio"} ogni ${f.pl(a.period, "carta", "carte")}${
-      a.n ? ` (orbita ${a.n})` : ", in un'orbita che non è nei dati"}.`,
+    en: (a, f) => `${a.mu ? `After ${f.pl(a.mu, "trick", "tricks")}, play repeats` : "Play repeats from the start"} every ${f.pl(a.period, "card", "cards")}${
+      a.n ? ` (orbit ${a.n})` : " (uncataloged orbit)"}.`,
+    it: (a, f) => `${a.mu ? `Dopo ${f.pl(a.mu, "presa", "prese")}, la partita si ripete` : "La partita si ripete fin dall’inizio"} ogni ${f.pl(a.period, "carta", "carte")}${
+      a.n ? ` (orbita ${a.n})` : " (orbita fuori catalogo)"}.`,
   },
   "nm.side.fin.h": { en: "Finite deal", it: "Mescolata finita" },
   "nm.side.fin": {
@@ -578,25 +568,23 @@ const CVC_STRINGS = {
     it: (a, f) => `Vince ${a.p} dopo ${f.pl(a.steps, "carta", "carte")} (${f.pl(a.tricks, "presa", "prese")}).`,
   },
   "nm.side.basin": { en: "Its constellation", it: "La sua costellazione" },
-  "nm.sum.h": { en: (a, f) => `What the ${f.num(a.n)} swaps do`, it: (a, f) => `Cosa fanno i ${f.num(a.n)} scambi` },
+  "nm.sum.h": { en: (a, f) => `Results of ${f.pl(a.n, "swap", "swaps")}`, it: (a, f) => `Risultati di ${f.pl(a.n, "scambio", "scambi")}` },
   "nm.sum.inf": {
-    en: (a, f) => `stay infinite${a.show ? ` (${f.num(a.same)} in the same orbit)` : ""}`,
-    it: (a, f) => `restano infiniti${a.show ? ` (${f.num(a.same)} nella stessa orbita)` : ""}`,
+    en: (a, f) => `infinite games${a.show ? ` (${f.num(a.same)} in the same orbit)` : ""}`,
+    it: (a, f) => `partite infinite${a.show ? ` (${f.num(a.same)} nella stessa orbita)` : ""}`,
   },
-  "nm.sum.end": { en: (a, f) => `end: A wins ${f.num(a.a)}, B ${f.num(a.b)}`, it: (a, f) => `finiscono: A ne vince ${f.num(a.a)}, B ${f.num(a.b)}` },
-  "nm.sum.median": { en: "cards, median of the finite ones", it: "carte, mediana di quelle finite" },
-  "nm.sum.random": { en: "cards, median of random deals", it: "carte, mediana delle mescolate a caso" },
+  "nm.sum.end": { en: (a, f) => `finite games · A wins ${f.num(a.a)}, B wins ${f.num(a.b)}`, it: (a, f) => `partite finite · A ne vince ${f.num(a.a)}, B ${f.num(a.b)}` },
+  "nm.sum.median": { en: "cards · median after a swap (finite games)", it: "carte · mediana dopo lo scambio (partite finite)" },
+  "nm.sum.random": { en: "cards · median in the random sample", it: "carte · mediana nel campione casuale" },
   "nm.sum.longer": {
-    en: (a, f) => `<b>${f.num(a.pct)}%</b> of the finite games after a swap
-      last longer than the median random deal (50% of random deals do); the longest lasts <b>${f.pl(a.longest, "card", "cards")}</b>.`,
-    it: (a, f) => `${f.art("Il", `<b>${f.num(a.pct)}`)}%</b> delle partite finite dopo uno scambio dura più della mediana delle mescolate a caso
-      (come il 50% delle mescolate a caso); la più lunga dura <b>${f.pl(a.longest, "carta", "carte")}</b>.`,
+    en: (a, f) => `<b>${f.num(a.pct)}%</b> of the finite games after a swap exceed the random-sample median.
+      The longest lasts <b>${f.pl(a.longest, "card", "cards")}</b>.`,
+    it: (a, f) => `${f.art("Il", `<b>${f.num(a.pct)}`)}%</b> delle partite finite dopo uno scambio supera la mediana del campione casuale.
+      La più lunga dura <b>${f.pl(a.longest, "carta", "carte")}</b>.`,
   },
   "nm.sum.parts": {
-    en: (a, f) => `Each game after a swap plays the same cards as this deal's until one of the two swapped cards
-      is played: by card <b>${f.num(a.max)}</b> at the latest here.`,
-    it: (a, f) => `Ogni partita dopo uno scambio gioca le stesse carte di quella di questa mescolata finché non esce una delle
-      due carte scambiate: qui al più tardi alla carta <b>${f.num(a.max)}</b>.`,
+    en: (a, f) => `Among swaps that change play, the latest first difference is at <b>card ${f.num(a.max)}</b>.`,
+    it: (a, f) => `Tra gli scambi che cambiano la partita, la prima differenza arriva al più tardi alla <b>carta ${f.num(a.max)}</b>.`,
   },
   "nm.item.title": { en: "Watch both games", it: "Guarda le due partite" },
   "nm.inf.item": {
@@ -612,44 +600,44 @@ const CVC_STRINGS = {
   "nm.th.swapped": { en: "Cards swapped", it: "Carte scambiate" },
   "nm.th.game": { en: "Game after the swap", it: "Partita dopo lo scambio" },
   "nm.th.cards": { en: "Cards", it: "Carte" },
-  "nm.th.part": { en: "Parts at card", it: "Si separa alla carta" },
+  "nm.th.part": { en: "First differing card", it: "Prima carta diversa" },
   "nm.never": { en: "never", it: "mai" },
   "nm.compare": { en: "compare →", it: "confronta →" },
   // stats.html, stats.js: Statistics (a.unit is "cards" or "tricks")
-  "st.h": { en: "Statistics of random deals", it: "Statistiche delle mescolate a caso" },
-  "st.heat.h": { en: "Who wins, by the court cards A starts with", it: "Chi vince, secondo le carte che contano con cui parte A" },
-  "st.by": { en: "Panels by A's", it: "Un riquadro per numero di" },
-  "st.by.aria": { en: "One panel per number of", it: "Un riquadro per numero di" },
+  "st.h": { en: "Cavacamisa in numbers", it: "Cavacamisa in numeri" },
+  "st.heat.h": { en: "Who wins with each starting hand?", it: "Chi vince con quale mano?" },
+  "st.by": { en: "Group hands by", it: "Raggruppa le mani per" },
+  "st.by.aria": { en: "Card value used to group A’s hands", it: "Valore della carta usato per raggruppare le mani di A" },
   "st.by1": { en: "1s", it: "1" },
   "st.by2": { en: "2s", it: "2" },
   "st.by3": { en: "3s", it: "3" },
   "st.metric.aria": { en: "Colour by", it: "Colora per" },
   "st.metric.p": { en: "Who wins", it: "Chi vince" },
   "st.metric.len": { en: "Mean length", it: "Durata media" },
-  "st.worth.h": { en: "What a court card is worth", it: "Quanto vale una carta che conta" },
-  "st.measure": { en: "Measure A's hand by", it: "Misura la mano di A con" },
+  "st.worth.h": { en: "How much is an ace worth?", it: "Quanto vale un asso?" },
+  "st.measure": { en: "Measure A’s hand by", it: "Misura della mano di A" },
   "st.measure.value": { en: "Inferred value", it: "Il valore stimato" },
-  "st.measure.count": { en: "Counting the cards", it: "Il numero di carte" },
+  "st.measure.count": { en: "Count of 1s, 2s and 3s", it: "Numero di 1, 2 e 3" },
   "st.worth.aria": {
-    en: "P(A wins) for each of the 125 starting hands against A's inferred value or count of court cards",
-    it: "P(vince A) per ciascuna delle 125 mani iniziali, rispetto al valore stimato o al numero di carte che contano di A",
+    en: "A’s win rate for each of 125 starting hand types, plotted against the estimated value or count of its aces, twos and threes",
+    it: "Frequenza di vittoria di A per 125 tipi di mano iniziale, in funzione del valore stimato o del numero di assi, due e tre",
   },
   "st.len.h": { en: "How long a game lasts", it: "Quanto dura una partita" },
-  "st.count": { en: "Count", it: "Conta" },
+  "st.count": { en: "Measure in", it: "Misura in" },
   "st.unit.aria": { en: "Length in", it: "Durata in" },
   "st.unit.cards": { en: "Cards played", it: "Carte giocate" },
   "st.unit.tricks": { en: "Tricks", it: "Prese" },
   "st.dist.h": { en: "Distribution", it: "Distribuzione" },
-  "st.dist.sub": { en: "Share of games lasting exactly n (linear scale).", it: "Quota di partite che durano esattamente n (scala lineare)." },
+  "st.dist.sub": { en: "How common is each length? Linear scale.", it: "Quanto è frequente ogni durata? Scala lineare." },
   "st.dist.aria": { en: "Distribution of game lengths", it: "Distribuzione della durata delle partite" },
-  "st.tail.h": { en: "The tail", it: "La coda" },
+  "st.tail.h": { en: "How rare are long games?", it: "Quanto sono rare le partite lunghe?" },
   "st.tail.sub": {
-    en: "Share of games lasting n or more (log scale): a straight line is an exponential tail.",
-    it: "Quota di partite che durano n o più (scala logaritmica): una retta è una coda esponenziale.",
+    en: "Share of finite games that last at least this long. On a log scale, exponential decay looks like a straight line.",
+    it: "Quota di partite finite che durano almeno tanto quanto indica l’asse orizzontale. In scala logaritmica, un calo esponenziale appare come una retta.",
   },
   "st.tail.aria": {
     en: "Share of games lasting at least n, log scale, with the exponential fit",
-    it: "Quota di partite che durano almeno n, in scala logaritmica, con l'adattamento esponenziale",
+    it: "Quota di partite che durano almeno n, in scala logaritmica, con il modello esponenziale",
   },
   "st.nod3": {
     en: "D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.",
@@ -667,13 +655,13 @@ const CVC_STRINGS = {
       return `A: ${one(a.a1, 1)}, ${one(a.a2, 2)}, ${one(a.a3, 3)} · B: ${one(4 - a.a1, 1)}, ${one(4 - a.a2, 2)}, ${one(4 - a.a3, 3)}`;
     },
     it: (a) => {
-      const one = (k, v) => `${["nessun", "un", "due", "tre", "tutti e quattro i"][k]} ${v}`;
+      const one = (k, v) => `${k} × ${v}`;
       return `A: ${one(a.a1, 1)}, ${one(a.a2, 2)}, ${one(a.a3, 3)} · B: ${one(4 - a.a1, 1)}, ${one(4 - a.a2, 2)}, ${one(4 - a.a3, 3)}`;
     },
   },
   "st.tip.wins": {
-    en: (a) => `A wins <b>${a.p}%</b> (95%: ${a.lo}–${a.hi}) · model ${a.m}%`,
-    it: (a) => `Vince A nel <b>${a.p}%</b> (95%: ${a.lo}–${a.hi}) · modello ${a.m}%`,
+    en: (a) => `A wins <b>${a.p}%</b> (95% CI ${a.lo}–${a.hi}%) · model ${a.m}%`,
+    it: (a) => `Vittorie di A <b>${a.p}%</b> (IC al 95% ${a.lo}–${a.hi}%) · modello ${a.m}%`,
   },
   "st.tip.len": {
     en: (a, f) => `Mean length ${f.num(a.cards)} cards, ${f.num(a.tricks, 1)} tricks`,
@@ -684,61 +672,60 @@ const CVC_STRINGS = {
     it: (a, f) => `${f.num(a.games)} partite · ${f.sig(a.share, 2)}% di tutte le mescolate`,
   },
   "st.intro.sample": {
-    en: (a, f) => `<b>${f.num(a.games)} random deals</b> (<code>cvc_sample</code>, seed ${a.seed}; you lose
-      when your hand is empty), a uniform sample of all ${f.num(a.all)} deals. So they are estimates,
-      close ones: a share is known to about ±${f.num(a.pm, 3)} points overall,
-      ±${f.num(a.pmMax, 2)} points at most for one starting hand.`,
-    it: (a, f) => `<b>${f.num(a.games)} mescolate a caso</b> (<code>cvc_sample</code>, seme ${a.seed}; perde chi resta
-      senza carte), un campione uniforme di tutte le ${f.num(a.all)} mescolate. Sono quindi stime, ma precise: una quota
-      è nota a circa ±${f.num(a.pm, 3)} punti in generale, e al più a ±${f.num(a.pmMax, 2)} punti per una singola mano iniziale.`,
+    en: (a, f) => `<b>${f.num(a.games)} deals</b> sampled uniformly from all ${f.num(a.all)} possible deals.
+      In these games, an empty hand loses. The 95% confidence interval for A’s overall win rate spans about ±${f.num(a.pm, 3)} percentage points.`,
+    it: (a, f) => `<b>${f.num(a.games)} mescolate</b> estratte uniformemente dalle ${f.num(a.all)} possibili.
+      Perde chi resta senza carte. L’intervallo di confidenza al 95% per la frequenza complessiva di vittoria di A è di circa ±${f.num(a.pm, 3)} punti percentuali.`,
   },
   "st.intro.run": {
-    en: (a, f) => `Who wins and what a card is worth come from ${a.sample} How long games last comes from the <b>full search</b>,
-      which plays every deal to the end: ${a.partial ? `${f.num(a.pct, 1)}% done, ${f.num(a.games)} deals so far` : `all ${f.num(a.games)} deals`}.`,
-    it: (a, f) => `Chi vince e quanto vale una carta vengono da ${a.sample} Quanto durano le partite viene dalla <b>ricerca completa</b>,
-      che gioca ogni mescolata fino alla fine: ${a.partial ? `fatta ${f.art("al", f.num(a.pct, 1))}%, ${f.num(a.games)} mescolate finora` : `tutte le ${f.num(a.games)} mescolate`}.`,
+    en: (a, f) => `Win rates and card values come from ${a.sample} The length charts use the <b>exhaustive search</b>${a.partial
+      ? `, which has examined ${f.num(a.games)} deals so far (${f.dec(a.pct, 2)}% of the total)` : ` across all ${f.num(a.games)} deals`}.`,
+    it: (a, f) => `Per stimare vittorie e valori delle carte usiamo ${a.sample} I grafici delle durate usano i dati della <b>ricerca esaustiva</b>${a.partial
+      ? `, che finora ha esaminato ${f.num(a.games)} mescolate (${f.dec(a.pct, 2)}% del totale)` : ` su tutte le ${f.num(a.games)} mescolate`}.`,
   },
-  "st.intro.all": { en: (a) => `Every number on this page comes from ${a.sample}`, it: (a) => `Tutti i numeri di questa pagina vengono da ${a.sample}` },
-  "st.t.won.k": { en: "of deals won by A, who plays first", it: "delle mescolate vinte da A, che gioca per primo" },
+  "st.intro.all": { en: (a) => `The estimates on this page use ${a.sample}`, it: (a) => `Le stime in questa pagina si basano su ${a.sample}` },
+  "st.t.won.k": { en: "of games won by A, who plays first", it: "di partite vinte da A, che gioca per primo" },
   "st.t.won.s": {
-    en: (a, f) => `95%: ${f.num(a.lo, 3)}–${f.num(a.hi, 3)}%. Leading costs up to ${f.num(a.lead, 2)} points (${a.at} vs ${12 - a.at} court cards).`,
-    it: (a, f) => `95%: ${f.num(a.lo, 3)}–${f.num(a.hi, 3)}%. Essere di mano costa fino a ${f.num(a.lead, 2)} punti (${a.at} contro ${12 - a.at} carte che contano).`,
+    en: (a, f) => `95% confidence interval ${f.num(a.lo, 3)}–${f.num(a.hi, 3)}%. At a fixed count of 1s, 2s and 3s, half the win-rate gap
+      between going first and second is at most ${f.num(a.lead, 2)} percentage points (with ${a.at} cards against ${12 - a.at}).`,
+    it: (a, f) => `Intervallo di confidenza al 95% ${f.num(a.lo, 3)}–${f.num(a.hi, 3)}%. A parità di numero totale di 1, 2 e 3,
+      la metà dello scarto tra la frequenza di vittoria di chi inizia e di chi gioca per secondo arriva a ${f.num(a.lead, 2)} punti percentuali (${a.at} carte contro ${12 - a.at}).`,
   },
   "st.cards": { en: (a, f) => `${f.num(a.n)} cards`, it: (a, f) => `${f.num(a.n)} carte` },
   "st.t.median.k": {
-    en: (a) => (a.partial ? "median length in the deals searched so far" : "median length of a game"),
-    it: (a) => (a.partial ? "durata mediana nelle mescolate cercate finora" : "durata mediana di una partita"),
+    en: (a) => (a.partial ? "median length in the search so far" : "median length of a finite game"),
+    it: (a) => (a.partial ? "durata mediana nella ricerca finora" : "durata mediana di una partita finita"),
   },
   "st.t.median.s": {
-    en: (a, f) => `${f.num(a.tricks)} tricks; mean ${f.num(a.meanC)} cards, ${f.num(a.meanT, 1)} tricks.`
-      + (a.partial ? ` The random sample, which is unbiased, gives ${f.num(a.sample)}: see below.` : ""),
-    it: (a, f) => `${f.num(a.tricks)} prese; in media ${f.num(a.meanC)} carte, ${f.num(a.meanT, 1)} prese.`
-      + (a.partial ? ` Il campione casuale, che non è distorto, dà ${f.num(a.sample)}: vedi sotto.` : ""),
+    en: (a, f) => `Median in tricks ${f.num(a.tricks)}. Mean ${f.num(a.meanC)} cards or ${f.num(a.meanT, 1)} tricks.`
+      + (a.partial ? ` The random sample’s median is ${f.num(a.sample)} cards.` : ""),
+    it: (a, f) => `Mediana in prese ${f.num(a.tricks)}. Media ${f.num(a.meanC)} carte oppure ${f.num(a.meanT, 1)} prese.`
+      + (a.partial ? ` Nel campione casuale, la mediana è di ${f.num(a.sample)} carte.` : ""),
   },
   "st.t.longest.k": {
-    en: (a) => (a.partial ? "longest game found so far" : "longest game of all"),
-    it: (a) => (a.partial ? "la partita più lunga trovata finora" : "la partita più lunga di tutte"),
+    en: (a) => (a.partial ? "longest finite game found so far" : "longest finite game"),
+    it: (a) => (a.partial ? "partita finita più lunga trovata finora" : "partita finita più lunga"),
   },
   "st.watch": { en: "watch it", it: "guardala" },
   "st.t.longest.s": {
-    en: (a) => (a.partial ? `${a.p} wins (${a.watch}). The exponential tail expects about ${a.far} for the longest of all deals.` : `${a.p} wins: ${a.watch}.`),
-    it: (a) => (a.partial ? `Vince ${a.p} (${a.watch}). La coda esponenziale prevede circa ${a.far} per la più lunga di tutte le mescolate.` : `Vince ${a.p}: ${a.watch}.`),
+    en: (a) => `${a.p} wins (${a.watch}).`,
+    it: (a) => `Vince ${a.p} (${a.watch}).`,
   },
-  "st.t.sample.k": { en: (a) => `longest of the ${a.pow} games`, it: (a) => `la più lunga delle ${a.pow} partite` },
+  "st.t.sample.k": { en: (a) => `longest finite game in the ${a.pow}-deal sample`, it: (a) => `partita finita più lunga nel campione di ${a.pow} mescolate` },
   "st.t.sample.s": {
-    en: (a) => `The exponential tail expects about ${a.far} for the longest of all deals.`,
-    it: (a) => `La coda esponenziale prevede circa ${a.far} per la più lunga di tutte le mescolate.`,
+    en: (a) => `At about ${a.far} cards, the exponential fit projects one game this long or longer across all deals.`,
+    it: (a) => `Attorno a ${a.far} carte, il modello esponenziale prevede in media una partita di almeno questa durata tra tutte le mescolate.`,
   },
   "st.t.worth.k": { en: "what a 1, a 2 and a 3 are worth", it: "quanto valgono un 1, un 2 e un 3" },
   "st.t.worth.s": { en: "From a logistic fit to the 125 starting hands: see below.", it: "Da una regressione logistica sulle 125 mani iniziali: vedi sotto." },
-  "st.t.inf.k": { en: "infinite games among them", it: "partite infinite tra queste" },
+  "st.t.inf.k": { en: "infinite games in the random sample", it: "partite infinite nel campione casuale" },
   "st.t.inf.s": {
-    en: (a, f) => `At least ${f.num(a.inf)} of all deals never end (${f.pl(a.k, "orbit", "orbits")}): about one in a trillion.`,
-    it: (a, f) => `Almeno ${f.num(a.inf)} di tutte le mescolate non finiscono mai (${f.pl(a.k, "orbita", "orbite")}): circa una su mille miliardi.`,
+    en: (a, f) => `The catalog contains ${f.pl(a.inf, "infinite deal", "infinite deals")} across ${f.pl(a.k, "orbit", "orbits")}.`,
+    it: (a, f) => `Il catalogo raccoglie ${f.pl(a.inf, "mescolata infinita", "mescolate infinite")} in ${f.pl(a.k, "orbita", "orbite")}.`,
   },
   "st.footer": {
-    en: (a, f) => `Sample: ${f.num(a.games)} deals, seed ${a.seed}, rule ${a.rule}.`,
-    it: (a, f) => `Campione: ${f.num(a.games)} mescolate, seme ${a.seed}, regola ${a.rule}.`,
+    en: (a, f) => `Sample generated with cvc_sample (${f.num(a.games)} deals, seed ${a.seed}, rule ${a.rule}).`,
+    it: (a, f) => `Campione generato con cvc_sample (${f.num(a.games)} mescolate, seme ${a.seed}, regola ${a.rule}).`,
   },
   "st.footer.run": {
     en: (a, f) => ` Full search: ${a.shards} of ${a.of} shards, ${f.num(a.pct, 2)}% of all deals.`,
@@ -746,20 +733,18 @@ const CVC_STRINGS = {
   },
   "st.panel": {
     en: (a) => `A holds ${["no", "one", "two", "three", "all four"][a.v]} ${a.by}${a.v === 1 ? "" : "s"}`,
-    it: (a) => `A ha ${["nessun", "un", "due", "tre", "tutti e quattro i"][a.v]} ${a.by}`,
+    it: (a) => `A ha ${a.v} × ${a.by}`,
   },
   "st.panel.axis": { en: (a) => `${a.c}s in A's hand →`, it: (a) => `${a.c} nella mano di A →` },
   "st.heat.p": {
-    en: (a, f) => `Each cell: <b>% of games A wins</b> when A starts with that many ${a.by}s (panel), ${a.r}s (row) and
-      ${a.c}s (column); B holds the rest. A plays first. Every cell is known to ±${f.num(a.pm, 2)} points or better.`,
-    it: (a, f) => `Ogni casella: <b>% di partite vinte da A</b> quando A parte con quel numero di ${a.by} (riquadro), di ${a.r} (riga)
-      e di ${a.c} (colonna); B ha il resto. A gioca per primo. Ogni casella è nota a ±${f.num(a.pm, 2)} punti o meglio.`,
+    en: (a, f) => `Each cell shows <b>A’s win rate</b> for a starting hand with a given number of ${a.by}s (panel), ${a.r}s (row) and ${a.c}s (column).
+      A plays first and B gets the remaining cards. The 95% confidence intervals extend at most about ±${f.num(a.pm, 2)} percentage points.`,
+    it: (a, f) => `Ogni casella mostra <b>quanto spesso vince A</b> quando parte con un dato numero di ${a.by} (riquadro), ${a.r} (riga) e ${a.c} (colonna).
+      A gioca per primo, B ha le carte rimanenti. Gli intervalli di confidenza al 95% si estendono al massimo di circa ±${f.num(a.pm, 2)} punti percentuali.`,
   },
   "st.heat.len": {
-    en: `Each cell: <b>mean length of the game</b>, in cards played, for that starting hand of A. Uneven hands end quickly;
-      balanced ones last longest.`,
-    it: `Ogni casella: <b>durata media della partita</b>, in carte giocate, per quella mano iniziale di A. Le mani squilibrate
-      finiscono presto; quelle equilibrate durano di più.`,
+    en: `Each cell shows the mean number of cards played in <b>finite games</b> for that starting hand. Games tend to last longer when the hands are evenly matched.`,
+    it: `Ogni casella mostra quante carte si giocano in media nelle <b>partite finite</b> con quella mano iniziale. Le partite tendono a durare di più quando le due mani si equivalgono.`,
   },
   "st.heat.leg.p": { en: "← B wins more · A wins more →", it: "← vince più spesso B · vince più spesso A →" },
   "st.heat.leg.len": {
@@ -767,41 +752,39 @@ const CVC_STRINGS = {
     it: (a, f) => `carte in media per partita (da ${f.num(a.lo)} a ${f.num(a.hi)})`,
   },
   "st.worth.x.value": {
-    en: (a, f) => `A's inferred value, in 1s: n1 + ${f.num(a.r2, 2)} n2 + ${f.num(a.r3, 2)} n3 (all twelve: ${f.num(a.total, 2)})`,
-    it: (a, f) => `Valore stimato della mano di A, in 1: n1 + ${f.num(a.r2, 2)} n2 + ${f.num(a.r3, 2)} n3 (tutte e dodici: ${f.num(a.total, 2)})`,
+    en: (a, f) => `Estimated value in aces · n₁ + ${f.num(a.r2, 2)} n₂ + ${f.num(a.r3, 2)} n₃`,
+    it: (a, f) => `Valore stimato in assi · n₁ + ${f.num(a.r2, 2)} n₂ + ${f.num(a.r3, 2)} n₃`,
   },
-  "st.worth.x.count": { en: "court cards in A's hand, n1 + n2 + n3 (of 12)", it: "carte che contano in mano ad A, n1 + n2 + n3 (su 12)" },
+  "st.worth.x.count": { en: "1s, 2s and 3s in A’s hand · n₁ + n₂ + n₃ (out of 12)", it: "1, 2 e 3 nella mano di A · n₁ + n₂ + n₃ (su 12)" },
   "st.pA": { en: "P(A wins)", it: "P(vince A)" },
   "st.equal": { en: "equal hands", it: "mani pari" },
-  "st.four1": { en: "four 1s, nothing else", it: "quattro 1 e nient'altro" },
-  "st.four3": { en: "four 3s, nothing else", it: "quattro 3 e nient'altro" },
+  "st.four1": { en: "four aces + zeros", it: "quattro assi + zeri" },
+  "st.four3": { en: "four threes + zeros", it: "quattro 3 + zeri" },
   "st.worth.note": {
-    en: (a, f) => `Each dot is one of the <b>125 starting hands</b> of A, coloured by how many 1s it holds; the dashed
-      curve is a logistic model fitted to them. ${a.value
-        ? `Weighing the cards, it misses by up to <b>${f.num(a.mx, 1)} points</b> (${f.num(a.ma, 2)} on average); simply counting them misses by up to ${f.num(a.cx, 1)}.`
-        : `Counting the court cards misses by up to <b>${f.num(a.mx, 1)} points</b> (${f.num(a.ma, 2)} on average): at each count, hands with more 1s win more.
-           Weighing them misses by up to ${f.num(a.vx, 1)} (${f.num(a.va, 2)}).`}`,
-    it: (a, f) => `Ogni punto è una delle <b>125 mani iniziali</b> di A, colorata secondo quanti 1 contiene; la curva tratteggiata
-      è un modello logistico adattato a queste mani. ${a.value
-        ? `Pesando le carte, sbaglia al massimo di <b>${f.num(a.mx, 1)} punti</b> (${f.num(a.ma, 2)} in media); contandole e basta si sbaglia fino a ${f.num(a.cx, 1)}.`
-        : `Contando le carte che contano si sbaglia al massimo di <b>${f.num(a.mx, 1)} punti</b> (${f.num(a.ma, 2)} in media): a parità di numero, le mani
-           con più 1 vincono di più. Pesandole si sbaglia al massimo di ${f.num(a.vx, 1)} (${f.num(a.va, 2)}).`}`,
+    en: (a, f) => `The <b>125 dots</b> cover every combination of 0–4 aces, twos and threes in A’s hand. Colour shows the number of aces.
+      The dashed curve is a logistic fit to A’s observed win rates. ${a.value
+        ? `The weighted model differs from those rates by up to <b>${f.num(a.mx, 1)} percentage points</b> (${f.num(a.ma, 2)} on average, weighted by games). A model based on the total count differs by up to ${f.num(a.cx, 1)} points.`
+        : `At a given count, hands with more aces tend to win more. The count model differs by up to <b>${f.num(a.mx, 1)} percentage points</b> (${f.num(a.ma, 2)} on average, weighted by games). The weighted card model differs by up to ${f.num(a.vx, 1)} points (${f.num(a.va, 2)} on average).`}`,
+    it: (a, f) => `I <b>125 punti</b> rappresentano tutte le combinazioni da 0 a 4 assi, due e tre nella mano di A. Il colore indica il numero di assi.
+      La curva tratteggiata è una regressione logistica sulle frequenze di vittoria osservate. ${a.value
+        ? `Il modello con i pesi si discosta dai dati fino a <b>${f.num(a.mx, 1)} punti percentuali</b> (${f.num(a.ma, 2)} in media, ponderando per il numero di partite). Il modello basato sul conteggio arriva a ${f.num(a.cx, 1)} punti.`
+        : `A parità di numero di carte, le mani con più assi tendono a vincere più spesso. Il modello basato sul conteggio si discosta dai dati fino a <b>${f.num(a.mx, 1)} punti percentuali</b> (${f.num(a.ma, 2)} in media, ponderando per il numero di partite). Con i pesi, lo scarto massimo è di ${f.num(a.vx, 1)} punti (${f.num(a.va, 2)} in media).`}`,
   },
   "st.worth.ones": { en: "A's 1s:", it: "1 di A:" },
   "st.model": { en: "model", it: "modello" },
   "st.values": {
-    en: (a, f) => `<p>A 1 is worth about <b>${f.num(a.v2, 1)} 2s</b> or <b>${f.num(a.v3, 1)} 3s</b>:
-      the card that asks for the smallest payment is worth the most. All twelve court cards add up to ${f.num(a.total, 2)}.</p>
-      <p>The weights are the slopes of the model, logit P(A wins) = c + w₁(n₁−2) + w₂(n₂−2) + w₃(n₃−2), relative to a 1's.</p>`,
-    it: (a, f) => `<p>Un 1 vale circa <b>${f.num(a.v2, 1)} volte un 2</b> o <b>${f.num(a.v3, 1)} volte un 3</b>:
-      la carta che chiede il pagamento più piccolo è quella che vale di più. Tutte e dodici le carte che contano sommano a ${f.num(a.total, 2)}.</p>
-      <p>I pesi sono le pendenze del modello, logit P(vince A) = c + w₁(n₁−2) + w₂(n₂−2) + w₃(n₃−2), rispetto a quella di un 1.</p>`,
+    en: (a, f) => `<p>The ace demands the fewest cards and gets the highest weight. In the model, it’s worth about
+      <b>${f.num(a.v2, 1)} twos</b> or <b>${f.num(a.v3, 1)} threes</b>.</p>
+      <p>We fit logit P(A wins) = c + w₁(n₁−2) + w₂(n₂−2) + w₃(n₃−2), where nₖ counts value k in A’s hand. The chart shows each weight divided by w₁.</p>`,
+    it: (a, f) => `<p>L’asso fa pagare meno carte di tutti, eppure è quello a cui il modello dà più peso. Vale circa
+      <b>${f.num(a.v2, 1)} volte un due</b> o <b>${f.num(a.v3, 1)} volte un tre</b>.</p>
+      <p>Stimiamo logit P(vince A) = c + w₁(n₁−2) + w₂(n₂−2) + w₃(n₃−2), dove nₖ è il numero di carte di valore k nella mano di A. Nel grafico ogni peso è diviso per w₁.</p>`,
   },
   "st.tip.value": { en: (a, f) => `inferred value ${f.num(a.v, 2)}`, it: (a, f) => `valore stimato ${f.num(a.v, 2)}` },
-  "st.tip.count": { en: (a) => `${a.n} court cards`, it: (a) => `${a.n} carte che contano` },
+  "st.tip.count": { en: (a) => `${a.n} cards of value 1–3`, it: (a) => `${a.n} carte di valore da 1 a 3` },
   "st.dist.x": {
-    en: (a, f) => `${a.unit} in the game (up to the 99.9th percentile, ${f.num(a.to)})`,
-    it: (a, f) => `${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} nella partita (fino al 99,9° percentile, ${f.num(a.to)})`,
+    en: (a, f) => `${a.unit === "cards" ? "cards played" : "completed tricks"} (up to the 99.9th percentile, ${f.num(a.to)})`,
+    it: (a, f) => `${a.unit === "cards" ? "carte giocate" : "prese concluse"} (fino al 99,9° percentile, ${f.num(a.to)})`,
   },
   "st.dist.run": { en: (a, f) => `full search so far (${f.num(a.pct, 1)}% of deals)`, it: (a, f) => `ricerca completa finora (${f.num(a.pct, 1)}% delle mescolate)` },
   "st.dist.sample": { en: (a) => `random sample (${a.pow} deals)`, it: (a) => `campione casuale (${a.pow} mescolate)` },
@@ -820,8 +803,8 @@ const CVC_STRINGS = {
       + (a.cmp ? `<div class="f">campione casuale: ${f.num(a.c, 3)}% esattamente ${f.num(a.n)}</div>` : ""),
   },
   "st.tail.x": {
-    en: (a) => `${a.unit} in the game`,
-    it: (a) => `${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} nella partita`,
+    en: (a) => a.unit === "cards" ? "cards played" : "completed tricks",
+    it: (a) => a.unit === "cards" ? "carte giocate" : "prese concluse",
   },
   "st.ref.all": {
     en: (a, f) => `one deal in ${f.num(a.tr, 1)} trillion (all deals)`,
@@ -829,15 +812,15 @@ const CVC_STRINGS = {
   },
   "st.ref.sample": { en: (a) => `one game in ${a.pow} (the sample)`, it: (a) => `una partita su ${a.pow} (il campione)` },
   "st.fit": {
-    en: (a, f) => `exponential fit: halves every ${f.num(a.h, 1)} ${a.unit}`,
-    it: (a, f) => `adattamento esponenziale: si dimezza ogni ${f.num(a.h, 1)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit}`,
+    en: (a, f) => `exponential fit · halves every ${f.num(a.h, 1)} ${a.unit}`,
+    it: (a, f) => `modello esponenziale · dimezzamento ogni ${f.num(a.h, 1)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit}`,
   },
   "st.pt.longest": {
     en: (a, f) => `longest ${a.partial ? "so far" : "of all deals"}: ${f.num(a.n)}`,
     it: (a, f) => `la più lunga ${a.partial ? "finora" : "di tutte"}: ${f.num(a.n)}`,
   },
   "st.pt.sample": { en: (a, f) => `longest of the sample: ${f.num(a.n)}`, it: (a, f) => `la più lunga del campione: ${f.num(a.n)}` },
-  "st.pt.expected": { en: (a) => `expected longest of all deals: ≈ ${a.far}`, it: (a) => `la più lunga prevista fra tutte: ≈ ${a.far}` },
+  "st.pt.expected": { en: (a) => `one expected at ≈ ${a.far} or more`, it: (a) => `una partita attesa da ≈ ${a.far} in su` },
   "st.share": { en: (a) => `${a.x} of games`, it: (a) => `${a.x} delle partite` },
   "st.onein": { en: (a) => `one in ${a.x}`, it: (a) => `una su ${a.x}` },
   "st.tail.tip": {
@@ -845,49 +828,47 @@ const CVC_STRINGS = {
       <div>${a.seen ? `${a.share} (${f.num(a.games)} games)` : `fit: ${a.share}`}</div>
       <div class="f">${a.onein}${a.seen ? (a.fit ? `; the fit says ${a.fit}` : "") : " (extrapolated)"}</div>`,
     it: (a, f) => `<div class="t">${f.num(a.n)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} o più</div>
-      <div>${a.seen ? `${a.share} (${f.num(a.games)} partite)` : `adattamento: ${a.share}`}</div>
-      <div class="f">${a.onein}${a.seen ? (a.fit ? `; secondo l'adattamento ${a.fit}` : "") : " (estrapolato)"}</div>`,
+      <div>${a.seen ? `${a.share} (${f.num(a.games)} partite)` : `stima dal modello · ${a.share}`}</div>
+      <div class="f">${a.onein}${a.seen ? (a.fit ? ` · il modello stima ${a.fit}` : "") : " (estrapolazione)"}</div>`,
   },
   "st.len.note": {
-    en: (a, f) => `Half of the games end within <b>${f.num(a.median)} ${a.unit}</b>; 99% within ${f.num(a.p99)}. Past
-      ${f.num(a.lo)} ${a.unit} the share of games still going <b>halves every ${f.num(a.h, 1)} ${a.unit}</b> (fitted over
-      ${f.num(a.lo)}–${f.num(a.hi)}). `,
+    en: (a, f) => `Half of the finite games end within <b>${f.num(a.median)} ${a.unit}</b> and 99% within ${f.num(a.p99)}.
+      Over the range ${f.num(a.lo)}–${f.num(a.hi)}, the exponential fit puts the halving time at <b>${f.num(a.h, 1)} ${a.unit}</b>.
+      With each such increase in length, roughly half as many games make it that far. `,
     it: (a, f) => {
       const u = ({ cards: "carte", tricks: "prese" })[a.unit] || a.unit;
-      return `Metà delle partite finisce entro <b>${f.num(a.median)} ${u}</b>; il 99% entro ${f.num(a.p99)}. Oltre
-        ${f.num(a.lo)} ${u} la quota di partite ancora in corso <b>si dimezza ogni ${f.num(a.h, 1)} ${u}</b> (adattamento su
-        ${f.num(a.lo)}–${f.num(a.hi)}). `;
+      return `Metà delle partite finite termina entro <b>${f.num(a.median)} ${u}</b> e il 99% entro ${f.num(a.p99)}.
+        Tra ${f.num(a.lo)} e ${f.num(a.hi)} ${u}, il modello esponenziale stima che la quota di partite ancora in corso
+        <b>si dimezzi ogni ${f.num(a.h, 1)} ${u}</b>. `;
     },
   },
   "st.len.done": {
-    en: (a, f) => `The longest of all deals lasts ${f.num(a.max)} ${a.unit}.`,
-    it: (a, f) => `La più lunga di tutte le mescolate dura ${f.num(a.max)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit}.`,
+    en: (a, f) => `The longest finite game lasts ${f.num(a.max)} ${a.unit}.`,
+    it: (a, f) => `La partita finita più lunga dura ${f.num(a.max)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit}.`,
   },
   "st.len.far": {
-    en: (a, f) => `If the tail stays exponential, the longest of all deals lasts about ${a.far} ${a.unit}${a.run ? `; the search has found one of ${f.num(a.max)} so far` : ""}.`,
-    it: (a, f) => `Se la coda resta esponenziale, la più lunga di tutte le mescolate dura circa ${a.far} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit}${
-      a.run ? `; finora la ricerca ne ha trovata una di ${f.num(a.max)}` : ""}.`,
+    en: (a, f) => `If that decay holds, the model expects one finite game of about ${a.far} ${a.unit} or more across all deals.${a.run
+      ? ` The longest observed so far is ${f.num(a.max)}.` : ""}`,
+    it: (a, f) => `Se il calo prosegue allo stesso ritmo, il modello prevede in media una partita finita di circa ${a.far} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} o più tra tutte le mescolate.${
+      a.run ? ` Il record osservato finora è ${f.num(a.max)}.` : ""}`,
   },
   "st.len.below": {
-    en: (a, f) => ` But the longest games fall below the line: it expects about ${f.num(a.exp)} games of ${f.num(a.max)} ${a.unit} or more
-      among these ${f.num(a.N)}, and there ${a.obs === 1 ? "is one" : `are ${f.num(a.obs)}`}. So the longest of all deals is probably shorter than ${a.far}.`,
-    it: (a, f) => ` Ma le partite più lunghe stanno sotto la retta: prevede circa ${f.num(a.exp)} partite di ${f.num(a.max)}
-      ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} o più tra queste ${f.num(a.N)}, e ${a.obs === 1 ? "ce n'è una" : `ce ne sono ${f.num(a.obs)}`}.
-      Quindi la più lunga di tutte le mescolate è probabilmente più corta di ${a.far}.`,
+    en: (a, f) => ` The longest observed games already fall below the fitted line. Among ${f.num(a.N)} finite games, the model predicts about
+      ${f.num(a.exp)} lasting ${f.num(a.max)} ${a.unit} or more. We observe ${f.num(a.obs)}. The extrapolation may overstate how long the longest game lasts.`,
+    it: (a, f) => ` Le partite più lunghe osservate sono già sotto la retta del modello. Su ${f.num(a.N)} partite finite, il modello ne prevede circa
+      ${f.num(a.exp)} da ${f.num(a.max)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} in su. Ne osserviamo ${f.num(a.obs)}. L’estrapolazione potrebbe sovrastimare la durata massima.`,
   },
   "st.len.partial": {
-    en: (a, f) => `<br>These are the ${f.num(a.N)} finished games of the full search so far, ${f.num(a.pct, 1)}% of all deals. It
-      goes through the deals in a fixed order that leaves those with court cards at the bottom of B's hand for last, so for
-      now A is a little stronger (wins ${f.num(a.winR, 1)}%, against ${f.num(a.winS, 1)}% of random deals) and
-      games are a little shorter: median ${f.num(a.median)} ${a.unit}, against ${f.num(a.smedian)} in the
-      random sample (dashed). The tail is the same: it halves every ${f.num(a.h, 1)} ${a.unit} in the sample.`,
+    en: (a, f) => `<br>Because of the search order, the deals examined so far tend to put more 1s, 2s and 3s in A’s hand.
+      A has won ${f.num(a.winR, 1)}% of the deals tested so far. In the random sample, A wins ${f.num(a.winS, 1)}%.
+      The median so far is ${f.num(a.median)} ${a.unit}, compared with ${f.num(a.smedian)} in the random sample (dashed in the distribution chart).
+      The random sample’s fitted tail halves every ${f.num(a.h, 1)} ${a.unit}.`,
     it: (a, f) => {
       const u = ({ cards: "carte", tricks: "prese" })[a.unit] || a.unit;
-      return `<br>Queste sono le ${f.num(a.N)} partite finite della ricerca completa finora, ${f.art("il", f.num(a.pct, 1))}% di tutte le mescolate.
-        La ricerca procede in un ordine fisso che lascia per ultime le mescolate con le carte che contano in fondo alla mano di B,
-        quindi per ora A è un po' più forte (vince ${f.art("il", f.num(a.winR, 1))}%, contro ${f.art("il", f.num(a.winS, 1))}% delle mescolate a caso) e
-        le partite sono un po' più corte: mediana ${f.num(a.median)} ${u}, contro ${f.num(a.smedian)} nel campione casuale
-        (tratteggiato). La coda è la stessa: nel campione si dimezza ogni ${f.num(a.h, 1)} ${u}.`;
+      return `<br>Per via dell’ordine della ricerca, nelle mescolate esaminate finora i valori 1, 2 e 3 tendono a concentrarsi nella mano di A.
+        Finora A ha vinto ${f.art("il", f.num(a.winR, 1))}% delle partite esaminate. Nel campione casuale vince ${f.art("il", f.num(a.winS, 1))}%.
+        La mediana finora è di ${f.num(a.median)} ${u}, contro ${f.num(a.smedian)} nel campione casuale (linea tratteggiata nel grafico della distribuzione).
+        Nel campione, la coda stimata si dimezza ogni ${f.num(a.h, 1)} ${u}.`;
     },
   },
 };

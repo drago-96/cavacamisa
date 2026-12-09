@@ -364,7 +364,7 @@ if (typeof module !== "undefined" && module.exports) {
 
     function partText(s) {
       if (!s.part) return t("nm.part.never");
-      return t("nm.part", { same: s.part - 1, card: s.part });
+      return t("nm.part", { card: s.part });
     }
 
     function showTip(e, s) {

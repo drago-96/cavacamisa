@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
-<meta name="claude:search" content="Home of an interactive explorer for cavacamisa, the Italian beggar-my-neighbour card game, and its deals that never end. Links to a card-by-card game watcher, to diagrams of every infinite deal and to their near-misses (deals one swap of two cards away), with a table of the cycles they fall into. Clean light pages with coloured card tiles.">
+<meta name="claude:search" content="Explore infinite games of cavacamisa, the Italian version of beggar-my-neighbour. Replay deals card by card, trace them into repeating orbits, or swap two cards to see how the game changes.">
 <link rel="stylesheet" href="style.css">
 <style>
   .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
   .hero h1 { font-size: 2rem; letter-spacing: -0.02em; margin: 0 0 0.3rem; }
   .hero .lead { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 1rem; }
   .hero p { margin: 0 0 0.7rem; }
+  .hero .legend { margin-bottom: 0.5rem; }
   .deal-demo { display: flex; flex-wrap: wrap; gap: 2px; margin: 0.9rem 0 0.2rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
   .grid h2, section > h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
@@ -32,19 +33,20 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="index.html">cavacamisa</a>
-  <nav><a href="index.html" aria-current="page" data-t="nav.home"></a><a href="game.html" data-t="nav.game"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a><a href="stats.html" data-t="nav.stats"></a></nav>
+  <a class="brand" href="index.html" aria-current="page">cavacamisa</a>
+  <nav><a href="game.html" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
 </header>
 
 <div class="wrap">
   <div class="hero">
     <h1>Cavacamisa</h1>
     <p class="lead" data-t="home.lead"></p>
-    <p data-t="home.rules"></p>
-    <p data-t="home.nochoice"></p>
+    <p data-t="home.project"></p>
     <div class="deal-demo" id="demo" aria-hidden="true"></div>
-    <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i>1</span>
-      <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span></div>
+    <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i><span data-t="home.ace"></span></span>
+      <span><i class="swatch v2"></i><span data-t="home.two"></span></span><span><i class="swatch v3"></i><span data-t="home.three"></span></span></div>
+    <p><a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a></p>
+    <p data-t="home.rules"></p>
   </div>
 
   <div class="grid">
@@ -52,10 +54,14 @@
       <h2 data-t="nav.game"></h2>
       <p data-t="home.game"></p>
       <div class="links">
-        <a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a>
         <a id="longest" href="game.html" hidden></a>
         <a href="game.html?deal=random" data-t="home.random"></a>
       </div>
+    </section>
+    <section class="card" id="stats-card">
+      <h2 data-t="nav.stats"></h2>
+      <p data-t="home.stats"></p>
+      <div class="links"><a href="stats.html" data-t="home.statslink"></a></div>
     </section>
     <section class="card">
       <h2 data-t="nav.basin"></h2>
@@ -72,11 +78,6 @@
         <a href="nearmiss.html" data-t="home.nmall"></a>
         <a href="nearmiss.html?deal=0030202030310000031000100200002000000010" data-t="home.nm2017"></a>
       </div>
-    </section>
-    <section class="card" id="stats-card">
-      <h2 data-t="nav.stats"></h2>
-      <p data-t="home.stats"></p>
-      <div class="links"><a href="stats.html" data-t="home.statslink"></a></div>
     </section>
   </div>
 
@@ -179,14 +180,15 @@
         <th class="num">${t("home.th.far")}</th><th></th><th></th></tr></thead>
       <tbody>${rows}</tbody></table>`;
     let note = t("home.note", { deals: total, cycles: DATA.cycles.length });
-    if (DATA.run) note += t("home.noterun", { space: DATA.run.space || 193584473082000, pct: 100 * DATA.run.fraction });
+    const run = DATA.run, done = !!run && run.fraction === 1;
+    if (run) note += t("home.noterun", { done, pct: 100 * run.fraction });
     document.getElementById("cycles-note").textContent = note;
 
     const longest = DATA.presets.find((p) => p.kind === "long");
     if (longest) {
       const a = document.getElementById("longest");
       a.href = `game.html?deal=${longest.deal}`;
-      a.textContent = t("home.longest", { run: !!DATA.run, steps: longest.steps, outcome: longest.outcome });
+      a.textContent = t("home.longest", { run: !!run, done, steps: longest.steps, outcome: longest.outcome });
       a.hidden = false;
     }
     document.getElementById("footer").textContent = t("home.footer", { date: DATA.generated });
