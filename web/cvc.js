@@ -277,6 +277,18 @@ const CVC = (() => {
     return best;
   }
 
+  // A rough evaluation of a position at the start of a trick (all cards in the hands): P(A wins)
+  // by the logistic model of the statistics page (analysis.card_weights, fitted on starting hands of
+  // random deals): logit = c + w1 (n1 - 2) + w2 (n2 - 2) + w3 (n3 - 2), n = the court cards in A's
+  // hand. The model is fitted on deals, where A leads; when B leads, -c instead of c (by symmetry:
+  // 1 - P(B wins)). It only counts court cards: not hand sizes, nor the order of the cards.
+  function evaluate(fit, aHand, lead = 0) {
+    const n = [0, 0, 0, 0];
+    for (const v of aHand) n[v]++;
+    const z = (lead === 0 ? fit.c : -fit.c) + fit.w[0] * (n[1] - 2) + fit.w[1] * (n[2] - 2) + fit.w[2] * (n[3] - 2);
+    return 1 / (1 + Math.exp(-z));
+  }
+
   // A uniformly random deal; rng() returns a float in [0, 1).
   function randomDeal(rng = Math.random) {
     const d = Array(28).fill(0).concat([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
@@ -288,7 +300,7 @@ const CVC = (() => {
   }
 
   return { RULES, parseDeal, dealStr, play, initialState, step, playTrick, boundaryStep, stateAt,
-           compareCards, cycleStates, cycleId, swaps, firstPlayed, partingStep, randomDeal };
+           compareCards, cycleStates, cycleId, swaps, firstPlayed, partingStep, evaluate, randomDeal };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = CVC;

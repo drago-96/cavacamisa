@@ -8,6 +8,9 @@
 // Compare mode (?deal=X&vs=Y, from the near-miss page): two games, played card by card in
 // step; the table shows one of them, the overview both. Card ids are those of deal X, so
 // switching games moves each card to where it is in the other game.
+//
+// Evaluation (when data/summary.js has `eval`, local builds only): the rough chance that A wins at
+// the start of each trick, by the card-worth model of the statistics page (CVC.evaluate).
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -16,10 +19,12 @@
     cycles: [], presets: [{ label: "The first infinite game found (2017)", deal: DEAL_2017 }],
   };
   const LAPS = 2;          // laps of a cycle drawn in the strip
+  const EVAL = DATA.eval || null;  // the model's coefficients {c, w, games}, if any
   const CP = 200;          // replay checkpoint every CP cards
   const NAME = ["A", "B"];
   const fmt = (n) => n.toLocaleString("en-US");
   const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+  const evalText = (p) => (p >= 0.5 ? `A ${Math.round(100 * p)}%` : `B ${Math.round(100 * (1 - p))}%`);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let games = [];          // one game, two in compare mode: {g (CVC.play result), cps (replay checkpoints,
@@ -112,18 +117,20 @@
   const updateURL = () => CVCNav.report("game", gameParams());
 
   // One row per trick start; infinite games get LAPS laps of the cycle,
-  // finite games a last row with the hands at the end.
+  // finite games a last row with the hands at the end. p = the evaluation (the result, at the end).
   function buildRows(g) {
     const n = g.outcome === "loop" ? g.muTricks + LAPS * g.periodTricks : g.boundary.length;
     const rows = [];
     for (let i = 0; i < n; i++) {
       const t = CVC.boundaryStep(g, i);
       const s = CVC.stateAt(g, t);
-      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: t, lap: s.lap, end: false });
+      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: t, lap: s.lap, end: false,
+                  p: EVAL ? CVC.evaluate(EVAL, s.hands[0], s.cur) : null });
     }
     if (g.outcome !== "loop") {
       const s = CVC.stateAt(g, g.steps);
-      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: g.steps, lap: -1, end: true });
+      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: g.steps, lap: -1, end: true,
+                  p: EVAL ? (g.outcome === "A" ? 1 : 0) : null });
     }
     return rows;
   }
@@ -194,6 +201,7 @@
       explain = `${loser} runs out of cards after <b>${plural(g.steps, "card")}</b> and ${plural(g.captures, "trick")}.
         A random deal lasts about 190 cards.`;
     }
+    if (EVAL) stats.push([evalText(games[shown].rows[0].p), "the model's eval at the deal"]);
     if (g.rule === "empty") explain += ` <a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">Swap two of its cards: near-misses →</a>`;
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
     $("explain").innerHTML = explain;
@@ -376,6 +384,7 @@
     $("pile-empty").hidden = s.pile.length > 0;
     $("owed").innerHTML = s.penalty ? `${NAME[s.cur]} owes <b>${s.penalty}</b>` : "";
     $("narration").innerHTML = narrate(s.last);
+    renderEval();
 
     const lap = lapOf(s.steps);
     $("status").textContent = (game.outcome === "loop"
@@ -387,6 +396,22 @@
     if (!scrubbing && $("scrub").value !== pos) $("scrub").value = pos;
     drawOverlay();
     keepRowVisible();
+  }
+
+  // The bar beside the table: the evaluation at the start of the current trick (the result once the
+  // game is over), A's share from the top (A's side of the table), B's from the bottom.
+  function renderEval() {
+    const bar = $("evalbar");
+    bar.hidden = !EVAL;
+    if (!EVAL) return;
+    const p = games[shown].rows[currentRow()].p, over = cur.state.over;
+    $("ev-a").style.height = `${(100 * p).toFixed(2)}%`;
+    const num = $("ev-num");
+    num.textContent = Math.round(100 * Math.max(p, 1 - p));
+    num.className = "ev-num " + (p >= 0.5 ? "top" : "bottom");
+    const text = over ? `${cur.state.over} has won` : `Eval at the start of this trick: ${evalText(p)}, the model's chance to win`;
+    bar.title = text + (over ? "" : " (a rough model of the statistics page: it counts only the court cards each player holds)");
+    bar.setAttribute("aria-label", text);
   }
 
   // The strip row of game k at its current position.
@@ -445,7 +470,7 @@
   function colors() {
     const css = getComputedStyle(document.documentElement);
     const v = (name) => css.getPropertyValue(name).trim();
-    return { ink: v("--ink"), ink2: v("--ink-2"), hair: v("--hairline"), loop: v("--loop"),
+    return { ink: v("--ink"), ink2: v("--ink-2"), hair: v("--hairline"), loop: v("--loop"), winA: v("--win-a"), winB: v("--win-b"),
              cards: [v("--v0"), v("--v1"), v("--v2"), v("--v3")] };
   }
 
@@ -461,19 +486,20 @@
   }
 
   // One strip per game, side by side: rows = tricks, A's hand left of the centre line, B's right.
-  function drawStrip() {
+  function drawStrip(again = false) {
     const two = games.length > 1;
     const LEFT = two ? 28 : 30, GUT = 10, RIGHT = two ? 40 : 66, TOP = two ? 36 : 22;
+    const EW = EVAL ? (two ? 30 : 40) : 0, EG = EVAL ? 8 : 0;  // the evaluation column, and its gap
     const n = Math.max(...games.map((G) => G.rows.length));
     const avail = $("strip-wrap").clientWidth;
-    const px = Math.max(two ? 2 : 3, Math.min(8, Math.floor((avail - LEFT - games.length * (GUT + RIGHT)) / (80 * games.length))));
+    const px = Math.max(two ? 2 : 3, Math.min(8, Math.floor((avail - LEFT - games.length * (GUT + EG + EW + RIGHT)) / (80 * games.length))));
     const py = n <= 60 ? Math.max(px, 8) : n <= 150 ? 6 : n <= 300 ? 4 : 3;
     const half = 40 * px;
-    const BW = 2 * half + GUT + RIGHT;
+    const BW = 2 * half + GUT + EG + EW + RIGHT;
     const ox = games.map((_, k) => LEFT + k * BW);  // left edge of each strip
     const BOTTOM = games.some((G) => G.g.outcome === "loop") ? 24 : 10;
     const W = LEFT + games.length * BW, H = TOP + n * py + BOTTOM;
-    geo = { LEFT, GUT, TOP, px, py, half, BW, ox, W, H, n };
+    geo = { LEFT, GUT, TOP, px, py, half, BW, ox, W, H, n, EW, EG };
     const ctx = sizeCanvas($("strip"), W, H);
     sizeCanvas($("overlay"), W, H);
     const C = colors();
@@ -499,10 +525,14 @@
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    // A vertical scrollbar that comes with the new height (where scrollbars take space) narrows
+    // the box: draw again to fit, once.
+    const wrap = $("strip-wrap");
+    if (!again && wrap.scrollWidth > wrap.clientWidth + 0.5) drawStrip(true);
   }
 
   function drawOne(ctx, C, G, cx, k) {
-    const { LEFT, GUT, TOP, px, py, half } = geo;
+    const { LEFT, GUT, TOP, px, py, half, EW, EG } = geo;
     const g = G.g, rows = G.rows, n = rows.length;
     const two = games.length > 1;
     const cw = px - 1, ch = Math.max(1, py - 1);
@@ -534,7 +564,8 @@
       }
     }
 
-    const bx = cx + GUT + half + (two ? 6 : 10);
+    if (EW) drawEval(ctx, C, rows, cx + GUT + half + EG, hy);
+    const bx = cx + GUT + half + EG + EW + (two ? 6 : 10);
     ctx.textAlign = "left";
     if (g.outcome === "loop") {
       const mu = g.muTricks, P = g.periodTricks;
@@ -564,6 +595,36 @@
     }
   }
 
+  // The evaluation column: one bar per trick from the middle (even chances), to the left (A's colour)
+  // when A is ahead, to the right (B's) when B is, like the hands in the strip; a line joins the ends.
+  function drawEval(ctx, C, rows, x0, hy) {
+    const { TOP, py, EW } = geo, ch = Math.max(1, py - 1), xm = x0 + EW / 2;
+    const xp = (p) => x0 + (1 - p) * EW;
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.fillStyle = C.ink2;
+    ctx.textAlign = "center";
+    ctx.fillText("eval", xm, hy);
+    ctx.fillStyle = C.hair;
+    ctx.fillRect(x0, TOP - 4, EW, 1);
+    ctx.fillRect(xm - 0.5, TOP - 4, 1, rows.length * py + 4);
+    rows.forEach((r, i) => {
+      const x = xp(r.p);
+      ctx.fillStyle = r.p >= 0.5 ? C.winA : C.winB;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(Math.min(x, xm), TOP + i * py, Math.abs(x - xm), ch);
+    });
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = 1.25;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    rows.forEach((r, i) => {
+      const x = xp(r.p), y = TOP + i * py + ch / 2;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
   function drawOverlay() {
     if (!geo) return;
     const { GUT, TOP, py, half, W, ox } = geo;
@@ -579,7 +640,7 @@
       const i = currentRow(k), x = ox[k];
       ctx.strokeStyle = k === shown ? C.ink : C.ink2;
       ctx.lineWidth = k === shown ? 1.5 : 1;
-      ctx.strokeRect(x - 3.5, TOP + i * py - 2, 2 * half + GUT + 7, py + 2.5);
+      ctx.strokeRect(x - 3.5, TOP + i * py - 2, 2 * half + GUT + geo.EG + geo.EW + 7, py + 2.5);
       if (k !== shown) return;
       ctx.fillStyle = C.ink;
       ctx.beginPath();
@@ -615,6 +676,7 @@
                    `A ${r.a.length} · B ${r.b.length}`];
     if (games.length > 1) parts.unshift(LABEL[hoverStrip]);
     if (!r.end) parts.push(`${NAME[r.lead]} leads`);
+    if (EVAL && !r.end) parts.push(`eval ${evalText(r.p)}`);
     if (r.lap >= 0) parts.push(`cycle, lap ${r.lap + 1}`);
     tip.textContent = parts.join("  ·  ");
     tip.style.display = "block";
@@ -661,6 +723,7 @@
   }
 
   function init() {
+    document.body.classList.toggle("has-eval", !!EVAL);  // before the strip measures its width
     document.querySelectorAll('input[name="show"]').forEach((el) => el.addEventListener("change", () => { pause(); showGame(+el.value); }));
     $("compare-close").addEventListener("click", () => load(CVC.dealStr(games[0].g.deal), T));
     const sel = $("presets");

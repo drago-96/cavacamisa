@@ -83,5 +83,32 @@ close("total value", M.value(f, [4, 4, 4]), f.total);
 close("model at equal value", M.curve(f, f.total / 2), 1 / (1 + Math.exp(-f.c)));
 close("model by hand vs curve", M.model(f, [2, 1, 3]), M.curve(f, M.value(f, [2, 1, 3])), 1e-12);
 
+// the game watcher's evaluation (CVC.evaluate, coefficients in data/summary.js): the same model
+if (existsSync(path.join(site, "data/summary.js"))) {
+  const CVC = require("../cvc.js");
+  vm.runInContext(readFileSync(path.join(site, "data/summary.js"), "utf8"), ctx);
+  const E = ctx.window.CVC_DATA.eval;
+  if (E) {
+    close("eval c", E.c, f.c, 1e-12);
+    E.w.forEach((w, k) => close(`eval w${k + 1}`, w, f.w[k], 1e-12));
+    let worst = 0, sym = 0;
+    for (const h of H) {  // a starting hand with these court cards: the model of the statistics page
+      const a = [1, 2, 3].flatMap((v, k) => Array(h.n[k]).fill(v));
+      worst = Math.max(worst, Math.abs(CVC.evaluate(E, a.concat(Array(20 - a.length).fill(0)), 0) - M.model(f, h.n)));
+    }
+    close("eval = model on the 125 hands", worst, 0, 1e-12);
+    let seed = 7;
+    const rng = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    for (let i = 0; i < 1000; i++) {  // any split of the 40 cards: B leading = 1 - P(B wins as the leader)
+      const d = CVC.randomDeal(rng), cut = 1 + Math.floor(rng() * 38);
+      const a = d.slice(0, cut), b = d.slice(cut);
+      sym = Math.max(sym, Math.abs(CVC.evaluate(E, a, 1) - (1 - CVC.evaluate(E, b, 0))));
+    }
+    close("eval symmetry (B leads)", sym, 0, 1e-12);
+  } else {
+    console.log("no eval in data/summary.js: the watcher's evaluation not checked");
+  }
+}
+
 console.log(`statistics page: ${n} numbers checked: ` + (bad ? `${bad} problems` : "the page's numbers match analysis.py"));
 process.exit(bad ? 1 : 0);

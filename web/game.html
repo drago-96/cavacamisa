@@ -115,6 +115,25 @@
   .mark-dot { vertical-align: 1px; margin: 0 0.1rem; }
   .compare-only { display: none !important; }
   body.compare .compare-only { display: inline-flex !important; }
+
+  /* ---- evaluation (data/summary.js has the model: local builds): a bar beside the table, a column in the strip */
+  .eval-only { display: none; }
+  body.has-eval .eval-only { display: inline; }
+  @media (min-width: 1181px) {
+    body.has-eval .layout { grid-template-columns: minmax(0, 1fr) 515px; }
+    body.compare.has-eval .layout { grid-template-columns: minmax(0, 1fr) 725px; }
+  }
+  body.has-eval .table { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 0.9rem; }
+  body.has-eval .table > :not(.evalbar) { grid-column: 2; }
+  .evalbar { grid-column: 1; grid-row: 1 / 6; position: relative; display: flex; flex-direction: column; min-height: 8rem;
+             border-radius: 6px; overflow: hidden; background: var(--win-b); cursor: help; }
+  .evalbar .ev-a { flex: none; height: 50%; background: var(--win-a); transition: height 0.35s ease-out; }
+  .evalbar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--surface); opacity: 0.75; }
+  .evalbar .ev-num { position: absolute; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 700;
+                     color: var(--surface); font-variant-numeric: tabular-nums; }
+  .evalbar .ev-num.top { top: 5px; }
+  .evalbar .ev-num.bottom { bottom: 5px; }
+  @media (prefers-reduced-motion: reduce) { .evalbar .ev-a { transition: none; } }
 </style>
 </head>
 <body>
@@ -157,6 +176,7 @@
       </section>
 
       <section class="card table" id="table" aria-label="The table">
+        <div class="evalbar" id="evalbar" role="img" hidden><div class="ev-a" id="ev-a"></div><span class="ev-num" id="ev-num"></span></div>
         <div class="player" id="player-a"><span class="name">A</span><span class="count" id="count-a"></span><span class="turn">to play</span></div>
         <div class="hand" id="cards-a"></div>
         <div class="felt">
@@ -166,7 +186,8 @@
         </div>
         <div class="hand" id="cards-b"></div>
         <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn">to play</span></div>
-        <p class="table-note">Top of each hand on the left; the outlined card is played next. A captured pile goes under the winner's hand, on the right.</p>
+        <p class="table-note">Top of each hand on the left; the outlined card is played next. A captured pile goes under the winner's hand, on the right.<span class="eval-only"> The bar on the
+          left: the model's chance that A (top) or B (bottom) wins, at the start of this trick.</span></p>
       </section>
 
       <section class="card">
@@ -205,7 +226,10 @@
           <canvas id="overlay"></canvas>
           <div class="tip" id="tip"></div>
         </div>
-        <p class="caption">One row per trick: A's hand left of the centre line, B's right, top cards at the line. Click a row to jump there.</p>
+        <p class="caption">One row per trick: A's hand left of the centre line, B's right, top cards at the line. Click a row to jump there.<span class="eval-only">
+          <b>eval</b>: the model's chance that A wins at the start of each trick, to the left when A is ahead, to the right
+          when B is. A rough model: a logistic fit to starting hands of random deals (statistics page), it only counts the
+          court cards each player holds.</span></p>
       </section>
     </aside>
   </div>

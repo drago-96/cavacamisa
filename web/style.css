@@ -1,6 +1,7 @@
 /* Shared style of the cavacamisa pages. Colors are roles; dark mode has its own steps.
    Card values 1, 2, 3 are categorical slots 1-3 of the validated palette (all pairs
-   pass in both modes); 0 is a neutral. Loops use violet, kept apart from card colors. */
+   pass in both modes); 0 is a neutral. Loops use violet, kept apart from card colors.
+   Winner: A green, B plum (validated with the loop violet, light and dark). */
 
 :root {
   color-scheme: light;
@@ -16,6 +17,8 @@
   --v2: #f47230;
   --v3: #00b894;
   --loop: #6a4ce2;
+  --win-a: #4f7715;
+  --win-b: #9e4573;
   --critical: #dc3c3d;
   --on-fill: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
@@ -37,6 +40,8 @@
     --v2: #e76624;
     --v3: #00a888;
     --loop: #9887ef;
+    --win-a: #689d48;
+    --win-b: #c86890;
     --shadow: none;
   }
 }

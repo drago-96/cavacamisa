@@ -78,10 +78,14 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
         out["run"] = dict(masks=done, fraction=done / all_masks, space=all_masks * A.O.NPAT)
     if sample_dir and os.path.exists(os.path.join(sample_dir, "summary.txt")) and not known_only:
         import numpy as np
-        h = A.load_sample(sample_dir)["steps"]
+        smp = A.load_sample(sample_dir)
+        h = smp["steps"]
         cum = np.cumsum(h)
         out["random"] = dict(games=int(h.sum()), median=int(np.searchsorted(cum, h.sum() / 2)),
                              mean=round(float((np.arange(len(h)) * h).sum() / h.sum()), 2))
+        # the game watcher's rough evaluation (CVC.evaluate): the card-worth fit of the stats page
+        f = A.card_weights(smp)
+        out["eval"] = dict(c=f["c"], w=[float(x) for x in f["w"]], games=smp["summary"]["games"])
     return out, basins
 
 

@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="style.css">
 <style>
   /* Length of a game: one neutral ramp, short (light) -> long (dark); flipped in dark mode.
-     Winner: A green, B plum (validated with the loop violet, light and dark). */
-  :root { --len-lo: #dedede; --len-hi: #262626; --win-a: #4f7715; --win-b: #9e4573; }
-  @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; --win-a: #689d48; --win-b: #c86890; } }
+     Winner colours (--win-a, --win-b): style.css. */
+  :root { --len-lo: #dedede; --len-hi: #262626; }
+  @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; } }
   .topbar, .wrap { max-width: 1480px; }
 
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
