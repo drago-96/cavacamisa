@@ -262,7 +262,17 @@ def check_pairs(games, rng):
     T, Ts = P.formula_terms(fL, fF), P.formula_terms(fF, fL, challenge=False)
     for k in Ts:
         assert np.allclose(T[k], -Ts[k]), k
-    print(f"pair_features == the first challenge of {len(piles):,} real tricks; next_trick == trace; formula terms antisymmetric")
+    S = P.sample_positions(3000, seed=12, block=1000, jobs=1)
+    L, F = P.split_hands(S["pos"], S["split"])
+    T = P.formula_terms(P.hand_features(L), P.hand_features(F))
+    y = (S["winner"] == S["lead"]).astype(float)
+    m = S["game"] % 2 == 0
+    b, c, z, p = P.fit_formula(T, y, m)
+    b2, c2 = P.fit_terms(T, tuple(P.FORMULA_NAMES), y, m, True)
+    assert list(T) == list(P.FORMULA_NAMES) and np.allclose(b, b2) and np.allclose(c, c2)
+    assert np.allclose(P.predict_terms(T, tuple(P.FORMULA_NAMES), b2, c2), p)
+    print(f"pair_features == the first challenge of {len(piles):,} real tricks; next_trick == trace; formula terms "
+          "antisymmetric; fit_terms == fit_formula")
 
 
 def main():

@@ -289,6 +289,59 @@ const CVC = (() => {
     return 1 / (1 + Math.exp(-z));
   }
 
+  // Close pairs in a hand (values, top first): consecutive court cards with at most g plain cards
+  // between them; and how many a uniformly random order of the same n cards, k of them court cards,
+  // has on average: each of the k - 1 gaps is at most g with probability 1 - C(n-g-1, k) / C(n, k)
+  // (position.py close_counts, close_expected).
+  function closePairs(hand, g) {
+    let n = 0, last = -1;
+    hand.forEach((v, i) => {
+      if (v > 0) {
+        if (last >= 0 && i - last - 1 <= g) n++;
+        last = i;
+      }
+    });
+    return n;
+  }
+  function binom(n, k) {
+    if (k < 0 || k > n) return 0;
+    let r = 1;
+    for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;  // C(n-k+i, i): exact integers
+    return r;
+  }
+  function closeExpected(n, k, g) {
+    return k < 2 ? 0 : (k - 1) * (1 - binom(Math.max(n - g - 1, 0), k) / binom(n, k));
+  }
+
+  // The density alternative to evaluate (position.py density_eval, fitted by ./position.py formula):
+  // the parts of A's score minus B's, in logits - court cards (weights w for 1s, 2s, 3s), cards held
+  // (a cost per card), close pairs beyond what a random order of the hand would give (adjacent, and
+  // at most one plain card apart).
+  function densityParts(fit, aHand, bHand) {
+    const one = (h) => {
+      const c = [0, 0, 0, 0];
+      for (const v of h) c[v]++;
+      const k = c[1] + c[2] + c[3];
+      return { c, n: h.length, ex0: closePairs(h, 0) - closeExpected(h.length, k, 0),
+               ex1: closePairs(h, 1) - closeExpected(h.length, k, 1) };
+    };
+    const A = one(aHand), B = one(bHand);
+    return { courts: fit.w[0] * (A.c[1] - B.c[1]) + fit.w[1] * (A.c[2] - B.c[2]) + fit.w[2] * (A.c[3] - B.c[3]),
+             cards: fit.cards * (A.n - B.n),
+             close: fit.adjacent * (A.ex0 - B.ex0) + fit.close1 * (A.ex1 - B.ex1) };
+  }
+
+  // P(A wins) at the start of a trick: the score from the leader's side, z = c (the leader's edge) +
+  // its parts, through the link P = 1 / (1 + exp(-(c0 + c1 z + c3 z^3))); the parts are A's minus
+  // B's, so with B leading, z = c - parts and P(A wins) = 1 - P(B wins).
+  function evaluateDensity(fit, aHand, bHand, lead = 0) {
+    const d = densityParts(fit, aHand, bHand), x = d.courts + d.cards + d.close;
+    const z = fit.c + (lead === 0 ? x : -x);
+    const [c0, c1, c3] = fit.link;
+    const p = 1 / (1 + Math.exp(-(c0 + c1 * z + c3 * z * z * z)));
+    return lead === 0 ? p : 1 - p;
+  }
+
   // A uniformly random deal; rng() returns a float in [0, 1).
   function randomDeal(rng = Math.random) {
     const d = Array(28).fill(0).concat([1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
@@ -300,7 +353,8 @@ const CVC = (() => {
   }
 
   return { RULES, parseDeal, dealStr, play, initialState, step, playTrick, boundaryStep, stateAt,
-           compareCards, cycleStates, cycleId, swaps, firstPlayed, partingStep, evaluate, randomDeal };
+           compareCards, cycleStates, cycleId, swaps, firstPlayed, partingStep, evaluate, randomDeal,
+           closePairs, closeExpected, densityParts, evaluateDensity };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = CVC;

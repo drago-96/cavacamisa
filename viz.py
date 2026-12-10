@@ -41,14 +41,16 @@ DIVERGING = ["#722c6e", "#8c5387", "#a579a1", "#be9fba", "#d7c6d5", "#efefef",
              "#c7d0c0", "#a0b293", "#7b9467", "#57773b", "#345a00"]
 
 
-def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
+def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position_dir=None):
     """Presets and cycles for the pages (window.CVC_DATA), and every basin for
     basin.html (window.CVC_BASINS: per cycle, states as [leader, follower, next, dist],
     see analysis.basin_graph). The cycles are those of known_cycles.txt, of the run and those
     one swap away from their infinite deals (analysis.swap_search), each with `found`: known,
     run or swaps. known_only: only the cycles of known_cycles.txt, no run progress and no
     random-deal statistics; long_games: how many of the run's longest finite games become
-    presets; sample_dir: output of cvc_sample, for the lengths of random deals."""
+    presets; sample_dir: output of cvc_sample, for the lengths of random deals and the watcher's
+    evaluation; position_dir: output of ./position.py formula (formula_density.json), for the
+    evaluation's density alternative."""
     have_run = bool(run_dir) and os.path.isdir(run_dir)
     cyc = A.all_cycles(None if known_only else run_dir)
     if not known_only:
@@ -86,6 +88,12 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None):
         # the game watcher's rough evaluation (CVC.evaluate): the card-worth fit of the stats page
         f = A.card_weights(smp)
         out["eval"] = dict(c=f["c"], w=[float(x) for x in f["w"]], games=smp["summary"]["games"])
+        # its switchable alternative (CVC.evaluateDensity): ./position.py formula, if run
+        dpath = os.path.join(position_dir or "", "formula_density.json")
+        if position_dir and os.path.exists(dpath):
+            with open(dpath) as fh:
+                d = json.load(fh)
+            out["evalDensity"] = {k: d[k] for k in ("c", "w", "cards", "adjacent", "close1", "link", "positions")}
     return out, basins
 
 
@@ -148,7 +156,7 @@ def cmd_site(a):
     shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
     long_games = a.long if a.long is not None else 0 if a.known_only else 3
-    data, basins = site_data(a.runs, a.known_only, long_games, a.sample)
+    data, basins = site_data(a.runs, a.known_only, long_games, a.sample, os.path.join(HERE, "runs", "position"))
     if a.artifact:
         # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN.
         data["artifact"] = True

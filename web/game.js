@@ -11,7 +11,9 @@
 // switching games moves each card to where it is in the other game.
 //
 // Evaluation (when data/summary.js has `eval`, local builds only): the rough chance that A wins at
-// the start of each trick, by the card-worth model of the statistics page (CVC.evaluate).
+// the start of each trick, by the card-worth model of the statistics page (CVC.evaluate). When it
+// also has `evalDensity` (./position.py formula), a switch under the table changes it to the density
+// model (CVC.evaluateDensity: court cards, cards held, close pairs); the choice is remembered.
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -19,6 +21,10 @@
   const DATA = window.CVC_DATA || { cycles: [], presets: [{ kind: "start", deal: DEAL_2017 }] };
   const LAPS = 2;          // laps of a cycle drawn in the strip
   const EVAL = DATA.eval || null;  // the model's coefficients {c, w, games}, if any
+  const EVALD = (EVAL && DATA.evalDensity) || null;  // the density model's, if any
+  const EVAL_STORE = "cvc-eval-model";
+  let evalModel = 0;       // 0: card worth (EVAL), 1: density (EVALD)
+  const pOf = (r) => (evalModel && EVALD ? r.pd : r.pc);  // a strip row's evaluation by the model shown
   const CP = 200;          // replay checkpoint every CP cards
   const NAME = ["A", "B"];
   const { t, num: fmt } = CVCI18n;
@@ -124,12 +130,13 @@
       const step = CVC.boundaryStep(g, i);
       const s = CVC.stateAt(g, step);
       rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: step, lap: s.lap, end: false,
-                  p: EVAL ? CVC.evaluate(EVAL, s.hands[0], s.cur) : null });
+                  pc: EVAL ? CVC.evaluate(EVAL, s.hands[0], s.cur) : null,
+                  pd: EVALD ? CVC.evaluateDensity(EVALD, s.hands[0], s.hands[1], s.cur) : null });
     }
     if (g.outcome !== "loop") {
       const s = CVC.stateAt(g, g.steps);
-      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: g.steps, lap: -1, end: true,
-                  p: EVAL ? (g.outcome === "A" ? 1 : 0) : null });
+      const won = EVAL ? (g.outcome === "A" ? 1 : 0) : null;
+      rows.push({ a: s.hands[0], b: s.hands[1], lead: s.cur, steps: g.steps, lap: -1, end: true, pc: won, pd: won });
     }
     return rows;
   }
@@ -195,7 +202,7 @@
       stats.push([fmt(g.steps), t("game.st.cards")], [fmt(g.captures), t("game.st.tricks")], [fmt(longest), t("game.st.longest")]);
       explain = t("game.ex.finite", { loser, steps: g.steps, tricks: g.captures });
     }
-    if (EVAL) stats.push([evalText(games[shown].rows[0].p), t("game.st.eval")]);
+    if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
     if (g.rule === "empty") explain += t("game.ex.nearmiss", { href: `nearmiss.html?deal=${CVC.dealStr(g.deal)}` });
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
     $("explain").innerHTML = explain;
@@ -394,13 +401,13 @@
     const bar = $("evalbar");
     bar.hidden = !EVAL;
     if (!EVAL) return;
-    const p = games[shown].rows[currentRow()].p, over = cur.state.over;
+    const p = pOf(games[shown].rows[currentRow()]), over = cur.state.over;
     $("ev-a").style.height = `${(100 * p).toFixed(2)}%`;
     const num = $("ev-num");
     num.textContent = Math.round(100 * Math.max(p, 1 - p));
     num.className = "ev-num " + (p >= 0.5 ? "top" : "bottom");
     const text = over ? t("game.eval.won", { p: cur.state.over }) : t("game.eval.at", { e: evalText(p) });
-    bar.title = text + (over ? "" : t("game.eval.model"));
+    bar.title = text + (over ? "" : evalModel && EVALD ? t("game.eval.model.density") : t("game.eval.model"));
     bar.setAttribute("aria-label", text);
   }
 
@@ -599,8 +606,8 @@
     ctx.fillRect(x0, TOP - 4, EW, 1);
     ctx.fillRect(xm - 0.5, TOP - 4, 1, rows.length * py + 4);
     rows.forEach((r, i) => {
-      const x = xp(r.p);
-      ctx.fillStyle = r.p >= 0.5 ? C.winA : C.winB;
+      const x = xp(pOf(r));
+      ctx.fillStyle = pOf(r) >= 0.5 ? C.winA : C.winB;
       ctx.globalAlpha = 0.45;
       ctx.fillRect(Math.min(x, xm), TOP + i * py, Math.abs(x - xm), ch);
     });
@@ -610,7 +617,7 @@
     ctx.lineJoin = "round";
     ctx.beginPath();
     rows.forEach((r, i) => {
-      const x = xp(r.p), y = TOP + i * py + ch / 2;
+      const x = xp(pOf(r)), y = TOP + i * py + ch / 2;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
     ctx.stroke();
@@ -667,7 +674,7 @@
                    `A ${r.a.length} · B ${r.b.length}`];
     if (games.length > 1) parts.unshift(LABEL[hoverStrip]);
     if (!r.end) parts.push(t("game.tip.leads", { p: NAME[r.lead] }));
-    if (EVAL && !r.end) parts.push(t("game.tip.eval", { e: evalText(r.p) }));
+    if (EVAL && !r.end) parts.push(t("game.tip.eval", { e: evalText(pOf(r)) }));
     if (r.lap >= 0) parts.push(t("game.tip.lap", { n: r.lap + 1 }));
     tip.textContent = parts.join("  ·  ");
     tip.style.display = "block";
@@ -715,6 +722,21 @@
 
   function init() {
     document.body.classList.toggle("has-eval", !!EVAL);  // before the strip measures its width
+    $("eval-model").hidden = !EVALD;
+    if (EVALD) {
+      try { evalModel = localStorage.getItem(EVAL_STORE) === "density" ? 1 : 0; } catch (e) { evalModel = 0; }
+      document.querySelectorAll('input[name="evm"]').forEach((el) => {
+        el.checked = +el.value === evalModel;
+        el.addEventListener("change", () => {
+          evalModel = +el.value;
+          try { localStorage.setItem(EVAL_STORE, evalModel ? "density" : "cards"); } catch (e) { /* not kept */ }
+          if (!games.length) return;
+          renderSummary();
+          drawStrip();
+          renderEval();
+        });
+      });
+    }
     document.querySelectorAll('input[name="show"]').forEach((el) => el.addEventListener("change", () => { pause(); showGame(+el.value); }));
     $("compare-close").addEventListener("click", () => load(CVC.dealStr(games[0].g.deal), T));
     const sel = $("presets");

@@ -42,10 +42,13 @@
       answered back (pair_features); nested models on the positions of OUT/positions.npz, and, as a
       diagnostic only, the models applied after playing the next trick exactly.
 
-  ./position.py formula [--out runs/position]
+  ./position.py formula [--out runs/position] [--replicate SEED [--games 1000000]]
       The compact evaluation formula (formula_terms: court cards, cards, excess close pairs, the
       first challenge; a cubic link), fitted on even games and scored on odd ones, with its
-      calibration. Writes OUT/formula.json.
+      calibration. Writes OUT/formula.json. With --replicate: positions of new games of that seed
+      (OUT/positions_seedSEED.npz, made once), the formula fitted on all of OUT/positions.npz and
+      scored on them, step by step from the weighted sum of court cards, against the watcher; and
+      the coefficients refitted on the new seed.
 
 Why disagreement: if P(A wins | what is kept) = p, the original and a replay disagree with
 probability 2 p (1 - p). So half the disagreement is the Brier score of the best possible
@@ -910,6 +913,167 @@ def fit_formula(T, y, train):
     return b, c, z, 1 / (1 + np.exp(-Z @ c))
 
 
+LADDER = [("weighted sum of 1s, 2s, 3s (+ who leads), refitted", ("1s", "2s", "3s"), False),
+          ("+ cards held", ("1s", "2s", "3s", "cards"), False),
+          ("+ excess close pairs", ("1s", "2s", "3s", "cards", "adjacent", "close1"), False),
+          ("+ first challenge", tuple(FORMULA_NAMES), False),
+          ("+ cubic link = the formula", tuple(FORMULA_NAMES), True)]
+
+
+def fit_terms(T, keys, y, mask, cubic):
+    """fit_formula on a subset of the terms (keys), with or without the cubic link. Returns (b, c)."""
+    X = np.column_stack([np.ones(len(y))] + [T[k] for k in keys])
+    b = fit_logistic(X[mask], y[mask])
+    if not cubic:
+        return b, None
+    z = X @ b
+    Z = np.column_stack([np.ones(len(y)), z, z ** 3])
+    return b, fit_logistic(Z[mask], y[mask])
+
+
+def predict_terms(T, keys, b, c):
+    z = np.column_stack([np.ones(len(T[keys[0]]))] + [T[k] for k in keys]) @ b
+    return 1 / (1 + np.exp(-(z if c is None else c[0] + c[1] * z + c[2] * z ** 3)))
+
+
+def logistic_se(X, y, b, game):
+    """Standard errors of logistic coefficients b, with observations clustered by game (sandwich)."""
+    p = 1 / (1 + np.exp(-X @ b))
+    inv = np.linalg.inv(X.T @ (X * (p * (1 - p))[:, None]))
+    _, gi = np.unique(game, return_inverse=True)
+    S = np.stack([np.bincount(gi, weights=X[:, c] * (y - p)) for c in range(X.shape[1])], 1)
+    return np.sqrt(np.diag(inv @ (S.T @ S) @ inv))
+
+
+def eval_positions(n, seed, rule="empty", sample_dir=None):
+    """Positions of n games (sample_positions, no replays) with real (0 = the leader wins) and the
+    watcher's evaluation eval, as in `positions`."""
+    import analysis
+    P = sample_positions(n, seed, rule)
+    P["real"] = (P["winner"] != P["lead"]).astype(np.int8)
+    fit = analysis.card_weights(analysis.load_sample(sample_dir or os.path.join(HERE, "runs", "random")))
+    P["eval"] = leader_eval(fit, leader_counts(P["pos"], P["split"]))
+    return P
+
+
+def replicate_formula(A, B):
+    """The formula fitted on all positions of A and scored on all of B (other games, other seed),
+    against the watcher and each step of LADDER; and refitted on B to compare coefficients. Returns a
+    dict of tables."""
+    T, y = {}, {}
+    for k, P in (("A", A), ("B", B)):
+        L, F = split_hands(P["pos"], P["split"])
+        T[k] = formula_terms(hand_features(L), hand_features(F))
+        y[k] = (P["real"] == 0).astype(float)
+    allA, allB = np.ones(len(y["A"]), bool), np.ones(len(y["B"]), bool)
+    gB = B["game"]
+    keys = tuple(FORMULA_NAMES)
+    coef = {}
+    for k, m in (("A", allA), ("B", allB)):
+        b, c = fit_terms(T[k], keys, y[k], m, True)
+        X = np.column_stack([np.ones(len(y[k]))] + [T[k][j] for j in keys])
+        coef[k] = (b, logistic_se(X, y[k], b, (A if k == "A" else B)["game"]), c)
+    yb = y["B"]
+    brier = lambda p: (p - yb) ** 2  # noqa: E731
+    pred = {"watcher's evaluation (fitted at the deal)": B["eval"]}
+    for name, ks, cubic in LADDER:
+        b, c = fit_terms(T["A"], ks, y["A"], allA, cubic)
+        pred[name] = predict_terms(T["B"], ks, b, c)
+    ladder, prev = [], None
+    for name, p in pred.items():
+        e = brier(p)
+        d = None if prev is None else brier(pred[prev]) - e
+        ladder.append((name, e.mean(), 1.96 * cluster_se(e, gB), None if d is None else d.mean(),
+                       None if d is None else 1.96 * cluster_se(d, gB)))
+        prev = name
+    b, c = coef["B"][0], coef["B"][2]
+    in_sample = brier(predict_terms(T["B"], keys, b, c)).mean()
+    w, f = pred["watcher's evaluation (fitted at the deal)"], pred[LADDER[-1][0]]
+    favw, favf = w >= 0.5, f >= 0.5
+    differ = favw != favf
+    t = B["t"]
+    phases = []
+    for lab, m in (("the deal", t == 0), ("tricks 1-9", (t >= 1) & (t <= 9)), ("trick 10 on", t >= 10)):
+        ew, ef = brier(w)[m], brier(f)[m]
+        phases.append((lab, int(m.sum()), ew.mean(), ef.mean(), 1.96 * cluster_se(ew - ef, gB[m]),
+                       (favw[m] == yb[m]).mean(), (favf[m] == yb[m]).mean()))
+    return dict(coef=coef, ladder=ladder, in_sample=in_sample, n=(len(y["A"]), len(yb)),
+                fav=((favw == yb).mean(), (favf == yb).mean()), differ=differ.mean(),
+                differ_right=(favf[differ] == yb[differ]).mean(), absdiff=np.abs(f - w).mean(),
+                big=(np.abs(f - w) > 0.1).mean(), phases=phases)
+
+
+def print_replication(r, seeds):
+    nA, nB = r["n"]
+    print(f"\nReplication: fitted on all {nA:,} positions of seed {seeds[0]}, scored on {nB:,} positions of "
+          f"seed {seeds[1]} (other games); ± 95%, by game")
+    print(f"{'':58}{'Brier':>16}{'gain':>18}")
+    for name, e, pm, d, dpm in r["ladder"]:
+        gain = "" if d is None else f"{d:+.4f}±{dpm:.4f}"
+        print(f"{name:58}{e:10.4f}±{pm:.4f}{gain:>18}")
+    print(f"{'(the formula refitted on seed ' + str(seeds[1]) + ' itself)':58}{r['in_sample']:10.4f}")
+    (bA, sA, cA), (bB, sB, cB) = r["coef"]["A"], r["coef"]["B"]
+    print(f"\nCoefficients (± 95%, by game){'':22}{'seed ' + str(seeds[0]):>18}{'seed ' + str(seeds[1]):>18}")
+    for name, i in [("intercept", 0)] + [(FORMULA_NAMES[k], j + 1) for j, k in enumerate(FORMULA_NAMES)]:
+        print(f"  {name:48}{bA[i]:+9.4f}±{1.96 * sA[i]:.4f}{bB[i]:+9.4f}±{1.96 * sB[i]:.4f}")
+    print(f"  {'link c0, c1, c3':48}{cA[0]:+.3f} {cA[1]:.3f} {cA[2]:.4f}   {cB[0]:+.3f} {cB[1]:.3f} {cB[2]:.4f}")
+    fw, ff = r["fav"]
+    print(f"\nWatcher vs formula on seed {seeds[1]}: the favourite (> 50%) wins {fw:.3f} vs {ff:.3f}; they name different "
+          f"favourites in {r['differ']:.3f} of positions, and then the formula's favourite wins {r['differ_right']:.3f}; "
+          f"mean |difference| {r['absdiff']:.3f}, more than 10 points apart in {r['big']:.3f}")
+    print(f"{'':14}{'positions':>11}{'Brier watcher':>15}{'formula':>9}{'gain':>16}{'favourite wins':>17}")
+    for lab, n, ew, ef, pm, aw, af in r["phases"]:
+        print(f"{lab:>14}{n:11,}{ew:15.4f}{ef:9.4f}{ew - ef:+10.4f}±{pm:.4f}{aw:10.3f} / {af:.3f}")
+
+
+DENSITY_FORMULA = ("1s", "2s", "3s", "cards", "adjacent", "close1")
+
+
+def density_fit(T, y, mask):
+    """The website's density formula: DENSITY_FORMULA terms with the cubic link (fit_terms), as the
+    dict written to formula_density.json: c (intercept: the leader's edge), w (1s, 2s, 3s), cards,
+    adjacent, close1, link (c0, c1, c3)."""
+    b, c = fit_terms(T, DENSITY_FORMULA, y, mask, True)
+    return dict(c=float(b[0]), w=[float(x) for x in b[1:4]], cards=float(b[4]), adjacent=float(b[5]),
+                close1=float(b[6]), link=[float(x) for x in c])
+
+
+def density_eval(fit, A, B, a_leads):
+    """P(A wins) by the density formula `fit` (density_fit) for hands A and B (rows of card values,
+    top first, padded with -1) and who leads; the reference for web/cvc.js evaluateDensity. The
+    terms are antisymmetric, so with B leading, P(A wins) = 1 - P(B wins as the leader)."""
+    T = formula_terms(hand_features(A), hand_features(B), challenge=False)
+    x = (sum(w * T[k] for w, k in zip(fit["w"], ("1s", "2s", "3s"))) + fit["cards"] * T["cards"]
+         + fit["adjacent"] * T["adjacent"] + fit["close1"] * T["close1"])
+    s = np.where(a_leads, 1.0, -1.0)
+    z = fit["c"] + s * x
+    k0, k1, k3 = fit["link"]
+    pl = 1 / (1 + np.exp(-(k0 + k1 * z + k3 * z ** 3)))
+    return np.where(a_leads, pl, 1 - pl)
+
+
+def density_check(fit, n=300, seed=99):
+    """Positions with P(A wins) by density_eval, for web/tests/test_eval.mjs: trick boundaries of
+    random games, random splits of random deals, and a few extreme hands. Rows [A, B, A leads, p],
+    hands as strings of digits."""
+    rng = np.random.default_rng(seed)
+    S = sample_positions(n // 3, seed=seed, rate=1 / 10, block=n // 3, jobs=1)
+    hands = []
+    for pos, sp, lead in list(zip(S["pos"], S["split"], S["lead"]))[: n // 2]:
+        L, F = pos[:sp].tolist(), pos[sp:].tolist()
+        hands.append((L, F, True) if lead == 0 else (F, L, False))
+    for d in random_deals(n - len(hands) - 4, rng):
+        cut = int(rng.integers(1, 40))
+        hands.append((d[:cut].tolist(), d[cut:].tolist(), bool(rng.integers(2))))
+    court = [1] * 4 + [2] * 4 + [3] * 4
+    hands += [([3], court[:11] + [0] * 28, True), (court + [0] * 27, [0], False),
+              ([0] * 20, court + [0] * 8, True), ([1, 0, 1, 1] + [0] * 16, [0] * 8 + court[1:4] + court[4:], False)]
+    A, B = pad_hands([h[0] for h in hands]), pad_hands([h[1] for h in hands])
+    lead = np.array([h[2] for h in hands])
+    p = density_eval(fit, A, B, lead)
+    return [["".join(map(str, a)), "".join(map(str, b)), bool(l), float(q)] for (a, b, l), q in zip(hands, p)]
+
+
 def calibration(p, y, groups):
     """Mean prediction and observed rate in each group (a list of masks)."""
     return [(int(m.sum()), p[m].mean(), y[m].mean()) for m in groups]
@@ -974,6 +1138,44 @@ def cmd_formula(a):
     with open(path, "w") as f:
         json.dump(out, f, indent=1, default=float)
     print(f"-> {path}")
+
+    # the website's density formula (the game page's eval switch): no challenge terms, fitted on all positions
+    Td = res["without the challenge"]["T"]
+    dfit = density_fit(Td, y, np.ones(len(y), bool))
+    held = brier(res["without the challenge"]["p"][test])
+    dfit.update(positions=int(len(y)), brier=float(held.mean()), brier_watcher=float(ref.mean()),
+                note="P(A wins): z = (c if A leads else -c) + w . (A's 1s, 2s, 3s - B's) + cards * (A's cards - B's) "
+                     "+ adjacent * (A's excess adjacent court-card pairs - B's) + close1 * (excess pairs at most 1 apart); "
+                     "P(the leader wins) = 1/(1+exp(-(c0 + c1 z + c3 z^3))) with z from the leader's side; "
+                     "excess = observed - close_expected(cards, court cards); brier: fitted on even games, scored on odd")
+    print(f"\nThe website's density formula (fitted on all {len(y):,} positions; held-out Brier {held.mean():.4f} "
+          f"against {ref.mean():.4f}):")
+    print(f"  z = {dfit['c']:+.4f} (leading) " + " ".join(f"{w:+.4f} x {k}" for w, k in zip(dfit["w"], ("1s", "2s", "3s")))
+          + f" {dfit['cards']:+.4f} x cards {dfit['adjacent']:+.4f} x excess adjacent {dfit['close1']:+.4f} x excess ≤1 apart")
+    print("  link c0, c1, c3: " + " ".join(f"{x:+.4f}" for x in dfit["link"]))
+    dfit["check"] = density_check(dfit)
+    dpath = os.path.join(a.out, "formula_density.json")
+    with open(dpath, "w") as f:
+        json.dump(dfit, f, indent=1)
+    print(f"-> {dpath}")
+    if a.replicate is not None:
+        rpath = os.path.join(a.out, f"positions_seed{a.replicate}.npz")
+        if os.path.exists(rpath):
+            B = dict(np.load(rpath))
+        else:
+            B = eval_positions(a.games, a.replicate)
+            np.savez_compressed(rpath, **{k: v for k, v in B.items() if k != "loops"})
+        print_replication(replicate_formula(P, B), (1, a.replicate))
+        LB, FB = split_hands(B["pos"], B["split"])
+        yB = (B["real"] == 0).astype(float)
+        pB = density_eval(dfit, LB, FB, np.ones(len(yB), bool))  # leader's side: the leader as "A", leading
+        eB = (pB - yB) ** 2
+        q = np.quantile(pB, np.linspace(0, 1, 11))
+        dec = np.clip(np.searchsorted(q, pB, side="right") - 1, 0, 9)
+        print(f"\nThe website's density formula on seed {a.replicate}: Brier {eB.mean():.4f}±{1.96 * cluster_se(eB, B['game']):.4f}; "
+              "deciles (predicted/observed): " + " ".join(f"{pm:.2f}/{ob:.2f}" for _, pm, ob in
+                                                           calibration(pB, yB, [dec == i for i in range(10)])))
+        print(f"-> {rpath}")
 
 
 def load_positions(out):
@@ -1689,6 +1891,9 @@ def main():
     s.set_defaults(func=cmd_pairs)
     s = sub.add_parser("formula", help="the compact evaluation formula: fit, score, calibration")
     s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--replicate", type=int, default=None, metavar="SEED",
+                   help="also fit on all of OUT/positions.npz and score on the positions of GAMES new games of SEED")
+    s.add_argument("--games", type=int, default=1000000)
     s.set_defaults(func=cmd_formula)
     s = sub.add_parser("density", help="do dense areas last? every trick of uniform games, every card followed")
     s.add_argument("--games", type=int, default=100000)

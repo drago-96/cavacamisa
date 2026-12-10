@@ -134,6 +134,11 @@
   .evalbar .ev-num.top { top: 5px; }
   .evalbar .ev-num.bottom { bottom: 5px; }
   @media (prefers-reduced-motion: reduce) { .evalbar .ev-a { transition: none; } }
+  .eval-model { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: 0.55rem;
+    font-size: 0.8rem; color: var(--ink-2); }
+  .eval-model .seg { height: 28px; }
+  .eval-model .seg label { padding: 0 0.6rem; font-size: 0.8rem; }
+  .eval-model .evm-note { flex: 1 1 16rem; }
 </style>
 </head>
 <body data-t-title="nav.game">
@@ -186,6 +191,14 @@
         <div class="hand" id="cards-b"></div>
         <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn" data-t="game.toplay"></span></div>
         <p class="table-note" data-t="game.table.note"></p>
+        <div class="eval-model" id="eval-model" hidden>
+          <span data-t="game.evm.h"></span>
+          <div class="seg" role="radiogroup" data-t-attr="aria-label=game.evm.aria">
+            <label><input type="radio" name="evm" value="0" checked><span data-t="game.evm.cards"></span></label>
+            <label><input type="radio" name="evm" value="1"><span data-t="game.evm.density"></span></label>
+          </div>
+          <span class="evm-note" data-t="game.evm.note"></span>
+        </div>
       </section>
 
       <section class="card">

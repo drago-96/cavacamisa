@@ -248,6 +248,18 @@ const CVC_STRINGS = {
     en: " from the counts of aces, twos and threes in each hand.",
     it: " in base al numero di assi, due e tre in ciascuna mano.",
   },
+  "game.eval.model.density": {
+    en: " from the aces, twos and threes in each hand, how many cards each player holds, and how tightly each hand’s aces, twos and threes are packed (next to each other or one card apart, more often than by chance).",
+    it: " in base ad assi, due e tre di ciascuna mano, al numero di carte di ciascun giocatore e a quanto sono ravvicinati assi, due e tre in ogni mano (attaccati o a una carta di distanza, più spesso che per puro caso).",
+  },
+  "game.evm.h": { en: "Estimate", it: "Stima" },
+  "game.evm.aria": { en: "Model behind the estimate", it: "Modello della stima" },
+  "game.evm.cards": { en: "aces, twos, threes", it: "assi, due, tre" },
+  "game.evm.density": { en: "+ density", it: "+ densità" },
+  "game.evm.note": {
+    en: "<b>+ density</b> also weighs how many cards each player holds and how tightly each hand’s aces, twos and threes are packed.",
+    it: "<b>+ densità</b> tiene conto anche di quante carte ha ciascun giocatore e di quanto sono ravvicinati assi, due e tre in ogni mano.",
+  },
   "game.scrub.aria": { en: "Position in the game", it: "Posizione nella partita" },
   "game.keys": {
     en: `<kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> card · <kbd>↑</kbd><kbd>↓</kbd> trick<span id="keys-switch" hidden> · <kbd>S</kbd> switch game</span>`,
