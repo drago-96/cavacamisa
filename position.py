@@ -45,7 +45,12 @@
   ./position.py formula [--out runs/position] [--replicate SEED [--games 1000000]]
       The compact evaluation formula (formula_terms: court cards, cards, excess close pairs, the
       first challenge; a cubic link), fitted on even games and scored on odd ones, with its
-      calibration. Writes OUT/formula.json. With --replicate: positions of new games of that seed
+      calibration. Writes OUT/formula.json, and OUT/formula_density.json: the game page's "+ density"
+      evaluation (court cards, cards held, excess close pairs). Also scores the easy formula,
+          score = 1s + 0.3 x 2s + 0.15 x 3s + 0.6 x (adjacent pairs of court cards),
+          P(the leader wins) from about 0.34 x (the leader's score - the follower's),
+      which needs no card count and no correction for chance (easy_report; Brier 0.1842 on the games
+      of seed 2, against 0.1883 for the watcher's weighted sum). With --replicate: positions of new games of that seed
       (OUT/positions_seedSEED.npz, made once), the formula fitted on all of OUT/positions.npz and
       scored on them, step by step from the weighted sum of court cards, against the watcher; and
       the coefficients refitted on the new seed.
@@ -1074,6 +1079,43 @@ def density_check(fit, n=300, seed=99):
     return [["".join(map(str, a)), "".join(map(str, b)), bool(l), float(q)] for (a, b, l), q in zip(hands, p)]
 
 
+EASY_ROUNDED = (1.0, 0.3, 0.15, 0.6)  # 1s, 2s, 3s, adjacent pairs
+
+
+def easy_terms(fL, fF):
+    """The easy formula's terms, the leader's minus the follower's: court cards of each rank and
+    adjacent pairs of court cards (close0, raw: no correction for chance, no card count)."""
+    T = {f"{r}s": (fL[f"c{r}"] - fF[f"c{r}"]).astype(float) for r in (1, 2, 3)}
+    T["adjacent"] = (fL["close0"] - fF["close0"]).astype(float)
+    return T
+
+
+def easy_report(PA, PB=None):
+    """Brier scores of the easy formula: fitted freely, and with the rounded weights EASY_ROUNDED
+    (only a scale and the leader's edge fitted), each with the plain and the cubic link. Fitted on
+    the even games of PA and scored on its odd games; with PB, fitted on all of PA, scored on PB."""
+    def prep(P):
+        L, F = split_hands(P["pos"], P["split"])
+        T = easy_terms(hand_features(L), hand_features(F))
+        T1 = {"score": sum(w * T[k] for w, k in zip(EASY_ROUNDED, T))}
+        return T, T1, (P["real"] == 0).astype(float)
+    TA, RA, yA = prep(PA)
+    if PB is None:
+        train, test = PA["game"] % 2 == 0, PA["game"] % 2 == 1
+        TB, RB, yB = TA, RA, yA
+    else:
+        TB, RB, yB = prep(PB)
+        train, test = np.ones(len(yA), bool), np.ones(len(yB), bool)
+    rows = []
+    for name, (Ta, Tb) in (("free weights", (TA, TB)), ("rounded weights", (RA, RB))):
+        keys = tuple(Ta)
+        for cubic in (False, True):
+            b, c = fit_terms(Ta, keys, yA, train, cubic)
+            p = predict_terms({k: v[test] for k, v in Tb.items()}, keys, b, c)
+            rows.append((name, cubic, float(((p - yB[test]) ** 2).mean()), b))
+    return rows
+
+
 def calibration(p, y, groups):
     """Mean prediction and observed rate in each group (a list of masks)."""
     return [(int(m.sum()), p[m].mean(), y[m].mean()) for m in groups]
@@ -1154,6 +1196,11 @@ def cmd_formula(a):
           + f" {dfit['cards']:+.4f} x cards {dfit['adjacent']:+.4f} x excess adjacent {dfit['close1']:+.4f} x excess ≤1 apart")
     print("  link c0, c1, c3: " + " ".join(f"{x:+.4f}" for x in dfit["link"]))
     dfit["check"] = density_check(dfit)
+    print(f"\nThe easy formula: score = 1s + {EASY_ROUNDED[1]} x 2s + {EASY_ROUNDED[2]} x 3s + {EASY_ROUNDED[3]} x adjacent "
+          "court-card pairs (no chance correction, no card count); held-out Brier:")
+    for name, cubic, e, b in easy_report(P):
+        w = "" if name.startswith("rounded") else "  per 1: " + " ".join(f"{x / b[1]:+.3f}" for x in b[2:])
+        print(f"  {name}, {'cubic' if cubic else 'plain'} link: {e:.4f}  (scale {b[1]:.3f}, leader {b[0]:+.3f}){w}")
     dpath = os.path.join(a.out, "formula_density.json")
     with open(dpath, "w") as f:
         json.dump(dfit, f, indent=1)
@@ -1175,6 +1222,8 @@ def cmd_formula(a):
         print(f"\nThe website's density formula on seed {a.replicate}: Brier {eB.mean():.4f}±{1.96 * cluster_se(eB, B['game']):.4f}; "
               "deciles (predicted/observed): " + " ".join(f"{pm:.2f}/{ob:.2f}" for _, pm, ob in
                                                            calibration(pB, yB, [dec == i for i in range(10)])))
+        print(f"The easy formula fitted on seed 1, on seed {a.replicate}: "
+              + "; ".join(f"{name}, {'cubic' if cubic else 'plain'} {e:.4f}" for name, cubic, e, _ in easy_report(P, B)))
         print(f"-> {rpath}")
 
 
