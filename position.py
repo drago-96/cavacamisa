@@ -16,6 +16,26 @@
       (fitted on runs/random) against both, and the "smaller hand at an even evaluation" check.
       Writes OUT/positions.npz and FIG/position_boundaries.png.
 
+  ./position.py variants [--replays 2] [--seed 1] [--out runs/position]
+      A2. Replays every position of OUT/positions.npz after rearranging both hands so that only one
+      kind of information survives: nothing more than counts and sizes (U), the gaps between court
+      cards as a set (G), the sequence of ranks (S), the positions of the court cards (R), the top
+      4 cards (T). Half the disagreement with the real game ~ the best Brier score from that
+      information. Writes OUT/variants.npz.
+
+  ./position.py models [--out runs/position] [--fig figures]
+      A2. Nested logistic models of the leader's win (counts, sizes, first court card, second gap,
+      density), fitted on even-numbered games and scored on odd ones; density measures one by one;
+      calibration. Writes FIG/position_models.png (with the variants, if run).
+
+  ./position.py density [--games 100000] [--seed 1] [--rule empty] [--out runs/position] [--fig figures]
+      Do dense areas last? Every trick of uniform games (the first games of `positions`), every card
+      followed: court cards per won pile and answered challenges; close pairs of court cards in the
+      hands against a random order of each hand, through the game; the fate of each court card by
+      the size of its cluster, and of consecutive court cards by their gap; how long a hand's
+      density stays correlated; the effect of a close pair on the cards held d tricks later.
+      Writes OUT/density.npz and FIG/position_density.png.
+
 Why disagreement: if P(A wins | what is kept) = p, the original and a replay disagree with
 probability 2 p (1 - p). So half the disagreement is the Brier score of the best possible
 prediction from the kept information (the court-card counts plus the kept cards): a floor for
@@ -309,18 +329,9 @@ def sample_positions(n, seed=1, rule="empty", rate=1 / 30, block=10000, jobs=Non
     trick before; 0 if t = 0), winner (0 = A, 1 = B), steps, captures (of the whole game); and
     loops (looping games, which give no positions). Depends on seed, n, rate and block, not on the
     number of processes."""
-    from concurrent.futures import ProcessPoolExecutor
     tasks = [(seed, b, first, min(block, n - first), rule, rate) for b, first in enumerate(range(0, n, block))]
-    parts = None
-    if (jobs or os.cpu_count()) > 1 and len(tasks) > 1:
-        try:
-            with ProcessPoolExecutor(jobs or os.cpu_count()) as ex:
-                parts = list(ex.map(_sample_chunk, tasks))
-        except (PermissionError, OSError) as e:  # e.g. no semaphores in a sandbox: same result, slower
-            print(f"sample_positions: no process pool ({e}); one process", file=sys.stderr)
-    if parts is None:
-        parts = [_sample_chunk(x) for x in tasks]
-    out = {k: np.concatenate([p[k] for p in parts]) for k in POSITION_FIELDS}
+    parts = _map_chunks(_sample_chunk, tasks, jobs)
+    out ={k: np.concatenate([p[k] for p in parts]) for k in POSITION_FIELDS}
     out["loops"] = int(sum(p["loops"][0] for p in parts))
     return out
 
@@ -459,6 +470,361 @@ def cmd_positions(a):
     print(f"-> {os.path.join(a.out, 'positions.npz')}, {png}")
 
 
+# ---------------------------------------------------------------- A2: what decides the winner
+# Hands as (n, 40) int arrays, top card first, padded with -1 after the last card.
+
+def split_hands(pos, split):
+    """The leader's and the follower's hands of each position, padded with -1."""
+    j = np.arange(40)
+    s = np.asarray(split)[:, None]
+    pos = np.asarray(pos).astype(np.int8)
+    L = np.where(j < s, pos, -1).astype(np.int8)
+    F = np.where(s + j < 40, np.take_along_axis(pos, np.minimum(s + j, 39), 1), -1).astype(np.int8)
+    return L, F
+
+
+def join_hands(L, F, split):
+    """Positions (rows: the leader's cards, then the follower's) from the two hands."""
+    j = np.arange(40)
+    s = np.asarray(split)[:, None]
+    return np.where(j < s, L, np.take_along_axis(F, np.clip(j - s, 0, 39), 1)).astype(np.uint8)
+
+
+def court_layout(H):
+    """Layout of hands H: m (cards), k (court cards), P (positions of the court cards in order, then
+    99), V (their values in order, then 0) and gaps (n, 41): the plain cards before the first court
+    card, between consecutive ones and after the last (k + 1 numbers summing to m - k), then 0."""
+    n, j = len(H), np.arange(40)
+    m, M = (H >= 0).sum(1), H > 0
+    k = M.sum(1)
+    order = np.argsort(np.where(M, j, 100 + j), axis=1, kind="stable")
+    valid = j < k[:, None]
+    P = np.where(valid, order, 99)
+    V = np.where(valid, np.take_along_axis(H, order, 1), 0).astype(np.int8)
+    prev = np.c_[np.full(n, -1), P[:, :-1]]
+    gaps = np.zeros((n, 41), np.int64)
+    gaps[:, :40] = np.where(valid, P - prev - 1, 0)
+    last = np.where(k > 0, np.take_along_axis(P, np.maximum(k - 1, 0)[:, None], 1)[:, 0], -1)
+    np.put_along_axis(gaps, k[:, None], (m - 1 - last)[:, None], 1)
+    return m, k, P, V, gaps
+
+
+def build_hands(m, k, gaps, V):
+    """Hands from a layout (inverse of court_layout): court card i at sum(gaps[:i+1]) + i."""
+    n, j = len(m), np.arange(40)
+    at = np.cumsum(gaps[:, :40], 1) + j
+    H = np.zeros((n, 41), np.int8)
+    H[:, :40] = np.where(j < m[:, None], 0, -1)
+    np.put_along_axis(H, np.where(j < k[:, None], at, 40), np.where(j < k[:, None], V, 0).astype(np.int8), 1)
+    return H[:, :40]
+
+
+def permute_prefix(A, q, rng):
+    """Each row of A with its first q[i] entries in a random order (the rest unchanged)."""
+    j = np.arange(A.shape[1])
+    return np.take_along_axis(A, np.argsort(np.where(j < q[:, None], rng.random(A.shape), 2 + j), 1), 1)
+
+
+def rearrange_hand(H, kind, rng, top=4):
+    """A random rearrangement of each hand (sizes and cards unchanged) that keeps:
+    'U' nothing else (uniform shuffle); 'G' the gaps between court cards as a set (pure density:
+    gaps and ranks both reordered); 'R' the positions of the court cards (ranks reordered among
+    them); 'S' the sequence of the ranks (at new uniform positions); 'T' the top `top` cards (the
+    rest shuffled)."""
+    j = np.arange(40)
+    m = (H >= 0).sum(1)
+    if kind in ("U", "T"):
+        kept = j < np.minimum(top if kind == "T" else 0, m)[:, None]
+        key = np.where(kept, j / 40 - 1, np.where(j < m[:, None], rng.random(H.shape), 2 + j))
+        return np.take_along_axis(H, np.argsort(key, 1), 1)
+    m, k, P, V, gaps = court_layout(H)
+    if kind == "G":
+        return build_hands(m, k, permute_prefix(gaps, k + 1, rng), permute_prefix(V, k, rng))
+    if kind == "R":
+        return build_hands(m, k, gaps, permute_prefix(V, k, rng))
+    if kind == "S":
+        m2, k2, _, _, gaps2 = court_layout(rearrange_hand(H, "U", rng))
+        return build_hands(m2, k2, gaps2, V)
+    raise ValueError(kind)
+
+
+VARIANTS = dict(U="uniform reshuffle (counts, sizes, lead)", G="gaps kept as a set (density)",
+                S="rank sequence kept", R="court positions kept (ranks reshuffled)", T="top 4 cards kept")
+
+
+def variants_experiment(P, seed=1, replays=2, rule="empty"):
+    """Replays every position `replays` times for each kind of rearrangement of both hands
+    (rearrange_hand). Returns {kind: outcome codes (replays, n)}: 0 = the leader wins."""
+    rng = np.random.default_rng([seed, 2 << 30])
+    L, F = split_hands(P["pos"], P["split"])
+    out = {}
+    for kind in VARIANTS:
+        out[kind] = np.stack([outcomes(join_hands(rearrange_hand(L, kind, rng), rearrange_hand(F, kind, rng),
+                                                  P["split"]), rule, split=P["split"]) for _ in range(replays)])
+    return out
+
+
+def variant_stats(P, R, kind, mask=None):
+    """For one kind of replay: real_vs = P(the real game and a replay disagree), whose half is about
+    the Brier score of the best prediction from what the replay keeps; floor = half the disagreement
+    of two replays. Both (mean, 95% half-width, clustered by game)."""
+    m = np.ones(len(P["real"]), bool) if mask is None else mask
+    r0, r1 = R[kind][0][m], R[kind][1][m]
+    ok = (r0 != LOOP) & (r1 != LOOP)
+    g = P["game"][m][ok]
+    x = dict(real_vs=(P["real"][m][ok] != r0[ok]), floor=(r0[ok] != r1[ok]) / 2)
+    out = {k: (float(np.mean(v)), 1.96 * cluster_se(v, g)) for k, v in x.items()}
+    out["n_loop"] = int((~ok).sum())
+    return out
+
+
+def hand_features(H):
+    """Features of hands H (padded with -1): counts c1, c2, c3; size m; d1, r1 (depth = plain cards
+    above the first court card, and its value; d1 = -1, r1 = 0 if none); g2, r2 (plain cards between
+    the first two court cards and the second's value; -1, 0 if fewer than 2); density: close0,
+    close1, close2 (consecutive court cards with at most 0, 1, 2 plain cards between them), win4,
+    win8 (most court cards in any 4 or 8 consecutive cards), top8 (court cards among the top 8)."""
+    m, k, P, V, gaps = court_layout(H)
+    M = (H > 0).astype(np.int64)
+    f = {f"c{r}": (H == r).sum(1) for r in (1, 2, 3)}
+    f["m"] = m
+    f["d1"], f["r1"] = np.where(k > 0, gaps[:, 0], -1), V[:, 0].astype(np.int64)
+    f["g2"], f["r2"] = np.where(k > 1, gaps[:, 1], -1), V[:, 1].astype(np.int64)
+    inner = (np.arange(41) >= 1) & (np.arange(41) < k[:, None])  # gaps between consecutive court cards
+    for g in (0, 1, 2):
+        f[f"close{g}"] = (inner & (gaps <= g)).sum(1)
+    cs = np.c_[np.zeros(len(H), np.int64), np.cumsum(M, 1)]
+    for w in (4, 8):
+        f[f"win{w}"] = (cs[:, w:] - cs[:, :-w]).max(1)
+    f["top8"] = M[:, :8].sum(1)
+    return f
+
+
+DENSITY = ("close0", "close1", "close2", "win4", "win8", "top8")
+DEPTH_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (6, 8), (9, 39))
+GAP_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 7), (8, 39))
+
+
+def design(fL, fF, parts):
+    """Design matrix (with a column of ones first) of the leader's win, from the leader's and the
+    follower's hand features. parts: 'counts' (the leader's c - 2; the follower's are 4 - those),
+    'size' (piecewise linear in the leader's size, knots every 5 cards, and counts x size),
+    'first' (for each hand: depth bucket x value of the first court card, one-hot; none = 0),
+    'second' (for each hand: bucket of the gap to the second court card, one-hot, and its value),
+    and any density name of hand_features (for each hand)."""
+    cols = [np.ones(len(fL["m"]))]
+    if "counts" in parts:
+        cols += [fL[f"c{r}"] - 2.0 for r in (1, 2, 3)]
+    if "size" in parts:
+        s = (fL["m"] - 20) / 20
+        cols += [s] + [np.maximum(0, fL["m"] - kn) / 20 for kn in (5, 10, 15, 20, 25, 30, 35)]
+        cols += [(fL[f"c{r}"] - 2.0) * s for r in (1, 2, 3)]
+    for f in (fL, fF):
+        if "first" in parts:
+            for lo, hi in DEPTH_BUCKETS:
+                for r in (1, 2, 3):
+                    cols.append(((f["d1"] >= lo) & (f["d1"] <= hi) & (f["r1"] == r)).astype(float))
+        if "second" in parts:
+            for lo, hi in GAP_BUCKETS:
+                cols.append(((f["g2"] >= lo) & (f["g2"] <= hi)).astype(float))
+            cols += [(f["r2"] == 2).astype(float), (f["r2"] == 3).astype(float)]
+        for name in DENSITY:
+            if name in parts:
+                cols.append(f[name].astype(float))
+    return np.column_stack(cols)
+
+
+def fit_logistic(X, y, l2=1e-3, iters=50):
+    """Maximum likelihood logistic regression by Newton's method, with a small ridge penalty
+    (not on the first column) so that empty one-hot columns do no harm. Returns the coefficients."""
+    b = np.zeros(X.shape[1])
+    pen = np.full(X.shape[1], l2 * len(y))
+    pen[0] = 0
+    for _ in range(iters):
+        p = 1 / (1 + np.exp(-X @ b))
+        step = np.linalg.solve(X.T @ (X * (p * (1 - p))[:, None]) + np.diag(pen), X.T @ (y - p) - pen * b)
+        b += step
+        if np.abs(step).max() < 1e-9:
+            break
+    return b
+
+
+MODELS = [("M1 counts + lead", ("counts",)),
+          ("M2 + hand sizes", ("counts", "size")),
+          ("M2 + density", ("counts", "size") + DENSITY),
+          ("M3 + first court card", ("counts", "size", "first")),
+          ("M4 + second gap", ("counts", "size", "first", "second")),
+          ("M5 + density", ("counts", "size", "first", "second") + DENSITY)]
+
+
+def models_experiment(P):
+    """Fits MODELS on the positions of even-numbered games and scores them on the others (the
+    leader's win; Brier score, clustered by game). Also each density measure alone added to M2,
+    and the watcher's evaluation. Returns dict: rows (name, Brier, ±, gain over the reference
+    model, ±), single (density name -> gain over M2, ±), pred (name -> test predictions), test
+    (mask), y."""
+    L, F = split_hands(P["pos"], P["split"])
+    fL, fF = hand_features(L), hand_features(F)
+    y = (P["real"] == 0).astype(float)
+    test = P["game"] % 2 == 1
+    g = P["game"][test]
+    pred, rows = {}, []
+
+    def run(name, parts):
+        X = design(fL, fF, parts)
+        b = fit_logistic(X[~test], y[~test])
+        pred[name] = 1 / (1 + np.exp(-X[test] @ b))
+        return b
+
+    brier = lambda p: (p - y[test]) ** 2  # noqa: E731
+    pred["watcher's evaluation"] = P["eval"][test]
+    coef = {}
+    for name, parts in MODELS:
+        coef[name] = run(name, parts)
+    ref = {"M2 + hand sizes": "M1 counts + lead", "M2 + density": "M2 + hand sizes",
+           "M3 + first court card": "M2 + hand sizes", "M4 + second gap": "M3 + first court card",
+           "M5 + density": "M4 + second gap", "M1 counts + lead": "watcher's evaluation"}
+    for name in ["watcher's evaluation"] + [n for n, _ in MODELS]:
+        b = brier(pred[name])
+        d = brier(pred[ref[name]]) - b if name in ref else None
+        rows.append((name, b.mean(), 1.96 * cluster_se(b, g), ref.get(name),
+                     None if d is None else d.mean(), None if d is None else 1.96 * cluster_se(d, g)))
+    single = {}
+    base = brier(pred["M2 + hand sizes"])
+    for dn in DENSITY:
+        run("M2 + " + dn, ("counts", "size", dn))
+        d = base - brier(pred["M2 + " + dn])
+        single[dn] = (d.mean(), 1.96 * cluster_se(d, g))
+    return dict(rows=rows, single=single, pred=pred, test=test, y=y, coef=coef, fL=fL, fF=fF)
+
+
+def load_positions(out):
+    path = os.path.join(out, "positions.npz")
+    if not os.path.exists(path):
+        raise SystemExit(f"{path} missing: run ./position.py positions first")
+    return dict(np.load(path))
+
+
+def cmd_variants(a):
+    import time
+    t0 = time.time()
+    P = load_positions(a.out)
+    R = variants_experiment(P, a.seed, a.replays, a.rule)
+    np.savez_compressed(os.path.join(a.out, "variants.npz"), **R)
+    loops = sum(int((v == LOOP).sum()) for v in R.values())
+    print(f"{len(P['real']):,} positions, {a.replays} replays per variant, seed {a.seed} ({time.time() - t0:.0f} s); "
+          f"looping replays: {loops}")
+    print("half of real-vs-replay disagreement ~ the best Brier score from what the replay keeps; "
+          "floor = half the disagreement of two replays (± 95%, by game)")
+    sp = P["split"]
+    groups = [("all", None), ("leader 1-14", sp <= 14), ("leader 15-25", (sp >= 15) & (sp <= 25)),
+              ("leader 26-39", sp >= 26)]
+    print(f"{'':42}" + "".join(f"{g:>22}" for g, _ in groups))
+    for kind, label in VARIANTS.items():
+        cells = []
+        for _, m in groups:
+            st = variant_stats(P, R, kind, m)
+            cells.append(f"{st['real_vs'][0] / 2:.4f}±{st['real_vs'][1] / 2:.4f} {st['floor'][0]:.4f}")
+        print(f"{kind} {label:40}" + "".join(f"{c:>22}" for c in cells))
+    print(f"-> {os.path.join(a.out, 'variants.npz')}")
+
+
+def models_figure(res, var, path):
+    """Held-out Brier score of each model, and about the best score possible from what each kind
+    of replay keeps (half its disagreement with the real game), on one axis."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from viz import COLORS as C
+
+    items = [(name, b, pm, "model") for name, b, pm, *_ in res["rows"]]
+    if var:
+        items += [("best possible: " + VARIANTS[k], v[0], v[1], "replay") for k, v in var.items()]
+    items.sort(key=lambda r: -r[1])
+    fig, ax = plt.subplots(figsize=(8.6, 0.34 * len(items) + 1.5), dpi=150)
+    fig.patch.set_facecolor(C["surface"])
+    for i, (name, b, pm, kind) in enumerate(items):
+        ax.errorbar(b, i, xerr=pm, fmt="o" if kind == "model" else "D", ms=5, lw=1,
+                    color=C["ink"] if kind == "model" else C["ink2"], mfc=C["ink"] if kind == "model" else C["surface"])
+        ax.text(b + 0.0012, i, f"{b:.4f}", va="center", fontsize=7.5, color=C["ink2"])
+    ax.set_yticks(range(len(items)))
+    ax.set_yticklabels([n for n, *_ in items], fontsize=8, color=C["ink"])
+    ax.set_xlabel("Brier score on held-out positions (lower is better)", fontsize=8.5, color=C["ink2"])
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(C["axis"])
+    ax.tick_params(colors=C["ink2"], labelsize=8)
+    ax.grid(axis="x", color=C["hair"], lw=0.6)
+    ax.set_axisbelow(True)
+    lo = min(b - pm for _, b, pm, _ in items)
+    hi = max(b + pm for _, b, pm, _ in items)
+    ax.set_xlim(lo - 0.004, hi + 0.008)
+    fig.text(0.01, 0.99, "What predicts the winner of a position", fontsize=10.5, fontweight="bold",
+             color=C["ink"], va="top")
+    fig.text(0.01, 0.99 - 0.3 / fig.get_figheight(), "● fitted models (even games), scored on odd games   "
+             "◇ half the disagreement of the real game with a replay keeping only that information; ± 95%, by game",
+             fontsize=7.5, color=C["ink2"], va="top")
+    fig.subplots_adjust(left=0.42, right=0.98, top=1 - 0.75 / fig.get_figheight(), bottom=0.7 / fig.get_figheight())
+    fig.savefig(path, facecolor=C["surface"])
+    plt.close(fig)
+
+
+def cmd_models(a):
+    import time
+    t0 = time.time()
+    P = load_positions(a.out)
+    res = models_experiment(P)
+    test, y = res["test"], res["y"]
+    print(f"{len(P['real']):,} positions; fitted on {int((~test).sum()):,} (even games), "
+          f"scored on {int(test.sum()):,} (odd games) ({time.time() - t0:.0f} s)")
+    print(f"{'model':28}{'Brier':>9}{'±':>8}   gain over{'':16}{'gain':>9}{'±':>8}")
+    for name, b, pm, ref, d, dpm in res["rows"]:
+        print(f"{name:28}{b:9.4f}{pm:8.4f}   " + ("" if ref is None else f"{ref:25}{d:9.4f}{dpm:8.4f}"))
+    print("\neach density measure added alone to M2 (for both hands): gain in Brier")
+    for dn, (d, pm) in res["single"].items():
+        print(f"  {dn:8}{d:9.4f} ± {pm:.4f}")
+    best = "M5 + density"
+    p, yt = res["pred"][best], y[test]
+    g = P["game"][test]
+    print(f"\ncalibration of {best} (held-out): predicted vs observed P(leader wins)")
+    edges = np.quantile(p, np.linspace(0, 1, 11))
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (p >= lo) & (p <= hi)
+        print(f"  {lo:.3f}-{hi:.3f}: predicted {p[m].mean():.3f}, observed {yt[m].mean():.3f} ± {1.96 * cluster_se(yt[m], g[m]):.3f}")
+    sp = P["split"][test]
+    print("by the leader's hand size: predicted (M5 / watcher) vs observed")
+    pw = res["pred"]["watcher's evaluation"]
+    for lo, hi in ((1, 9), (10, 14), (15, 19), (20, 20), (21, 25), (26, 30), (31, 35), (36, 39)):
+        m = (sp >= lo) & (sp <= hi)
+        print(f"  {lo:2d}-{hi:2d}: {p[m].mean():.3f} / {pw[m].mean():.3f} vs {yt[m].mean():.3f}")
+    small_leads = sp < 40 - sp
+    small = np.minimum(sp, 40 - sp)
+    print(f"{best} within 0.45-0.55: P(the smaller hand wins)")
+    for lo, hi in ((5, 9), (10, 14), (15, 19)):
+        m = (np.abs(p - 0.5) <= 0.05) & (small >= lo) & (small <= hi)
+        if m.sum() >= 300:
+            w = np.where(small_leads[m], yt[m] == 1, yt[m] == 0)
+            print(f"  smaller {lo}-{hi}: {w.mean():.3f} ± {1.96 * cluster_se(w, g[m]):.3f} ({int(m.sum()):,} positions)")
+    b = res["coef"]["M2 + density"]
+    k = len(b) - 2 * len(DENSITY)
+    print("M2 + density coefficients (logit per unit), leader / follower:")
+    for i, dn in enumerate(DENSITY):
+        print(f"  {dn:8}{b[k + i]:+.3f} / {b[k + len(DENSITY) + i]:+.3f}")
+    var = None
+    vpath = os.path.join(a.out, "variants.npz")
+    if os.path.exists(vpath):
+        R = dict(np.load(vpath))
+        var = {}
+        for kind in VARIANTS:
+            st = variant_stats(P, R, kind, P["game"] % 2 == 1)
+            var[kind] = (st["real_vs"][0] / 2, st["real_vs"][1] / 2)
+    os.makedirs(a.fig, exist_ok=True)
+    png = os.path.join(a.fig, "position_models.png")
+    models_figure(res, var, png)
+    print(f"-> {png}")
+
+
 def positions_figure(P, path, min_n=1000):
     """Two panels by the leader's hand size: P(the leader wins) in the real games, in shuffled
     replays and by the watcher's evaluation; and the Brier score of the evaluation (real games)
@@ -511,6 +877,503 @@ def positions_figure(P, path, min_n=1000):
     plt.close(fig)
 
 
+# --- Do dense areas last? (POSITION_RESEARCH.md §3) ---
+
+def trace(deal, rule="empty", max_steps=20000):
+    """Plays a deal like walk, following every card by its id, its place in the deal (0-19 are A's
+    cards, 20-39 B's). Returns (outcome, bounds, tricks): outcome as in walk (0 = A wins, 1 = B wins,
+    -1 = stopped after max_steps cards); bounds = the trick boundaries with both hands non-empty, the
+    deal first, as (A's hand, B's hand, leader label, cards A has played so far, cards B has played
+    so far), hands as ids, top first; tricks = the won piles in order, as (ids in the order played,
+    label of the player of each, winner label). Trick k starts at boundary k; its pile lies at the
+    bottom of the winner's hand at boundary k + 1, if there is one."""
+    from collections import deque
+    hands = [deque(range(20)), deque(range(20, 40))]
+    played, pile, who = [0, 0], [], []
+    cur, penalty, steps = 0, 0, 0
+    bounds, tricks = [], []
+    while True:
+        if penalty == 0 and not pile and hands[0] and hands[1]:
+            bounds.append((tuple(hands[0]), tuple(hands[1]), cur, played[0], played[1]))
+        if steps >= max_steps:
+            return -1, bounds, tricks
+        hand = hands[cur]
+        if not hand:  # only with rule 'must'
+            return 1 - cur, bounds, tricks
+        c = hand.popleft()
+        pile.append(c)
+        who.append(cur)
+        played[cur] += 1
+        steps += 1
+        v = deal[c]
+        if penalty and v == 0:
+            penalty -= 1
+            if penalty == 0:
+                cur = 1 - cur
+                hands[cur].extend(pile)
+                tricks.append((tuple(pile), tuple(who), cur))
+                pile, who = [], []
+        else:
+            penalty = v
+            cur = 1 - cur
+        if rule == "empty":
+            if not hands[0]:
+                return 1, bounds, tricks
+            if not hands[1]:
+                return 0, bounds, tricks
+
+
+def _gap_to_previous(H):
+    """For each card of hands H (padded with -1): plain cards since the previous court card of its
+    hand (at least 99 if there is none), and the court-card mask."""
+    M = H > 0
+    j = np.arange(H.shape[1])
+    last = np.maximum.accumulate(np.where(M, j, -100), axis=1)
+    prev = np.c_[np.full(len(H), -100), last[:, :-1]]
+    return j - prev - 1, M
+
+
+def close_counts(H, gs=(0, 1, 2)):
+    """close_g of hands H, as in hand_features: consecutive court cards with at most g plain cards
+    between them. A dict g -> (n,) array."""
+    gap, M = _gap_to_previous(H)
+    return {g: (M & (gap <= g)).sum(1) for g in gs}
+
+
+def cluster_sizes(H, g=1):
+    """For each card of hands H: the number of court cards in its cluster, a maximal run of court
+    cards with at most g plain cards between consecutive ones; 0 for plain cards and padding."""
+    gap, M = _gap_to_previous(H)
+    cid = np.cumsum((M & (gap > g)).ravel()).reshape(H.shape)
+    size = np.bincount(cid[M], minlength=int(cid.max()) + 1)
+    return np.where(M, size[cid], 0).astype(np.int8)
+
+
+_CLOSE_EXPECTED = {}
+
+
+def close_expected(n, c, g):
+    """E[close_g] for a uniformly random order of n cards with c court cards. The c + 1 gaps are a
+    uniform composition of n - c, so each of the c - 1 inner gaps is at least j with probability
+    C(n - j, c) / C(n, c)."""
+    from math import comb
+    if g not in _CLOSE_EXPECTED:
+        tab = np.zeros((41, 13))
+        for nn in range(41):
+            for cc in range(2, min(nn, 12) + 1):
+                tab[nn, cc] = (cc - 1) * (1 - comb(max(nn - g - 1, 0), cc) / comb(nn, cc))
+        _CLOSE_EXPECTED[g] = tab
+    return _CLOSE_EXPECTED[g][np.asarray(n), np.asarray(c)]
+
+
+CLUSTER_GAP = 1  # clusters: court cards at most 1 plain card apart
+BOUND_FIELDS = ("game", "t", "nb", "lead", "winner", "nA", "pA", "pB", "c1", "c2", "c3",
+                "A0", "A1", "A2", "B0", "B1", "B2")
+LIFE_FIELDS = ("game", "card", "rank", "t", "owner", "deal", "s", "next", "trick", "cpile", "answered", "back")
+TRICK_FIELDS = ("game", "k", "c", "len", "leader_won", "last")
+PAIR_FIELDS = ("x", "y", "gap")
+
+
+def _density_chunk(args):
+    """One block of density_experiment: games first .. first + n - 1, the deals of sample_positions."""
+    import reference as R
+    from itertools import chain
+    seed, block, first, n, rule = args
+    deals = random_deals(n, np.random.default_rng([seed, block]))
+    games, loops = [], 0
+    for g in range(n):
+        d = deals[g].tolist()
+        o, b, tr = trace(d, rule)
+        if o < 0:
+            if R.play(d, rule)["outcome"] == "loop":
+                loops += 1
+                continue
+            o, b, tr = trace(d, rule, max_steps=10 ** 9)
+        games.append((g, d, o, b, tr))
+    bl = [x for gm in games for x in gm[3]]
+    N, per = len(bl), [len(gm[3]) for gm in games]
+    gl = np.repeat([gm[0] for gm in games], per)
+
+    def hands(side):
+        lens = np.fromiter((len(x[side]) for x in bl), np.int64, N)
+        flat = np.fromiter(chain.from_iterable(x[side] for x in bl), np.int64, int(lens.sum()))
+        ids = np.full((N, 40), -1, np.int64)
+        ids[np.repeat(np.arange(N), lens), np.arange(len(flat)) - np.repeat(np.cumsum(lens) - lens, lens)] = flat
+        return np.where(ids >= 0, np.take_along_axis(deals[gl].astype(np.int8), np.maximum(ids, 0), 1), -1).astype(np.int8)
+
+    HA, HB = hands(0), hands(1)
+    B = dict(game=first + gl, t=np.concatenate([np.arange(k) for k in per]) if per else np.zeros(0, int),
+             nb=np.repeat(per, per), winner=np.repeat([gm[2] for gm in games], per),
+             nA=(HA >= 0).sum(1), **{f"c{r}": (HA == r).sum(1) for r in (1, 2, 3)})
+    for i, key in ((2, "lead"), (3, "pA"), (4, "pB")):
+        B[key] = np.fromiter((x[i] for x in bl), np.int64, N)
+    for side, H in (("A", HA), ("B", HB)):
+        for g, v in close_counts(H).items():
+            B[f"{side}{g}"] = v
+    S = (cluster_sizes(HA, CLUSTER_GAP), cluster_sizes(HB, CLUSTER_GAP))
+
+    # Lives of the court cards: from entering a hand (the deal, or the bottom of the winner's hand
+    # after a capture) to the next capture. Pairs: each court card and the court card before it in
+    # its hand when it enters.
+    L = {k: [] for k in LIFE_FIELDS}
+    T = {k: [] for k in TRICK_FIELDS}
+    Q = {k: [] for k in PAIR_FIELDS}
+
+    def enter(gid, cid, v, t, owner, deal, s):
+        for k, x in zip(LIFE_FIELDS, (gid, cid, v, t, owner, deal, s, -1, -1, 0, -1, -1)):
+            L[k].append(x)
+        return len(L["card"]) - 1
+
+    def enter_run(gid, d, hand, lo, hi, t, owner, deal, Srow, cur, ended):
+        prev = None
+        for pos in range(lo - 1, -1, -1):
+            if d[hand[pos]]:
+                prev = (cur[hand[pos]], pos)
+                break
+        for pos in range(lo, hi):
+            cid = hand[pos]
+            if d[cid]:
+                li = enter(gid, cid, d[cid], t, owner, deal, int(Srow[pos]))
+                if cid in ended:
+                    L["next"][ended[cid]] = li
+                cur[cid] = li
+                if prev is not None:
+                    for k, x in zip(PAIR_FIELDS, (prev[0], li, pos - prev[1] - 1)):
+                        Q[k].append(x)
+                prev = (li, pos)
+
+    row = 0
+    for g, d, o, b, tr in games:
+        gid, cur = first + g, {}
+        for side in (0, 1):
+            enter_run(gid, d, b[0][side], 0, len(b[0][side]), 0, side, 1, S[side][row], cur, {})
+        for k, (pile, who, w) in enumerate(tr):
+            courts = [i for i, c in enumerate(pile) if d[c]]
+            ended = {}
+            for i in courts:
+                li = cur.pop(pile[i])
+                L["trick"][li], L["cpile"][li] = gid * 100000 + k, len(courts)
+                L["answered"][li], L["back"][li] = int(i != courts[-1]), int(who[i] == w)
+                ended[pile[i]] = li
+            for key, x in zip(TRICK_FIELDS, (gid, k, len(courts), len(pile), int(w == b[k][2]), d[pile[courts[-1]]])):
+                T[key].append(x)
+            if k + 1 < len(b):
+                hand = b[k + 1][w]
+                enter_run(gid, d, hand, len(hand) - len(pile), len(hand), k + 1, w, 0, S[w][row + k + 1], cur, ended)
+        row += len(b)
+    out = {"b_" + k: np.asarray(B[k], np.int32) for k in BOUND_FIELDS}
+    out.update({"l_" + k: np.asarray(L[k], np.int64 if k == "trick" else np.int32) for k in LIFE_FIELDS})
+    out.update({"t_" + k: np.asarray(T[k], np.int32) for k in TRICK_FIELDS})
+    out.update({"q_" + k: np.asarray(Q[k], np.int32) for k in PAIR_FIELDS})
+    out["loops"] = np.array([loops])
+    return out
+
+
+def _map_chunks(fn, tasks, jobs=None):
+    """fn over tasks in a process pool, or in this process where there is none (same results)."""
+    from concurrent.futures import ProcessPoolExecutor
+    if (jobs or os.cpu_count()) > 1 and len(tasks) > 1:
+        try:
+            with ProcessPoolExecutor(jobs or os.cpu_count()) as ex:
+                return list(ex.map(fn, tasks))
+        except (PermissionError, OSError) as e:  # e.g. no semaphores in a sandbox
+            print(f"{fn.__name__}: no process pool ({e}); one process", file=sys.stderr)
+    return [fn(x) for x in tasks]
+
+
+def density_experiment(n=100000, seed=1, rule="empty", block=10000, jobs=None):
+    """Every trick of n uniform deals (the first n games of sample_positions with the same seed),
+    following every card. Returns a dict of arrays: b_* one row per trick boundary (game, t, nb,
+    lead, winner, A's size nA, cards played so far pA, pB, A's counts c1-c3, close_g of A's and B's
+    hands A0-A2, B0-B2), in game order then t; l_* one row per life of a court card (from entering
+    a hand to its next capture: game, card, rank, t = boundary of entry, owner, deal = entered with
+    the deal, s = size of its cluster there, next = its next life, trick = id of the pile it is
+    captured in next, cpile = court cards in that pile, answered = its challenge was answered,
+    back = the pile went to its player; -1 if never captured again); t_* one row per won pile (game,
+    k, c = court cards, len, leader_won, last = rank of the last court card); q_* pairs of lives of
+    consecutive court cards of a hand (x before y, gap = plain cards between them when y entered);
+    loops. Depends on seed, n and block, not on the number of processes."""
+    tasks = [(seed, b, first, min(block, n - first), rule) for b, first in enumerate(range(0, n, block))]
+    parts = _map_chunks(_density_chunk, tasks, jobs)
+    off = 0
+    for p in parts:
+        p["l_next"] = np.where(p["l_next"] >= 0, p["l_next"] + off, -1)
+        p["q_x"] += off
+        p["q_y"] += off
+        off += len(p["l_card"])
+    out = {k: np.concatenate([p[k] for p in parts]) for k in parts[0] if k != "loops"}
+    out["loops"] = int(sum(p["loops"][0] for p in parts))
+    return out
+
+
+T_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 8), (9, 16), (17, 32), (33, 64), (65, 10 ** 6))
+DELTAS = (1, 2, 4, 8, 16, 32, 64, 128)
+
+
+def hand_rows(D):
+    """Both hands of every boundary as rows: size n, court cards k, close_g (dict), share of the
+    hand that came from piles (not the deal), and t, game."""
+    nA = D["b_nA"]
+    kA = D["b_c1"] + D["b_c2"] + D["b_c3"]
+    fresh = lambda p, n: np.maximum(0, 20 - p) / n  # a player's deal cards are the top of its hand until played
+    return dict(n=np.r_[nA, 40 - nA], k=np.r_[kA, 12 - kA], t=np.r_[D["b_t"], D["b_t"]],
+                game=np.r_[D["b_game"], D["b_game"]],
+                piles=np.r_[1 - fresh(D["b_pA"], nA), 1 - fresh(D["b_pB"], 40 - nA)],
+                close={g: np.r_[D[f"b_A{g}"], D[f"b_B{g}"]] for g in (0, 1, 2)})
+
+
+def density_by(Hr, mask):
+    """Observed / expected (random order of the same hand) close_g, pooled over the hands in mask,
+    with its 95% half-width (delta method, hands clustered by game): g -> (ratio, half-width)."""
+    out = {}
+    for g in (0, 1, 2):
+        obs, exp = Hr["close"][g][mask], close_expected(Hr["n"][mask], Hr["k"][mask], g)
+        r = obs.sum() / exp.sum()
+        out[g] = (r, 1.96 * cluster_se((obs - r * exp) / exp.mean(), Hr["game"][mask]))
+    return out
+
+
+def persistence(D, deltas=DELTAS, g=1):
+    """For A's hand at boundaries t and t + d of the same game: correlation of its excess close_g
+    (observed - expected for its size and court cards), of its size, and the mean share of its
+    cards at t not yet played at t + d."""
+    t, nb, nA, pA = D["b_t"], D["b_nb"], D["b_nA"], D["b_pA"]
+    k = D["b_c1"] + D["b_c2"] + D["b_c3"]
+    ex = D[f"b_A{g}"] - close_expected(nA, k, g)
+    rows = []
+    for d in deltas:
+        i = np.flatnonzero(t + d < nb)
+        j = i + d
+        rows.append(dict(d=d, n=len(i), corr=np.corrcoef(ex[i], ex[j])[0, 1],
+                         corr_n=np.corrcoef(nA[i], nA[j])[0, 1],
+                         unplayed=float(np.mean(np.maximum(0, nA[i] - (pA[j] - pA[i])) / nA[i]))))
+    return rows
+
+
+def ols_cluster(X, y, game):
+    """Least squares with standard errors clustered by game."""
+    XtX = X.T @ X
+    beta = np.linalg.solve(XtX, X.T @ y)
+    e = y - X @ beta
+    _, gi = np.unique(game, return_inverse=True)
+    Sg = np.stack([np.bincount(gi, weights=X[:, c] * e) for c in range(X.shape[1])], 1)
+    inv = np.linalg.inv(XtX)
+    return beta, np.sqrt(np.diag(inv @ (Sg.T @ Sg) @ inv))
+
+
+def density_effect(D, deltas=DELTAS, g=1, thin=4, seed=1):
+    """Effect of one more close_g pair in A's hand (and in B's) on A's cards d tricks later, at
+    equal counts, size and lead (least squares; a finished game counts as 40 or 0 cards); d = None
+    is the end of the game. A random 1/thin of the boundaries are used as starting points."""
+    rng = np.random.default_rng([seed, 3 << 30])
+    i = np.flatnonzero(rng.random(len(D["b_t"])) < 1 / thin)
+    nA = D["b_nA"][i].astype(float)
+    X = np.column_stack([np.ones(len(i)), D["b_c1"][i], D["b_c2"][i], D["b_c3"][i], D["b_lead"][i] == 0, nA]
+                        + [np.maximum(nA - kn, 0) for kn in range(5, 40, 5)]
+                        + [D[f"b_A{g}"][i], D[f"b_B{g}"][i]]).astype(float)
+    final = 40.0 * (D["b_winner"][i] == 0)
+    rows = []
+    for d in list(deltas) + [None]:
+        if d is None:
+            end = final
+        else:
+            alive = D["b_t"][i] + d < D["b_nb"][i]
+            end = np.where(alive, D["b_nA"][np.where(alive, i + d, i)], final)
+        beta, se = ols_cluster(X, end - nA, D["b_game"][i])
+        rows.append(dict(d=d, a=beta[-2], a_se=se[-2], b=beta[-1], b_se=se[-1]))
+    return rows, len(i)
+
+
+S_BUCKETS = ((1, 1), (2, 2), (3, 3), (4, 12))
+GAP_PAIR_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 39))
+
+
+def card_fate(D, mask=None):
+    """Lives of court cards captured again, by the size s of their cluster on entering: how many,
+    the share that entered with the deal, P(its challenge was answered), P(it came back to its
+    player), the court cards of the pile it was captured in, and its next cluster."""
+    done = D["l_trick"] >= 0
+    if mask is not None:
+        done &= mask
+    rows = []
+    for lo, hi in S_BUCKETS + ((1, 12),):
+        m = done & (D["l_s"] >= lo) & (D["l_s"] <= hi)
+        nx = D["l_next"][m]
+        sn = D["l_s"][nx[nx >= 0]]
+        rows.append(dict(lo=lo, hi=hi, n=int(m.sum()), deal=D["l_deal"][m].mean(),
+                         answered=(D["l_answered"][m] == 1).mean(), back=(D["l_back"][m] == 1).mean(),
+                         cpile=D["l_cpile"][m].mean(), s_next=sn.mean(), s_next2=(sn >= 2).mean()))
+    return rows
+
+
+def pair_fate(D):
+    """Consecutive court cards of a hand, both captured again, by the plain cards between them:
+    P(captured in the same pile), P(both go to the same player), for all pairs and for pairs that
+    entered after the deal."""
+    x, y, gap = D["q_x"], D["q_y"], D["q_gap"]
+    ok = (D["l_trick"][x] >= 0) & (D["l_trick"][y] >= 0)
+    same = D["l_trick"][x] == D["l_trick"][y]
+    owner = D["l_back"][x] == D["l_back"][y]
+    later = D["l_deal"][y] == 0
+    rows = []
+    for lo, hi in GAP_PAIR_BUCKETS:
+        m = ok & (gap >= lo) & (gap <= hi)
+        rows.append(dict(lo=lo, hi=hi, n=int(m.sum()), same=same[m].mean(), owner=owner[m].mean(),
+                         same_later=same[m & later].mean(), n_later=int((m & later).sum())))
+    return rows
+
+
+def density_figure(D, by_t, pers, eff, path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from viz import COLORS as C
+
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.3), dpi=150)
+    fig.patch.set_facecolor(C["surface"])
+    shades = {0: C["ink"], 1: C["ink2"], 2: C["axis"]}
+    names = {0: "adjacent", 1: "at most 1 plain card apart", 2: "at most 2 plain cards apart"}
+    ax = axes[0]
+    x = np.arange(len(by_t))
+    for g in (0, 1, 2):
+        y, hw = np.array([r[g][0] for r in by_t]), np.array([r[g][1] for r in by_t])
+        ax.fill_between(x, y - hw, y + hw, color=shades[g], alpha=0.15, lw=0)
+        ax.plot(x, y, "o-", ms=3.5, lw=2, color=shades[g], label=names[g])
+    ax.axhline(1, color=C["axis"], lw=0.8, ls=":")
+    ax.set_ylim(0.85, 1.15)
+    ax.text(0, 0.975, "1 = random order of each hand", fontsize=7.5, color=C["ink2"], ha="left", va="top")
+    ax.set_xticks(x)
+    ax.set_xticklabels([str(lo) if lo == hi else (f"{lo}+" if hi > 1000 else f"{lo}–{hi}") for lo, hi in T_BUCKETS],
+                       fontsize=7.5)
+    ax.set_xlabel("trick number", fontsize=8.5, color=C["ink2"])
+    ax.set_ylabel("close pairs of court cards, observed / random", fontsize=8.5, color=C["ink2"])
+    ax.set_title("Density of the hands through the game", fontsize=9.5, color=C["ink"], loc="left")
+    ax.legend(frameon=False, fontsize=7.5, labelcolor=C["ink"], loc="upper right")
+
+    ax = axes[1]
+    d = np.array([r["d"] for r in pers])
+    ax.plot(d, [r["corr"] for r in pers], "o-", ms=3.5, lw=2, color=C["ink"], label="excess density (corr.)")
+    ax.plot(d, [r["unplayed"] for r in pers], "o-", ms=3.5, lw=2, color=C["axis"],
+            label="share of the hand not yet played")
+    ax.plot(d, [r["corr_n"] for r in pers], "o--", ms=3.5, lw=1.5, color=C["ink2"], label="hand size (corr.)")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(d)
+    ax.set_xticklabels([str(v) for v in d], fontsize=7.5)
+    ax.set_ylim(-0.1, 1.02)
+    ax.axhline(0, color=C["axis"], lw=0.8)
+    ax.set_xlabel("tricks later", fontsize=8.5, color=C["ink2"])
+    ax.set_title("How long a hand's density lasts", fontsize=9.5, color=C["ink"], loc="left")
+    ax.legend(frameon=False, fontsize=7.5, labelcolor=C["ink"])
+
+    ax = axes[2]
+    fin = [r for r in eff if r["d"] is None][0]
+    rs = [r for r in eff if r["d"] is not None]
+    d = np.array([r["d"] for r in rs])
+    ax.errorbar(d, [r["a"] for r in rs], yerr=[1.96 * r["a_se"] for r in rs], fmt="o-", ms=3.5, lw=2,
+                color=C["ink"], capsize=0, label="its own hand")
+    ax.errorbar(d, [-r["b"] for r in rs], yerr=[1.96 * r["b_se"] for r in rs], fmt="o--", ms=3.5, lw=1.5,
+                color=C["ink2"], capsize=0, label="the opponent's hand (sign flipped)")
+    ax.axhline(fin["a"], color=C["ink"], lw=0.8, ls=":")
+    ax.text(d[0], fin["a"], " end of the game", fontsize=7.5, color=C["ink2"], va="bottom")
+    ax.axhline(0, color=C["axis"], lw=0.8)
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(d)
+    ax.set_xticklabels([str(v) for v in d], fontsize=7.5)
+    ax.set_xlabel("tricks later", fontsize=8.5, color=C["ink2"])
+    ax.set_ylabel("cards gained per close pair (≤ 1 apart)", fontsize=8.5, color=C["ink2"])
+    ax.set_title("Is a density advantage spent or kept?", fontsize=9.5, color=C["ink"], loc="left")
+    ax.legend(frameon=False, fontsize=7.5, labelcolor=C["ink"], loc="lower right")
+    for ax in axes:
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        for s in ("left", "bottom"):
+            ax.spines[s].set_color(C["axis"])
+        ax.tick_params(colors=C["ink2"], labelsize=7.5)
+        ax.grid(axis="y", color=C["hair"], lw=0.6)
+        ax.set_axisbelow(True)
+    fig.text(0.01, 0.98, "Do dense areas last?", fontsize=10.5, fontweight="bold", color=C["ink"], va="top")
+    fig.text(0.01, 0.925, f"every trick of {len(np.unique(D['b_game'])):,} uniform games; ± 95%, by game",
+             fontsize=7.5, color=C["ink2"], va="top")
+    fig.subplots_adjust(left=0.05, right=0.99, top=0.8, bottom=0.12, wspace=0.22)
+    fig.savefig(path, facecolor=C["surface"])
+    plt.close(fig)
+
+
+def cmd_density(a):
+    import time
+    t0 = time.time()
+    D = density_experiment(a.games, a.seed, a.rule)
+    os.makedirs(a.out, exist_ok=True)
+    np.savez_compressed(os.path.join(a.out, "density.npz"), **{k: v for k, v in D.items() if k != "loops"})
+    ng = len(np.unique(D["b_game"]))
+    print(f"{a.games:,} games ({ng:,} finished, {D['loops']} loops), {len(D['b_t']):,} boundaries, "
+          f"{len(D['t_c']):,} won piles, seed {a.seed} ({time.time() - t0:.0f} s)")
+
+    c = D["t_c"]
+    print("\nWon piles by court cards in them (a battle: 2 or more)")
+    print(f"{'court cards':>12}{'share':>8}{'mean length':>13}{'leader wins':>13}")
+    for lo, hi in ((1, 1), (2, 2), (3, 3), (4, 4), (5, 12)):
+        m = (c >= lo) & (c <= hi)
+        print(f"{str(lo) if lo == hi else f'{lo}+':>12}{m.mean():8.3f}{D['t_len'][m].mean():13.1f}"
+              f"{D['t_leader_won'][m].mean():13.3f}")
+    print(f"{'all':>12}{1:8.3f}{D['t_len'].mean():13.1f}{D['t_leader_won'].mean():13.3f}   mean court cards {c.mean():.3f}")
+    done = D["l_trick"] >= 0
+    print("P(a challenge is answered) by rank, first plays (from the deal) and later "
+          "(random order: 1 - 0.7^r ~ 0.30, 0.51, 0.66):")
+    for r in (1, 2, 3):
+        m = done & (D["l_rank"] == r)
+        print(f"  rank {r}: deal {(D['l_answered'][m & (D['l_deal'] == 1)] == 1).mean():.3f}"
+              f"  later {(D['l_answered'][m & (D['l_deal'] == 0)] == 1).mean():.3f}")
+
+    Hr = hand_rows(D)
+    print("\nClose pairs of court cards in the hands, observed / expected for a random order of each hand")
+    print(f"{'trick':>10}{'hands':>11}{'adjacent':>16}{'≤1 apart':>16}{'≤2 apart':>16}{'from piles':>12}")
+    by_t = []
+    for lo, hi in T_BUCKETS:
+        m = (Hr["t"] >= lo) & (Hr["t"] <= hi)
+        r = density_by(Hr, m)
+        by_t.append(r)
+        lab = str(lo) if lo == hi else (f"{lo}+" if hi > 1000 else f"{lo}-{hi}")
+        print(f"{lab:>10}{m.sum():11,}" + "".join(f"{r[g][0]:10.3f}±{r[g][1]:.3f}" for g in (0, 1, 2))
+              + f"{Hr['piles'][m].mean():12.2f}")
+    print("by the share of the hand that came from piles:")
+    pl = Hr["piles"]
+    for lab, m in (("none", pl == 0), ("1-50%", (pl > 0) & (pl <= 0.5)), ("50-99%", (pl > 0.5) & (pl < 1)),
+                   ("all", pl == 1)):
+        r = density_by(Hr, m)
+        print(f"{lab:>10}{m.sum():11,}" + "".join(f"{r[g][0]:10.3f}±{r[g][1]:.3f}" for g in (0, 1, 2)))
+
+    print(f"\nFate of a court card, by the size s of its cluster (≤ {CLUSTER_GAP} apart) when it entered the hand;"
+          " cards captured again")
+    print(f"{'s':>6}{'lives':>11}{'deal':>7}{'answered':>10}{'came back':>11}{'pile courts':>13}{'next s':>8}{'next s≥2':>10}")
+    for r in card_fate(D):
+        lab = str(r["lo"]) if r["lo"] == r["hi"] else ("all" if r["lo"] == 1 else f"{r['lo']}+")
+        print(f"{lab:>6}{r['n']:11,}{r['deal']:7.2f}{r['answered']:10.3f}{r['back']:11.3f}{r['cpile']:13.2f}"
+              f"{r['s_next']:8.2f}{r['s_next2']:10.3f}")
+    print("Consecutive court cards of a hand, both captured again, by the plain cards between them")
+    print(f"{'gap':>6}{'pairs':>11}{'same pile':>11}{'same owner':>12}{'same pile, after the deal':>27}")
+    for r in pair_fate(D):
+        lab = str(r["lo"]) if r["lo"] == r["hi"] else f"{r['lo']}-{r['hi']}" if r["hi"] < 39 else f"{r['lo']}+"
+        print(f"{lab:>6}{r['n']:11,}{r['same']:11.3f}{r['owner']:12.3f}{r['same_later']:15.3f} ({r['n_later']:,})")
+
+    pers = persistence(D)
+    print(f"\nPersistence of A's hand (excess close{1}: observed - random expectation)")
+    print(f"{'tricks':>7}{'pairs':>11}{'corr density':>14}{'corr size':>11}{'not yet played':>16}")
+    for r in pers:
+        print(f"{r['d']:7}{r['n']:11,}{r['corr']:14.3f}{r['corr_n']:11.3f}{r['unplayed']:16.3f}")
+    eff, ne = density_effect(D)
+    print(f"\nCards of A d tricks later, per close pair (≤ 1 apart), at equal counts, size and lead "
+          f"({ne:,} starting boundaries; ± 95% by game)")
+    print(f"{'tricks':>7}{'in A':>18}{'in B':>18}")
+    for r in eff:
+        print(f"{'end' if r['d'] is None else r['d']:>7}{r['a']:11.3f} ± {1.96 * r['a_se']:.3f}"
+              f"{r['b']:11.3f} ± {1.96 * r['b_se']:.3f}")
+    os.makedirs(a.fig, exist_ok=True)
+    path = os.path.join(a.fig, "position_density.png")
+    density_figure(D, by_t, pers, eff, path)
+    print(f"-> {os.path.join(a.out, 'density.npz')}, {path} ({time.time() - t0:.0f} s)")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -532,6 +1395,23 @@ def main():
     s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
     s.add_argument("--fig", default=os.path.join(HERE, "figures"))
     s.set_defaults(func=cmd_positions)
+    s = sub.add_parser("variants", help="A2: replays keeping only gaps, court positions, rank sequence or top cards")
+    s.add_argument("--replays", type=int, default=2)
+    s.add_argument("--seed", type=int, default=1)
+    s.add_argument("--rule", default="empty", choices=["empty", "must"])
+    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.set_defaults(func=cmd_variants)
+    s = sub.add_parser("models", help="A2: nested evaluation models, fitted on even games, scored on odd games")
+    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.set_defaults(func=cmd_models)
+    s = sub.add_parser("density", help="do dense areas last? every trick of uniform games, every card followed")
+    s.add_argument("--games", type=int, default=100000)
+    s.add_argument("--seed", type=int, default=1)
+    s.add_argument("--rule", default="empty", choices=["empty", "must"])
+    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.set_defaults(func=cmd_density)
     a = p.parse_args()
     a.func(a)
 

@@ -7,7 +7,10 @@
 - ./cvc_check on LEADER|FOLLOWER positions (any sizes) gives the outcome, steps and captures of
   walk from the same position, and a 20|20 split gives the same line as the plain deal;
 - reshuffle_positions keeps each hand's size and cards, and the kept pile;
-- sample_positions does not depend on the number of processes.
+- sample_positions does not depend on the number of processes;
+- position.trace plays like walk, its hands behave as queues and its piles answer each challenge
+  within its rank; close_counts, cluster_sizes and close_expected agree with slow versions and with
+  random hands; the card lives of density_experiment are consistent.
 
   python3 tests/test_positions.py [--games N]
 """
@@ -100,6 +103,127 @@ def check_reshuffle():
     print("reshuffle_positions keeps sizes, cards and the kept pile; sample_positions independent of processes")
 
 
+def check_rearrange():
+    rng = np.random.default_rng(4)
+    S = P.sample_positions(3000, seed=10, block=1000, jobs=1)
+    L, F = P.split_hands(S["pos"], S["split"])
+    assert (P.join_hands(L, F, S["split"]) == S["pos"]).all()
+    for H in (L, F):
+        m, k, Pc, V, gaps = P.court_layout(H)
+        assert (P.build_hands(m, k, gaps, V) == H).all()
+        assert (gaps.sum(1) == m - k).all()
+        comp = lambda A: np.stack([(A == v).sum(1) for v in (-1, 0, 1, 2, 3)], 1)  # noqa: E731
+        for kind in P.VARIANTS:
+            E = P.rearrange_hand(H, kind, rng)
+            assert (comp(E) == comp(H)).all(), kind
+            assert ((E >= 0).sum(1) == m).all() and (E[:, :][H < 0] == -1).all(), kind
+            m2, k2, P2, V2, g2 = P.court_layout(E)
+            if kind == "G":
+                assert (np.sort(g2, 1) == np.sort(gaps, 1)).all()
+            if kind == "R":
+                assert (P2 == Pc).all()
+            if kind == "S":
+                assert (V2 == V).all()
+            if kind == "T":
+                top = np.arange(40) < np.minimum(4, m)[:, None]
+                assert (E[top] == H[top]).all()
+        assert (P.rearrange_hand(H, "U", rng) != H).any(1).mean() > 0.5
+    H = np.full((1, 40), -1, np.int8)
+    H[0, :7] = [0, 1, 0, 0, 2, 3, 0]
+    f = {k: int(v[0]) for k, v in P.hand_features(H).items()}
+    assert f == dict(c1=1, c2=1, c3=1, m=7, d1=1, r1=1, g2=2, r2=2, close0=1, close1=1, close2=2,
+                     win4=2, win8=3, top8=3), f
+    print("rearrange_hand keeps what each variant claims; court_layout/build_hands and split/join round-trip; features")
+
+
+def check_trace(games, rng):
+    for rule in R.RULES:
+        for _ in range(games):
+            d = R.random_deal(rng)
+            o, b, tr = P.trace(d, rule)
+            wo, ws, wc, wb = P.walk(d[:20], d[20:], 0, rule)
+            assert o == wo and len(tr) == wc and len(b) == len(wb), (rule, d)
+            if o < 0:
+                continue
+            for (A, B, lead, pa, pb), (L, F, lab, _) in zip(b, wb):
+                hs = (A, B)
+                assert lab == lead and tuple(d[c] for c in hs[lead]) == L and tuple(d[c] for c in hs[1 - lead]) == F
+            for k, (pile, who, w) in enumerate(tr):
+                vals = [d[c] for c in pile]
+                courts = [i for i, v in enumerate(vals) if v]
+                for i, j in zip(courts, courts[1:]):  # an answer comes within the challenge's rank
+                    assert j - i - 1 < vals[i] and who[i] != who[j], (d, vals)
+                assert len(vals) - 1 - courts[-1] == vals[courts[-1]], (d, vals)
+                assert all(who[i] != who[i + 1] for i in range(courts[0])), (d, who)
+                assert who[0] == b[k][2]
+                if k + 1 < len(b):  # hands are queues: played from the top, piles added at the bottom
+                    for s in (0, 1):
+                        n = sum(1 for x in who if x == s)
+                        assert b[k + 1][3 + s] - b[k][3 + s] == n
+                        assert tuple(c for c, x in zip(pile, who) if x == s) == b[k][s][:n]
+                        assert b[k + 1][s] == b[k][s][n:] + (pile if w == s else ())
+    rng2 = np.random.default_rng(6)
+    H = np.full((4000, 40), -1, np.int8)
+    for i in range(len(H)):
+        n = rng2.integers(1, 41)
+        H[i, :n] = rng2.choice(P.DECK, n, replace=False)
+    f = P.hand_features(H)
+    cc = P.close_counts(H)
+    assert all((cc[g] == f[f"close{g}"]).all() for g in (0, 1, 2))
+    for g in (0, 1, 2):
+        S = P.cluster_sizes(H, g)
+        for h, srow in zip(H[:500], S[:500]):
+            pos = [j for j, v in enumerate(h) if v > 0]
+            want, run = [0] * 40, []
+            for j in pos + [None]:
+                if run and (j is None or j - run[-1] - 1 > g):
+                    for q in run:
+                        want[q] = len(run)
+                    run = []
+                if j is not None:
+                    run.append(j)
+            assert list(srow) == want, (h, srow, g)
+    for n, c in ((20, 6), (12, 5), (39, 11), (8, 8), (5, 2)):  # random order: mean close_g vs the formula
+        Hs = np.full((40000, 40), -1, np.int8)
+        Hs[:, :n] = 0
+        Hs[:, :c] = 1
+        Hs[:, :n] = rng2.permuted(Hs[:, :n], axis=1)
+        cc = P.close_counts(Hs)
+        for g in (0, 1, 2):
+            m, e = cc[g].mean(), P.close_expected(n, c, g)
+            assert abs(m - e) < 4 * cc[g].std() / 200 + 1e-9, (n, c, g, m, e)
+    D = P.density_experiment(400, seed=3, block=150, jobs=1)
+    nl = len(D["l_card"])
+    assert (D["l_deal"] == 1).sum() == 12 * len(np.unique(D["b_game"]))
+    nx = D["l_next"]
+    has = nx >= 0
+    assert (D["l_card"][nx[has]] == D["l_card"][has]).all() and (D["l_trick"][has] >= 0).all()
+    assert (D["l_t"][nx[has]] > D["l_t"][has]).all() and (D["l_deal"][nx[has]] == 0).all()
+    assert np.bincount(nx[has], minlength=nl).max() <= 1
+    tid = D["t_game"].astype(np.int64) * 100000 + D["t_k"]
+    done = D["l_trick"] >= 0
+    pos_t = np.searchsorted(tid, D["l_trick"][done])
+    assert (tid[pos_t] == D["l_trick"][done]).all() and (D["t_c"][pos_t] == D["l_cpile"][done]).all()
+    assert (np.bincount(pos_t, minlength=len(tid)) == D["t_c"]).all()  # each pile's court cards, once
+    assert ((D["l_answered"][done] == 1).sum() == (D["t_c"] - 1).sum())
+    assert (D["q_y"] > D["q_x"]).all() and (D["q_gap"] >= 0).all()
+    assert (D["l_game"][D["q_x"]] == D["l_game"][D["q_y"]]).all()
+    assert (D["l_owner"][D["q_x"]] == D["l_owner"][D["q_y"]]).all()
+    deals = P.random_deals(150, np.random.default_rng([3, 0]))  # block 0: games 0-149
+    S = P.cluster_sizes(np.r_[deals[:, :20], deals[:, 20:]].astype(np.int8), P.CLUSTER_GAP)
+    at_deal = np.flatnonzero((D["l_deal"] == 1) & (D["l_game"] < 150))
+    g, c = D["l_game"][at_deal], D["l_card"][at_deal]
+    assert (D["l_s"][at_deal] == S[g + 150 * (c >= 20), c % 20]).all()
+    assert (D["l_owner"][at_deal] == (c >= 20)).all()
+    q = (D["l_deal"][D["q_y"]] == 1) & (D["l_game"][D["q_y"]] < 150)
+    cx, cy = D["l_card"][D["q_x"][q]], D["l_card"][D["q_y"][q]]
+    gq = D["l_game"][D["q_y"][q]]
+    assert (D["q_gap"][q] == cy - cx - 1).all()
+    assert all(not deals[a, x + 1:y].any() for a, x, y in zip(gq, cx, cy))
+    print("trace == walk, hands are queues, piles answer within the rank; close_counts/cluster_sizes/close_expected; "
+          "card lives consistent")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", type=int, default=3000)
@@ -108,6 +232,8 @@ def main():
     check_walk(a.games, rng)
     check_cvc_positions(a.games, rng)
     check_reshuffle()
+    check_rearrange()
+    check_trace(a.games // 3, rng)
 
 
 if __name__ == "__main__":
