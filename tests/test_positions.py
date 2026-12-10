@@ -10,7 +10,10 @@
 - sample_positions does not depend on the number of processes;
 - position.trace plays like walk, its hands behave as queues and its piles answer each challenge
   within its rank; close_counts, cluster_sizes and close_expected agree with slow versions and with
-  random hands; the card lives of density_experiment are consistent.
+  random hands; the card lives of density_experiment are consistent;
+- pair_features (who challenges first, its rank, answered, answered back, cards netted) match the
+  first challenge of real tricks, next_trick matches trace, and the formula's hand terms change
+  sign when the hands are swapped.
 
   python3 tests/test_positions.py [--games N]
 """
@@ -224,6 +227,44 @@ def check_trace(games, rng):
           "card lives consistent")
 
 
+def check_pairs(games, rng):
+    """pair_features against the tricks of real games (trace), next_trick against trace, and the
+    formula's hand terms change sign when the hands are swapped."""
+    Ls, Fs, piles, nexts = [], [], [], []
+    for _ in range(games):
+        d = R.random_deal(rng)
+        o, b, tr = P.trace(d)
+        if o < 0:
+            continue
+        for k, (pile, who, w) in enumerate(tr):
+            A, B, lead = b[k][:3]
+            hs = (A, B)
+            L, F = [d[c] for c in hs[lead]], [d[c] for c in hs[1 - lead]]
+            won, L2, F2 = P.next_trick(L, F)
+            if k + 1 < len(b):
+                nb = b[k + 1]
+                assert won == (w == lead) and L2 == tuple(d[c] for c in nb[w]) and F2 == tuple(d[c] for c in nb[1 - w])
+            else:
+                assert L2 is None and won == (o == lead)
+            Ls.append(L)
+            Fs.append(F)
+            piles.append(([(x == lead, d[c]) for c, x in zip(pile, who) if d[c]],
+                          sum(x == lead for x in who), sum(x != lead for x in who)))
+    fL, fF = P.hand_features(P.pad_hands(Ls)), P.hand_features(P.pad_hands(Fs))
+    pf = P.pair_features(fL, fF)
+    for i, (courts, nl, nf) in enumerate(piles):  # court cards of the trick in order: (the leader's?, value)
+        assert pf["lead_first"][i] == courts[0][0] and pf["rank"][i] == courts[0][1]
+        assert pf["answered"][i] == (len(courts) >= 2) and pf["back"][i] == (len(courts) >= 3), (Ls[i], Fs[i], courts)
+        if not pf["answered"][i]:  # the challenger nets the loser's cards in the pile
+            assert pf["swing"][i] == (nf if courts[0][0] else -nl), (Ls[i], Fs[i], pf["swing"][i], nl, nf)
+        else:
+            assert pf["swing"][i] == 0
+    T, Ts = P.formula_terms(fL, fF), P.formula_terms(fF, fL, challenge=False)
+    for k in Ts:
+        assert np.allclose(T[k], -Ts[k]), k
+    print(f"pair_features == the first challenge of {len(piles):,} real tricks; next_trick == trace; formula terms antisymmetric")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", type=int, default=3000)
@@ -234,6 +275,7 @@ def main():
     check_reshuffle()
     check_rearrange()
     check_trace(a.games // 3, rng)
+    check_pairs(a.games // 3, rng)
 
 
 if __name__ == "__main__":

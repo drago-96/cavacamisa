@@ -36,6 +36,17 @@
       density stays correlated; the effect of a close pair on the cards held d tricks later.
       Writes OUT/density.npz and FIG/position_density.png.
 
+  ./position.py pairs [--out runs/position]
+      Features of both hands together, from their layouts alone: who plays the first court card,
+      its rank, whether it can be answered, the cards it nets if not, whether the answer can be
+      answered back (pair_features); nested models on the positions of OUT/positions.npz, and, as a
+      diagnostic only, the models applied after playing the next trick exactly.
+
+  ./position.py formula [--out runs/position]
+      The compact evaluation formula (formula_terms: court cards, cards, excess close pairs, the
+      first challenge; a cubic link), fitted on even games and scored on odd ones, with its
+      calibration. Writes OUT/formula.json.
+
 Why disagreement: if P(A wins | what is kept) = p, the original and a replay disagree with
 probability 2 p (1 - p). So half the disagreement is the Brier score of the best possible
 prediction from the kept information (the court-card counts plus the kept cards): a floor for
@@ -605,14 +616,78 @@ DEPTH_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 3), (4, 5), (6, 8), (9, 39))
 GAP_BUCKETS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 7), (8, 39))
 
 
+NO_COURT = 99
+
+
+def pair_features(fL, fF):
+    """How the two hands meet in the first trick, from their layouts alone (no card is played).
+    Play alternates leader, follower, ..., so with d = plain cards above a hand's first court card
+    (NO_COURT if none), the leader plays the first court card iff dL <= dF. lead_first: that;
+    rank: its value r; answered: the other hand's first court card lies within the r cards it must
+    pay (offset dF - dL for the leader's challenge, dL - dF - 1 for the follower's); swing: if not
+    answered, the cards the challenger nets (dL + r for the leader, -(dF + 1 + r) for the
+    follower), else 0; back: answered, and the challenger's second court card lies within the
+    answer's rank (gap to it < the answer's value)."""
+    dL = np.where(fL["d1"] >= 0, fL["d1"], NO_COURT)
+    dF = np.where(fF["d1"] >= 0, fF["d1"], NO_COURT)
+    lf = dL <= dF
+    r = np.where(lf, fL["r1"], fF["r1"])
+    ans = np.where(lf, dF - dL, dL - dF - 1) < r
+    swing = np.where(ans, 0, np.where(lf, dL + r, -(dF + 1 + r)))
+    g2 = np.where(lf, fL["g2"], fF["g2"])
+    back = ans & (g2 >= 0) & (g2 < np.where(lf, fF["r1"], fL["r1"]))
+    return dict(lead_first=lf, rank=r, answered=ans, swing=swing, back=back)
+
+
+def next_trick(L, F, rule="empty"):
+    """Plays one trick from a boundary (leader's and follower's hands, top first), with the rules of
+    walk. Returns (leader_won, L2, F2): L2, F2 = the hands of the next boundary (the trick's winner
+    leads), or None for both if the game ended in the trick (leader_won = the leader won the game)."""
+    from collections import deque
+    hands, pile, cur, penalty = [deque(L), deque(F)], [], 0, 0
+    while True:
+        hand = hands[cur]
+        if not hand:  # only with rule 'must'
+            return cur == 1, None, None
+        card = hand.popleft()
+        pile.append(card)
+        won = None
+        if penalty and card == 0:
+            penalty -= 1
+            if penalty == 0:
+                won = 1 - cur
+                hands[won].extend(pile)
+                cur = won
+        else:
+            penalty = card
+            cur = 1 - cur
+        if rule == "empty" and not (hands[0] and hands[1]):
+            return bool(hands[0]), None, None
+        if won is not None:
+            return won == 0, tuple(hands[won]), tuple(hands[1 - won])
+
+
 def design(fL, fF, parts):
     """Design matrix (with a column of ones first) of the leader's win, from the leader's and the
     follower's hand features. parts: 'counts' (the leader's c - 2; the follower's are 4 - those),
     'size' (piecewise linear in the leader's size, knots every 5 cards, and counts x size),
     'first' (for each hand: depth bucket x value of the first court card, one-hot; none = 0),
     'second' (for each hand: bucket of the gap to the second court card, one-hot, and its value),
-    and any density name of hand_features (for each hand)."""
+    any density name of hand_features (for each hand), and from pair_features: 'pair' (who
+    challenges first x its rank x answered, one-hot), 'swing' (cards an unanswered first challenge
+    nets, for each side) and 'back' (the answer is answered back, for each challenger)."""
     cols = [np.ones(len(fL["m"]))]
+    if any(p in parts for p in ("pair", "swing", "back")):
+        pf = pair_features(fL, fF)
+        if "pair" in parts:  # who challenges first x its rank x answered, one-hot
+            for lf in (True, False):
+                for r in (1, 2, 3):
+                    for ans in (False, True):
+                        cols.append(((pf["lead_first"] == lf) & (pf["rank"] == r) & (pf["answered"] == ans)).astype(float))
+        if "swing" in parts:  # cards netted by an unanswered first challenge, for each side
+            cols += [np.maximum(pf["swing"], 0) / 10, np.maximum(-pf["swing"], 0) / 10]
+        if "back" in parts:  # an answered first challenge is answered back
+            cols += [(pf["back"] & pf["lead_first"]).astype(float), (pf["back"] & ~pf["lead_first"]).astype(float)]
     if "counts" in parts:
         cols += [fL[f"c{r}"] - 2.0 for r in (1, 2, 3)]
     if "size" in parts:
@@ -696,6 +771,209 @@ def models_experiment(P):
         d = base - brier(pred["M2 + " + dn])
         single[dn] = (d.mean(), 1.96 * cluster_se(d, g))
     return dict(rows=rows, single=single, pred=pred, test=test, y=y, coef=coef, fL=fL, fF=fF)
+
+
+PAIR_MODELS = [
+    ("P0 = M2 + density", ("counts", "size") + DENSITY),
+    ("P1 = P0 + who challenges first x rank x answered", ("counts", "size", "pair") + DENSITY),
+    ("P2 = P1 + cards an unanswered challenge nets", ("counts", "size", "pair", "swing") + DENSITY),
+    ("P3 = P2 + answered back", ("counts", "size", "pair", "swing", "back") + DENSITY),
+    ("P4 = P3 + each hand's first court card, second gap", ("counts", "size", "pair", "swing", "back", "first", "second")
+     + DENSITY),
+]
+
+
+def pad_hands(hands):
+    """Rows of card values (top first), padded with -1 to 40."""
+    H = np.full((len(hands), 40), -1, np.int8)
+    for i, h in enumerate(hands):
+        H[i, :len(h)] = h
+    return H
+
+
+def lookahead_pred(L, F, b, parts, rule="empty"):
+    """P(the leader wins) by playing the next trick exactly and applying the model with coefficients
+    b (design parts) to the position it leads to; 1 or 0 if the game ends in that trick. A
+    diagnostic, not an evaluation formula."""
+    out = np.empty(len(L))
+    nxt, keep, flip = [], [], []
+    for i in range(len(L)):
+        won, L2, F2 = next_trick(L[i][L[i] >= 0].tolist(), F[i][F[i] >= 0].tolist(), rule)
+        if L2 is None:
+            out[i] = float(won)
+        else:
+            nxt.append((L2, F2))
+            keep.append(i)
+            flip.append(not won)
+    X = design(hand_features(pad_hands([x for x, _ in nxt])), hand_features(pad_hands([y for _, y in nxt])), parts)
+    p = 1 / (1 + np.exp(-X @ b))
+    out[keep] = np.where(flip, 1 - p, p)
+    return out
+
+
+def pairs_experiment(P, rule="empty"):
+    """Fits PAIR_MODELS like models_experiment (even games; scored on odd games) and the one-trick
+    lookahead of P0 and P3 as a reference. Returns dict: rows (name, Brier, ±, gain over the row
+    before, ±), coef, pred, test, y, fL, fF, pf (pair_features)."""
+    L, F = split_hands(P["pos"], P["split"])
+    fL, fF = hand_features(L), hand_features(F)
+    y = (P["real"] == 0).astype(float)
+    test = P["game"] % 2 == 1
+    g = P["game"][test]
+    brier = lambda p: (p - y[test]) ** 2  # noqa: E731
+    pred, coef, rows, prev = {}, {}, [], None
+    for name, parts in PAIR_MODELS:
+        X = design(fL, fF, parts)
+        coef[name] = fit_logistic(X[~test], y[~test])
+        pred[name] = 1 / (1 + np.exp(-X[test] @ coef[name]))
+    for name, parts in PAIR_MODELS[:1] + PAIR_MODELS[3:4]:
+        pred[name + ", one trick played"] = lookahead_pred(L[test], F[test], coef[name], parts, rule)
+    for name in pred:
+        b = brier(pred[name])
+        ref = prev if not name.endswith("played") else name[: -len(", one trick played")]
+        d = brier(pred[ref]) - b if ref else None
+        rows.append((name, b.mean(), 1.96 * cluster_se(b, g), ref, None if d is None else d.mean(),
+                     None if d is None else 1.96 * cluster_se(d, g)))
+        if not name.endswith("played"):
+            prev = name
+    return dict(rows=rows, coef=coef, pred=pred, test=test, y=y, fL=fL, fF=fF, pf=pair_features(fL, fF))
+
+
+def cmd_pairs(a):
+    import time
+    t0 = time.time()
+    P = load_positions(a.out)
+    res = pairs_experiment(P, a.rule)
+    test, y, pf = res["test"], res["y"], res["pf"]
+    print(f"{test.sum():,} held-out positions (odd games), fitted on {(~test).sum():,} ({time.time() - t0:.0f} s)")
+    print(f"{'':62}{'Brier':>16}{'gain':>18}")
+    for name, b, pm, ref, d, dpm in res["rows"]:
+        gain = "" if d is None else f"{d:+.4f}±{dpm:.4f}"
+        print(f"{name:62}{b:10.4f}±{pm:.4f}{gain:>18}")
+    var_path = os.path.join(a.out, "variants.npz")
+    if os.path.exists(var_path):
+        R = dict(np.load(var_path))
+        for kind in ("T", "R"):
+            st = variant_stats(P, R, kind)
+            print(f"{'best possible keeping ' + VARIANTS[kind]:62}{st['real_vs'][0] / 2:10.4f}±{st['real_vs'][1] / 2:.4f}")
+    print("\nFirst challenge (all positions): share, P(leader wins), P3 logit coefficient")
+    b3 = res["coef"][PAIR_MODELS[3][0]]
+    j = 1
+    for lf in (True, False):
+        for r in (1, 2, 3):
+            for ans in (False, True):
+                m = (pf["lead_first"] == lf) & (pf["rank"] == r) & (pf["answered"] == ans)
+                who = "leader" if lf else "follower"
+                print(f"  {who:>8} challenges with a {r}, {'answered' if ans else 'unanswered':>10}: {m.mean():6.3f} "
+                      f"{y[m].mean():7.3f} {b3[j]:+7.3f}")
+                j += 1
+    print(f"  swing coefficients (per 10 cards netted by the leader / follower): {b3[j]:+.3f} {b3[j + 1]:+.3f}; "
+          f"answered back (leader / follower challenged): {b3[j + 2]:+.3f} {b3[j + 3]:+.3f}")
+    print(f"  answered: {pf['answered'].mean():.3f}; answered back, of answered: {pf['back'][pf['answered']].mean():.3f}")
+
+
+FORMULA_NAMES = {"1s": "1s held", "2s": "2s held", "3s": "3s held", "cards": "cards held",
+                 "adjacent": "excess adjacent court-card pairs", "close1": "excess pairs at most 1 apart",
+                 "answered1": "first challenge, a 1, answered", "answered2": "first challenge, a 2, answered",
+                 "answered3": "first challenge, a 3, answered", "back": "first challenge answered back"}
+
+
+def formula_terms(fL, fF, challenge=True):
+    """Terms of the evaluation formula, each the leader's minus the follower's: court cards of each
+    rank, cards, and excess close pairs (close0 and close1 minus their expectation for a random
+    order of that hand, close_expected); with challenge, the first challenge from pair_features,
+    +1 when it is the leader's and -1 when it is the follower's: answered (by the challenge's rank)
+    and answered back."""
+    def excess(f, g):
+        return f[f"close{g}"] - close_expected(f["m"], f["c1"] + f["c2"] + f["c3"], g)
+
+    T = {f"{r}s": (fL[f"c{r}"] - fF[f"c{r}"]).astype(float) for r in (1, 2, 3)}
+    T["cards"] = (fL["m"] - fF["m"]).astype(float)
+    T["adjacent"], T["close1"] = excess(fL, 0) - excess(fF, 0), excess(fL, 1) - excess(fF, 1)
+    if challenge:
+        pf = pair_features(fL, fF)
+        sg = np.where(pf["lead_first"], 1.0, -1.0)
+        for r in (1, 2, 3):
+            T[f"answered{r}"] = sg * (pf["answered"] & (pf["rank"] == r))
+        T["back"] = sg * pf["back"]
+    return T
+
+
+def fit_formula(T, y, train):
+    """Logistic score z = b0 + sum b_i T_i fitted on train, then P = 1 / (1 + exp(-(c0 + c1 z + c3 z^3)))
+    fitted on train too (it straightens the S-shaped miscalibration of z). Returns (b, c, z, p)."""
+    X = np.column_stack([np.ones(len(y))] + list(T.values()))
+    b = fit_logistic(X[train], y[train])
+    z = X @ b
+    Z = np.column_stack([np.ones(len(y)), z, z ** 3])
+    c = fit_logistic(Z[train], y[train])
+    return b, c, z, 1 / (1 + np.exp(-Z @ c))
+
+
+def calibration(p, y, groups):
+    """Mean prediction and observed rate in each group (a list of masks)."""
+    return [(int(m.sum()), p[m].mean(), y[m].mean()) for m in groups]
+
+
+def cmd_formula(a):
+    import json
+    P = load_positions(a.out)
+    L, F = split_hands(P["pos"], P["split"])
+    fL, fF = hand_features(L), hand_features(F)
+    y = (P["real"] == 0).astype(float)
+    test = P["game"] % 2 == 1
+    g = P["game"][test]
+    yt = y[test]
+    brier = lambda p: (p - yt) ** 2  # noqa: E731
+    res = {}
+    for name, ch in (("without the challenge", False), ("full", True)):
+        T = formula_terms(fL, fF, ch)
+        b, c, z, p = fit_formula(T, y, ~test)
+        res[name] = dict(T=T, b=b, c=c, z=z, p=p)
+    print(f"{test.sum():,} held-out positions (odd games); fitted on {(~test).sum():,} (even games)")
+    print(f"{'':52}{'Brier':>16}{'gain over the watcher':>26}")
+    ref = brier(P["eval"][test])
+    print(f"{'watcher (counts and who leads, fitted at the deal)':52}{ref.mean():10.4f}±{1.96 * cluster_se(ref, g):.4f}")
+    for name, r in res.items():
+        for lab, pp in (("score z only", 1 / (1 + np.exp(-r["z"][test]))), ("with the cubic", r["p"][test])):
+            bb = brier(pp)
+            d = ref - bb
+            print(f"{'formula ' + name + ', ' + lab:52}{bb.mean():10.4f}±{1.96 * cluster_se(bb, g):.4f}"
+                  f"{d.mean():+16.4f}±{1.96 * cluster_se(d, g):.4f}")
+    r = res["full"]
+    b, c = r["b"], r["c"]
+    print("\nThe formula (from the leader's side; every term is the leader's minus the follower's):")
+    print(f"  z = {b[0]:+.3f}")
+    for (k, v), coef in zip(r["T"].items(), b[1:]):
+        print(f"      {coef:+.4f} x {FORMULA_NAMES[k]}")
+    print(f"  P(the leader wins) = 1 / (1 + exp(-({c[0]:+.3f} {c[1]:+.3f} z {c[2]:+.4f} z^3)))")
+    w = b[1:4] / b[1]
+    print(f"  court-card worth 1 : {w[1]:.2f} : {w[2]:.2f}; a plain card is worth {b[4] / b[1]:+.3f} of a 1;"
+          f" an excess adjacent pair {(b[5] + b[6]) / b[1]:+.2f}, an excess 1-apart pair {b[6] / b[1]:+.2f}")
+    p = r["p"][test]
+    q = np.quantile(p, np.linspace(0, 1, 11))
+    dec = np.clip(np.searchsorted(q, p, side="right") - 1, 0, 9)
+    print("calibration by decile of the prediction (predicted, observed):")
+    print("  " + "  ".join(f"{pm:.2f}/{ob:.2f}" for _, pm, ob in calibration(p, yt, [dec == i for i in range(10)])))
+    sp = P["split"][test]
+    print("by the leader's cards (n, predicted, observed):")
+    for lo, hi in ((1, 9), (10, 14), (15, 19), (20, 25), (26, 30), (31, 39)):
+        (n, pm, ob), = calibration(p, yt, [(sp >= lo) & (sp <= hi)])
+        print(f"  {lo:2}-{hi:2}: {n:8,} {pm:.3f} {ob:.3f}")
+    even = (p >= 0.45) & (p <= 0.55)
+    small = np.where(sp < 40 - sp, 0, 1)  # 0: the leader has the smaller hand
+    for lo, hi in ((15, 19), (10, 14), (5, 9)):
+        m = even & (np.minimum(sp, 40 - sp) >= lo) & (np.minimum(sp, 40 - sp) <= hi)
+        print(f"  prediction 45-55%, smaller hand {lo}-{hi} cards: it wins {np.where(small[m] == 0, yt[m], 1 - yt[m]).mean():.3f}"
+              f" (n = {m.sum():,})")
+    out = dict(terms=list(r["T"]), names=FORMULA_NAMES, intercept=b[0], coef=dict(zip(r["T"], b[1:])),
+               link=dict(c0=c[0], c1=c[1], c3=c[2]), positions=int((~test).sum()),
+               note="P(leader wins) = 1/(1+exp(-(c0 + c1 z + c3 z^3))), z = intercept + sum coef * (leader - follower) "
+                    "terms; see position.formula_terms")
+    path = os.path.join(a.out, "formula.json")
+    with open(path, "w") as f:
+        json.dump(out, f, indent=1, default=float)
+    print(f"-> {path}")
 
 
 def load_positions(out):
@@ -1405,6 +1683,13 @@ def main():
     s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
     s.add_argument("--fig", default=os.path.join(HERE, "figures"))
     s.set_defaults(func=cmd_models)
+    s = sub.add_parser("pairs", help="features of both hands together: the first challenge, its answer")
+    s.add_argument("--rule", default="empty", choices=["empty", "must"])
+    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.set_defaults(func=cmd_pairs)
+    s = sub.add_parser("formula", help="the compact evaluation formula: fit, score, calibration")
+    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.set_defaults(func=cmd_formula)
     s = sub.add_parser("density", help="do dense areas last? every trick of uniform games, every card followed")
     s.add_argument("--games", type=int, default=100000)
     s.add_argument("--seed", type=int, default=1)
