@@ -89,6 +89,40 @@ if (R) {
         close(`${deal} reaches the merge deal after`, b ? b.steps : -1, before === null ? -1 : before);
       }
     }
+    if (R.endings) {
+      // the endings, recomputed: every game of 4096+ cards replayed, linked by the trick starts they share
+      // (leader's hand | follower's), and the tree of each ending
+      const all = R.endings.flat(), par = new Map(), paths = new Map();
+      const find = (x) => { let r = x; while (par.has(r) && par.get(r) !== r) r = par.get(r); par.set(x, r); return r; };
+      close("ending games = finite records of 4096+ cards", all.length, C.run_long_games);
+      for (const [deal, winner, cards] of all) {
+        const g = CVC.play(CVC.parseDeal(deal));
+        if (g.outcome !== winner || g.steps !== cards) close(`${deal} winner and cards`, 0, 1);
+        const p = g.boundary.map((s) => [str(s.leader) + "|" + str(s.follower), cards - s.steps]);
+        paths.set(deal, p);
+        for (const [k] of p) par.set(find(k), find(p[0][0]));
+      }
+      const fam = R.endings.map((f) => new Set(f.map((g) => find(paths.get(g[0])[0][0]))));
+      close("one root per ending", fam.every((s) => s.size === 1) ? 1 : 0, 1);
+      close("endings distinct", new Set(fam.map((s) => [...s][0])).size, R.endings.length);
+      close("endings sorted, games sorted", R.endings.every((f, i) => (!i || f[0][2] <= R.endings[i - 1][0][2])
+        && f.every((g, j) => !j || g[2] <= f[j - 1][2])) ? 1 : 0, 1);
+      // the tree: each trick start belongs to the first game (in the ending's order) reaching it; a game
+      // meets the owner of its first trick start that already has one
+      let bad = 0;
+      for (const f of R.endings) {
+        const owner = new Map();
+        f.forEach(([deal, , , meet, into], i) => {
+          let m = 0, o = null;
+          for (const [k, left] of paths.get(deal)) {
+            if (owner.has(k)) { m = left; o = owner.get(k); break; }
+            owner.set(k, i);
+          }
+          if (m !== meet || o !== into) bad++;
+        });
+      }
+      close("where each game meets an earlier one", bad, 0);
+    }
     if (R.merge) {
       close("merge deal cards", CVC.play(CVC.parseDeal(R.merge.deal)).steps, R.merge.steps);
       close("merge games", R.top.filter((r) => r[4] !== null).length, R.merge.games);

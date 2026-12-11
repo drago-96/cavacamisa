@@ -14,17 +14,10 @@ const StatsModel = (() => {
   // Share of all deals in which A starts with n1 1s, n2 2s, n3 3s (exact).
   const share = (n1, n2, n3) => (comb(4, n1) * comb(4, n2) * comb(4, n3) * comb(28, 20 - n1 - n2 - n3)) / comb(40, 20);
 
-  // Wilson 95% interval of k successes in n.
-  function wilson(k, n, z = 1.96) {
-    const p = k / n, d = 1 + (z * z) / n;
-    const c = (p + (z * z) / (2 * n)) / d, h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
-    return [c - h, c + h];
-  }
-
-  // The 125 starting hands: {n: [n1, n2, n3], games, A, p, ci, cards, tricks (means of the finished
+  // The 125 starting hands: {n: [n1, n2, n3], games, A, p, cards, tricks (means of the finished
   // games), share}.
   const hands = (D) => D.hands.map(([n1, n2, n3, games, A, loop, steps, caps]) => ({
-    n: [n1, n2, n3], games, A, loop, p: A / games, ci: wilson(A, games),
+    n: [n1, n2, n3], games, A, loop, p: A / games,
     cards: steps / (games - loop), tricks: caps / (games - loop), share: share(n1, n2, n3) }));
 
   // A logistic fit of analysis.card_weights: logit P(A wins) = c + sum w_k (n_k - 2).
@@ -81,7 +74,7 @@ const StatsModel = (() => {
   const longest = (t, games) => (t.a + Math.log(games)) / t.decay;
   const fitAt = (t, n) => Math.exp(t.a - t.decay * n);
 
-  return { share, wilson, hands, value, model, curve, misses, byCount, lead, summary, survival, longest, fitAt };
+  return { share, hands, value, model, curve, misses, byCount, lead, summary, survival, longest, fitAt };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
@@ -136,7 +129,7 @@ if (typeof module !== "undefined" && module.exports) {
     // "A: two 1s, one 2, no 3s · B: two 1s, three 2s, all four 3s"
     const handText = (n) => t("st.hand", { a1: n[0], a2: n[1], a3: n[2] });
     const handTip = (h) => `<div class="t">${handText(h.n)}</div>
-      <div>${t("st.tip.wins", { p: pct(h.p), lo: pct(h.ci[0]), hi: pct(h.ci[1]), m: pct(M.model(fitV, h.n)) })}</div>
+      <div>${t("st.tip.wins", { p: pct(h.p), m: pct(M.model(fitV, h.n)) })}</div>
       <div>${t("st.tip.len", { cards: h.cards, tricks: h.tricks })}</div>
       <div class="f">${t("st.tip.games", { games: h.games, share: 100 * h.share })}</div>`;
 
@@ -144,27 +137,24 @@ if (typeof module !== "undefined" && module.exports) {
 
     function renderTop() {
       const sumC = M.summary(LEN.lengths.cards), sumT = M.summary(LEN.lengths.tricks);
-      const ci = M.wilson(S.A, S.games);
       const inf = DATA && DATA.cycles ? DATA.cycles.reduce((s, c) => s + c.deals, 0) : null;
-      const sample = t("st.intro.sample", { games: S.games, all: D.all_deals, pm: 50 * (ci[1] - ci[0]) });
-      // once the search is complete, who wins, the lengths and the infinite deals are exact; the sample
-      // (its own part of the page) gives the starting hands and card worth, and is checked against the search
+      const sample = t("st.intro.sample", { games: S.games, all: D.all_deals });
+      // once the search is complete, who wins, the lengths and the infinite deals are exact; the sample gives
+      // the starting hands and card worth (marked *, with a footnote that checks it against the search)
       const exact = !!R && !partial;
       $("intro").innerHTML = exact ? t("st.intro.done", { games: R.games })
         : R ? t("st.intro.run", { sample, partial, pct: 100 * R.fraction, games: R.games })
           : t("st.intro.all", { sample });
-      document.querySelector(".part").hidden = $("sample-intro").hidden = !exact;
-      if (exact) {
-        $("sample-intro").innerHTML = t("st.intro.part", { games: S.games, pS: (100 * S.A) / S.games, pR: (100 * R.A) / R.games,
-          lo: 100 * ci[0], hi: 100 * ci[1] });
-      }
+      $("sample-note").hidden = !exact;
+      document.querySelectorAll(".fn").forEach((a) => { a.hidden = !exact; });
+      if (exact) $("sample-note").innerHTML = t("st.fn", { games: S.games, pS: (100 * S.A) / S.games, pR: (100 * R.A) / R.games });
       const far = roundTo10(M.longest(LEN.tail.cards, D.all_deals));
       const watch = (g) => `<a href="game.html?deal=${g.deal}">${t("st.watch")}</a>`;
       const top = R && R.top && R.top[0];
       const tiles = [
         exact
           ? [`${fix(100 * R.A / R.games, 4)}%`, t("st.t.won.k", { exact }), t("st.t.won.exact", { pB: 100 * R.B / R.games })]
-          : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k", { exact }), t("st.t.won.s", { lo: 100 * ci[0], hi: 100 * ci[1] })],
+          : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k", { exact }), t("st.t.won.s")],
         [t("st.cards", { n: sumC.median }), t("st.t.median.k", { partial }),
          t("st.t.median.s", { tricks: sumT.median, meanC: sumC.mean, meanT: sumT.mean, partial, sample: M.summary(D.lengths.cards).median })],
         R
@@ -174,10 +164,11 @@ if (typeof module !== "undefined" && module.exports) {
         exact
           ? [`${fmt(R.loop)}`, t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0, tr: R.games / R.loop / 1e12 })]
           : [`${fmt(S.loop)}`, t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : ""],
-        [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k"), t("st.t.worth.s", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] })],
+        [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k") + (exact ? '<a class="fn" href="#sample-note">*</a>' : ""), t("st.t.worth.s", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] })],
       ];
       $("tiles").innerHTML = tiles.map(([v, k, s]) => `<div class="tile-stat"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></div>`).join("");
       renderLongest();
+      renderEndings();
       $("footer").textContent = t("st.footer", { games: S.games, seed: S.seed, rule: S.rule })
         + (R ? t("st.footer.run", { shards: R.shards, of: R.of, pct: 100 * R.fraction }) : "")
         + (DATA && DATA.generated ? " " + t("home.footer", { date: DATA.generated }) : "");
@@ -202,6 +193,122 @@ if (typeof module !== "undefined" && module.exports) {
         ${J ? `<th class="num">${t("st.top.joins", { n: J.steps })}</th>` : ""}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
       $("top-note").innerHTML = t("st.top.note", { k: T.length, partial })
         + (J ? " " + t("st.top.merge", { games: J.games, within: J.within, steps: J.steps, href: `game.html?deal=${J.deal}` }) : "");
+    }
+
+    // ------------------------------------------------------------ endings (full search, complete)
+
+    // R.endings: every game of 4096+ cards, grouped by the ending it shares (games that reach the same
+    // trick start play the same cards from there on), the group of the longest game first. Each group is
+    // a tree: [deal, winner, cards, cards still to play where it meets an earlier (longer) game, the
+    // index of that game]; its first game, the longest, has [.., 0, null]. x: cards still to play
+    // (games aligned at their end). Each deal is a branch from its first card to where it meets a longer
+    // one; under the longest game, a band as wide as the deals already on it. Only the groups with the
+    // longest games are drawn.
+    const ENDINGS_SHOWN = 14;
+    function renderEndings() {
+      const ALL = R && !partial && R.endings;
+      $("ends-card").hidden = !(ALL && ALL.length);
+      if (!(ALL && ALL.length)) return;
+      // where each game reaches its group's longest game: where it meets it, or where the game it meets does
+      const reach = ALL.map((f) => f.reduce((j, [, , cards, meet, into], k) => { j[k] = into === null ? cards : into === 0 ? meet : j[into]; return j; }, []));
+      const RV = ALL.slice(0, ENDINGS_SHOWN), all = ALL.flat(), games = RV.flat(), maxN = d3.max(RV, (f) => f.length);
+      const within = d3.max(ALL.flatMap((f, i) => f.map((g, k) => g[2] - reach[i][k]))), shortest = d3.min(all, (g) => g[2]);
+      const P = 38, m = { l: 50, r: 62, t: 24, b: 44 }, W = 820, Hh = m.t + RV.length * P + m.b;
+      const hi = Math.ceil((d3.max(games, (g) => g[2]) + 20) / 100) * 100;
+      const lo = Math.floor((d3.min(RV.flatMap((f, i) => reach[i])) - 1) / 50) * 50;
+      const x = d3.scaleLinear([hi, lo], [m.l, W - m.r]);
+      const half = (n) => 0.8 + (5.2 * n) / maxN;        // half the band's width, by the deals on the longest game
+      const rise = (k) => 2 + 0.32 * k;                   // a branch starts farther out the more cards it plays first
+      const smooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+      const yc = (i) => m.t + P * (i + 0.5);
+      // each game's branch: from (xs, y0) to where it meets a longer game at xe, on that game's curve;
+      // the branches off the longest game alternate sides, and their own branches follow them
+      const geo = RV.map((f, i) => {
+        const G = [];
+        let n = 0;
+        f.forEach(([, , cards, meet, into], k) => {
+          if (into === null) { G[k] = { xs: x(cards), xe: x(lo), y0: yc(i), into, y: () => yc(i) }; return; }
+          const side = into === 0 ? (n++ % 2 ? 1 : -1) : G[into].side, xs = x(cards), xe = x(meet), yA = G[into].y(xe);
+          const y0 = cards === meet ? yA : yA + side * rise(cards - meet);
+          G[k] = { xs, xe, y0, into, side, y: (v) => (xs === xe ? yA : y0 + (yA - y0) * smooth((v - xs) / (xe - xs))) };
+        });
+        return G;
+      });
+      const curve = (g, from, to) => d3.range(13).map((s) => { const v = from + ((to - from) * s) / 12; return [v, g.y(v)]; });
+      const line = d3.line();
+
+      d3.select("#ends-h").text(t("st.ends.h", { games: all.length, k: ALL.length }));
+      const svg = d3.select("#ends-svg").attr("viewBox", [0, 0, W, Hh])
+        .attr("aria-label", t("st.ends.aria", { games: all.length, k: ALL.length, shown: RV.length }));
+      svg.selectAll("*").remove();
+      const ticks = [lo, ...d3.range(Math.ceil((lo + 1) / 100) * 100, hi + 1, 100)];
+      svg.append("g").attr("class", "grid").attr("transform", `translate(0,${Hh - m.b})`)
+        .call(d3.axisBottom(x).tickValues(ticks).tickSize(-(Hh - m.t - m.b)).tickFormat(""));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat(fmt));
+      svg.append("text").attr("class", "axis-title").attr("x", (m.l + W - m.r) / 2).attr("y", Hh - 8).attr("text-anchor", "middle")
+        .text(t("st.ends.x", { lo }));
+      svg.append("text").attr("class", "label rl").attr("x", W - m.r + 10).attr("y", m.t - 8).text(t("st.ends.deals"));
+      RV.forEach((f, i) => {
+        const y = yc(i), G = geo[i], g = svg.append("g");
+        // after the k-th deal reaches the longest game, k of them play the same cards
+        const pts = reach[i].slice().sort((a, b) => b - a).map((c, k) => [x(c), k + 1]).concat([[x(lo), f.length]]);
+        g.append("path").attr("class", "band")
+          .attr("d", d3.area().curve(d3.curveStepAfter).x((p) => p[0]).y0((p) => y + half(p[1])).y1((p) => y - half(p[1]))(pts));
+        g.append("path").attr("class", "trunk").attr("d", `M${G[0].xs},${y}H${x(lo)}`);
+        G.forEach((b, k) => { if (k && b.xs !== b.xe) g.append("path").attr("class", "branch").attr("d", line(curve(b, b.xs, b.xe))); });
+        G.forEach((b, k) => { if (k) g.append("circle").attr("class", "start").attr("cx", b.xs).attr("cy", b.y0).attr("r", 1.7); });
+        g.append("circle").attr("class", "src").attr("cx", G[0].xs).attr("cy", y).attr("r", 3.2);
+        g.append("text").attr("class", "label rl").attr("x", G[0].xs - 7).attr("y", y + 4).attr("text-anchor", "end").text(fmt(f[0][2]));
+        g.append("text").attr("class", "label").attr("x", W - m.r + 10).attr("y", y + 4).text(fmt(f.length));
+      });
+
+      $("ends-note").innerHTML = t("st.ends.note", { min: shortest, within, k: ALL.length, shown: RV.length });
+      const key = (n) => `<svg width="30" height="14" aria-hidden="true"><rect class="band" x="0" y="${7 - half(n)}" width="30" height="${2 * half(n)}"/>
+        <line class="trunk" x1="0" x2="30" y1="7" y2="7"/></svg>`;
+      $("ends-legend").innerHTML = `<span class="key">${[1, 50, 100].filter((n) => n <= maxN).map((n) => `${key(n)}<span>${fmt(n)}</span>`).join(" ")}
+        <span>${t("st.ends.leg.w")}</span></span><span class="key"><svg width="30" height="12" aria-hidden="true"><path class="branch" d="M2,3C14,3 18,10 30,10"/>
+        <circle class="start" cx="2" cy="3" r="2"/></svg><span>${t("st.ends.leg.dot")}</span></span>`;
+
+      // hover: the nearest deal in the row (its first card) and its way to the end, else the group;
+      // click a deal to watch it
+      const route = svg.append("path").attr("class", "route").style("display", "none");
+      const ring = svg.append("circle").attr("class", "hit").attr("r", 4.5).style("display", "none");
+      let cur = null, armed;  // on touch, the first tap shows the deal and a second one opens it
+      const off = () => { cur = null; ring.style("display", "none"); route.style("display", "none"); svg.classed("over", false); hide($("ends-tip")); };
+      const move = (e) => {
+        const [px, py] = d3.pointer(e, svg.node()), i = Math.floor((py - m.t) / P), f = RV[i], G = geo[i];
+        if (!f || px < G[0].xs - 10 || px > x(lo)) return off();
+        const near = d3.least(G.map((b, k) => [k, Math.hypot(b.xs - px, b.y0 - py)]), (d) => d[1]);
+        const box = $("ends-chart").getBoundingClientRect();
+        let html;
+        if (near[1] <= 10) {
+          const k = near[0], [deal, p, cards, meet, into] = f[k], after = cards - reach[i][k];
+          const pts = [];
+          for (let a = k, from = G[k].xs; ; from = G[a].xe, a = G[a].into) {
+            pts.push(...curve(G[a], from, G[a].into === null ? x(lo) : G[a].xe));
+            if (G[a].into === null) break;
+          }
+          cur = deal;
+          ring.style("display", null).attr("cx", G[k].xs).attr("cy", G[k].y0);
+          route.style("display", null).attr("d", line(pts));
+          const how = into === null ? t("st.ends.tip.src", { i: i + 1 })
+            : into === 0 ? (cards === meet ? t("st.ends.tip.on", { i: i + 1 }) : t("st.ends.tip.join", { after, left: meet }))
+              : cards === meet ? t("st.ends.tip.onbranch", { after }) : t("st.ends.tip.meet", { meet: cards - meet, after });
+          html = `<div class="t">${t("st.ends.tip.game", { cards, p })}</div><div>${how}</div>
+            <div>${mini(deal)}</div><div class="f">${t("st.ends.tip.click")}</div>`;
+        } else {
+          cur = null;
+          ring.style("display", "none");
+          route.style("display", "none");
+          const c = Math.round(x.invert(px));
+          html = t("st.ends.tip.group", { i: i + 1, n: f.length, max: f[0][2], min: f[f.length - 1][2], c, on: reach[i].filter((j) => j >= c).length });
+        }
+        svg.classed("over", !!cur);
+        tip($("ends-tip"), box, e.clientX - box.left, e.clientY - box.top, html);
+      };
+      svg.on("pointermove", move).on("pointerleave", off)
+        .on("pointerdown", (e) => { armed = e.pointerType === "touch" ? cur : undefined; move(e); })
+        .on("click", () => { if (cur && (armed === undefined || armed === cur)) location.href = `game.html?deal=${cur}`; });
     }
 
     // ------------------------------------------------------------ heatmaps
@@ -243,9 +350,8 @@ if (typeof module !== "undefined" && module.exports) {
         </svg>`;
       }).join("");
 
-      const half = Math.max(...H.map((h) => (h.ci[1] - h.ci[0]) / 2));
       $("heat-note").innerHTML = state.metric === "p"
-        ? t("st.heat.p", { by: state.by, r: r + 1, c: c + 1, pm: 100 * half })
+        ? t("st.heat.p", { by: state.by, r: r + 1, c: c + 1 })
         : t("st.heat.len");
       const legend = state.metric === "p"
         ? rampSVG(color, [0, 0.25, 0.5, 0.75, 1], (u) => `${Math.round(100 * u)}%`, 0, 1) + `<span>${t("st.heat.leg.p")}</span>`

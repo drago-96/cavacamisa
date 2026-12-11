@@ -165,6 +165,11 @@ def stats_data(sample_dir, run_dir=None):
                                     games=len(meet[m]), within=max(meet[m]))
             # [deal, winner, cards, tricks, cards played before reaching the merge deal or None]
             run["top"] = [[d, o, s, k, dict(hits[d]).get(m)] for _, d, o, s, k in top]
+            # every game of 4096 cards or more, by the ending it shares (a tree): [[deal, winner, cards, cards
+            # still to play where it meets an earlier game, the index of that game]], longest group first
+            if r["fraction"] == 1:
+                run["endings"] = A.endings([(d, o, s) for _, d, o, s, k in fin if s >= 4096])
+                check["run_long_games"] = sum(x[3] >= 4096 for x in fin)
             out["run"] = run
     return out
 

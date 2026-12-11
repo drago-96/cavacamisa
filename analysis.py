@@ -297,6 +297,48 @@ def replay(deal, rule="empty"):
     return dict(starts=starts, end=(tuple(hands[0]), tuple(hands[1])))
 
 
+def endings(games, rule="empty"):
+    """Long games as trees. Two games that reach the same trick start (the leader's hand and the
+    follower's, whoever of A and B leads) play the same cards from there to the end. games =
+    [(deal, outcome, cards)] of finite games; returns their families (games linked by shared trick
+    starts), the family of the longest game first, each a tree: [[deal, outcome, cards, meet, into]],
+    longest first, where game `into` (an index into the family, earlier in it) is the first one the
+    game meets on the way, and meet = cards still to play there. Each trick start belongs to the
+    first game in this order that reaches it, so the games before a game's meeting point are its
+    branch; the longest game (meet 0, into None) is the trunk."""
+    path, par = {}, {}
+
+    def find(x):
+        while par.setdefault(x, x) != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    for d, o, cards in games:
+        p = []
+        for a, b, lead, steps in replay(d, rule)["starts"]:
+            L, F = (a, b) if lead == 0 else (b, a)
+            p.append((R.deal_str(L) + "|" + R.deal_str(F), cards - steps))
+        path[d] = p
+        for k, _ in p:
+            par[find(k)] = find(p[0][0])
+    fam = {}
+    for g in sorted(games, key=lambda g: (-g[2], g[0])):
+        fam.setdefault(find(path[g[0]][0][0]), []).append(list(g))
+    out = []
+    for f in fam.values():
+        owner, tree = {}, []
+        for i, g in enumerate(f):
+            meet, into = 0, None
+            for k, left in path[g[0]]:
+                if k in owner:
+                    meet, into = left, owner[k]
+                    break
+                owner[k] = i
+            tree.append(g + [meet, into])
+        out.append(tree)
+    return out
+
+
 def joins(deals, others, rule="empty"):
     """Where games run into other deals: for each deal, every deal of `others` whose starting
     position its game reaches later (a trick start with 20 cards each, the leader's hand first:

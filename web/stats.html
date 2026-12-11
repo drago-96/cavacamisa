@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistics · cavacamisa</title>
-<meta name="claude:search" content="Statistics of cavacamisa, the Italian beggar-my-neighbour, from all 193,584,473,082,000 deals: who wins, how long games last, the longest games and how they merge. Card worth and win rates by starting hand from a billion random deals.">
+<meta name="claude:search" content="Statistics of cavacamisa, the Italian beggar-my-neighbour, from all 193,584,473,082,000 deals: who wins, how long games last, the longest games and their few endings. Card worth and win rates by starting hand.">
 <link rel="stylesheet" href="style.css">
 <style>
   /* P(A wins): B more (plum) <- 50% (neutral) -> A more (green), viz.DIVERGING; dark: its own steps.
@@ -98,7 +98,20 @@
   .top td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .top .num { text-align: right; }
   .top .muted { color: var(--ink-2); }
-  .part { font-size: 1.15rem; letter-spacing: -0.01em; margin: 1.6rem 0 0.2rem; }
+  /* endings: the longest game of each group (a line over a light band as wide as the deals on it) and a
+     branch and a dot for every other deal, in the violet of the infinite games: these come closest to them */
+  .chart .band, .legend-row .band { fill: var(--loop); opacity: 0.16; }
+  .chart .trunk, .legend-row .trunk { stroke: var(--loop); stroke-width: 1.5; fill: none; }
+  .chart .branch, .legend-row .branch { stroke: var(--loop); stroke-width: 1; fill: none; opacity: 0.6; }
+  .chart .start, .legend-row .start { fill: var(--loop); }
+  .chart .src { fill: var(--loop); stroke: var(--surface); stroke-width: 1.5; }
+  .chart .route { stroke: var(--ink); stroke-width: 2; fill: none; pointer-events: none; }
+  .chart .rl { fill: var(--ink-2); }
+  #ends-svg.over { cursor: pointer; }
+  .tip .minideal { margin-top: 0.3rem; }
+  .fn { font-size: 0.75em; vertical-align: super; line-height: 0; margin-left: 0.1em; color: var(--ink-2); text-decoration: none; }
+  .fn:hover, .fn:focus-visible { color: var(--ink); }
+  .footnote { font-size: 0.84rem; color: var(--ink-2); max-width: 52rem; margin: 1.2rem 0 0; }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
 </style>
 </head>
@@ -145,12 +158,16 @@
     <div class="scroll" id="top"></div>
   </section>
 
-  <h2 class="part" data-t="st.part.sample"></h2>
-  <p class="intro" id="sample-intro"></p>
+  <section class="card" id="ends-card" hidden>
+    <div class="sec-head"><h2 id="ends-h"></h2></div>
+    <p class="note" id="ends-note"></p>
+    <div class="chart" id="ends-chart"><svg id="ends-svg" role="img"></svg><div class="tip" id="ends-tip"></div></div>
+    <div class="legend-row" id="ends-legend"></div>
+  </section>
 
   <section class="card">
     <div class="sec-head">
-      <h2 data-t="st.heat.h"></h2>
+      <h2><span data-t="st.heat.h"></span><a class="fn" href="#sample-note">*</a></h2>
       <div class="controls">
         <span data-t="st.by"></span>
         <div class="seg" role="radiogroup" data-t-attr="aria-label=st.by.aria">
@@ -174,7 +191,7 @@
 
   <section class="card">
     <div class="sec-head">
-      <h2 data-t="st.worth.h"></h2>
+      <h2><span data-t="st.worth.h"></span><a class="fn" href="#sample-note">*</a></h2>
       <div class="controls">
         <span data-t="st.measure"></span>
         <div class="seg" role="radiogroup" data-t-attr="aria-label=st.measure">
@@ -194,6 +211,7 @@
     <div class="legend-row" id="worth-legend"></div>
   </section>
 
+  <p class="footnote" id="sample-note" hidden></p>
   <footer id="footer"></footer>
 </div>
 
