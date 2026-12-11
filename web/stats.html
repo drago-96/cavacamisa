@@ -41,7 +41,31 @@
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0.6rem 0 0.3rem; }
   .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 1rem; }
   .intro b { color: var(--ink); font-weight: 600; }
-  section.card { margin-bottom: 1rem; }
+  section.card { margin-bottom: 1rem; scroll-margin-top: 0.8rem; }
+  /* the key numbers: 2 by 2 on phones, in one row on wide screens (as on the home page) */
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.7rem; }
+  @media (min-width: 900px) { .glance { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .glance .tile-stat.loop .v { color: var(--loop); }
+  /* shortcuts to the four sections */
+  .jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.86rem; }
+  .jump a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); }
+  .jump a:hover { text-decoration: none; border-color: var(--axis); }
+  .jump a[hidden] { display: none; }
+  /* lengths: three facts above the charts (in a column on phones, each a row) */
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.5rem 0 0.8rem; max-width: 56rem; }
+  .fact { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--page); }
+  .fact .k { font-size: 0.8rem; color: var(--ink-2); }
+  .fact .v { font-size: 1.3rem; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .fact .v small { font-size: 0.8rem; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  @media (max-width: 640px) {
+    .facts { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+    .fact { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; }
+    .fact .v { white-space: nowrap; }
+  }
+  /* the technical parts, folded away */
+  details.fold { margin: 0.5rem 0 0; font-size: 0.86rem; color: var(--ink-2); max-width: 60rem; }
+  details.fold > summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 0.25rem 0; }
+  details.fold p { margin: 0.3rem 0 0.5rem; }
   .sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
   .sec-head h2 { font-size: 1.1rem; margin: 0 auto 0 0; }
   .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.82rem; color: var(--ink-2); }
@@ -94,14 +118,20 @@
   .key { display: inline-flex; align-items: center; gap: 0.35rem; }
 
   /* card worth */
-  .worth { display: grid; grid-template-columns: minmax(0, 52rem) 17rem; gap: 1rem 2rem; align-items: start; }
+  .worth { display: grid; grid-template-columns: 20rem minmax(0, 52rem); gap: 1rem 2.5rem; align-items: start; }
   @media (max-width: 900px) { .worth { grid-template-columns: minmax(0, 1fr); } }
-  .values { display: flex; flex-direction: column; gap: 0.45rem; }
-  .values .row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
+  .worth .controls { margin-bottom: 0.2rem; }
+  .values { font-size: 0.88rem; color: var(--ink-2); }
+  .values .lead { margin: 0.2rem 0 0.5rem; }
+  .values .rows { display: flex; flex-direction: column; gap: 0.45rem; }
+  .values .row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--ink); }
   .values .row .tile { width: 18px; height: 26px; font-size: 13px; }
+  .values .row .name { min-width: 2.8rem; }
   .values .row .bar { height: 12px; border-radius: 0 4px 4px 0; background: var(--ink); }
   .values .row .num { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 2.6rem; }
-  .values p { font-size: 0.84rem; color: var(--ink-2); margin: 0.4rem 0 0; }
+  .values p { margin: 0.5rem 0 0; }
+  .values p b { color: var(--ink); font-weight: 600; }
+  .values h3 { font-size: 0.95rem; color: var(--ink); margin: 1rem 0 0; }
 
   /* lengths */
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 2rem; }
@@ -115,6 +145,21 @@
   .top td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .top .num { text-align: right; }
   .top .muted { color: var(--ink-2); }
+  .top .watch .ico { display: none; }
+  #top-all { margin-top: 0.6rem; }
+  /* phones: no rank or deal column, a play button per row, the first five rows until "show all" */
+  @media (max-width: 640px) {
+    .top { font-size: 0.84rem; }
+    .top th, .top td { padding: 0.3rem 0.25rem; }
+    .top th { white-space: normal; }
+    .top .rank, .top .deal { display: none; }
+    .top .watch { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%;
+                  border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+    .top .watch .ico { display: block; width: 14px; height: 14px; fill: currentColor; }
+    .top .watch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .top.short tr.extra { display: none; }
+  }
+  @media (min-width: 641px) { #top-all { display: none; } }
   /* endings: the longest game of each group (a line over a light band as wide as the deals on it) and a
      branch and a dot for every other deal, in the violet of the infinite games: these come closest to them */
   .chart .band, .legend-row .band { fill: var(--loop); opacity: 0.16; }
@@ -142,9 +187,12 @@
 <div class="wrap">
   <div class="head"><h1 data-t="st.h"></h1></div>
   <p class="intro" id="intro"></p>
-  <div class="tiles" id="tiles"></div>
+  <div class="tiles glance" id="tiles"></div>
+  <nav class="jump" id="jump" data-t-attr="aria-label=st.jump.aria">
+    <a href="#len" data-t="st.jump.len"></a><a href="#longest" id="jump-longest" data-t="st.jump.top"></a><a href="#hands" data-t="st.jump.hands"></a><a href="#worth" data-t="st.jump.worth"></a>
+  </nav>
 
-  <section class="card">
+  <section class="card" id="len">
     <div class="sec-head">
       <h2 data-t="st.len.h"></h2>
       <div class="controls">
@@ -155,25 +203,28 @@
         </div>
       </div>
     </div>
-    <p class="note" id="len-note"></p>
+    <div class="facts" id="len-facts"></div>
+    <p class="note" id="len-note" hidden></p>
     <div class="two">
       <div>
         <h3 data-t="st.dist.h"></h3>
-        <p class="sub" data-t="st.dist.sub"></p>
+        <p class="sub" id="dist-sub"></p>
         <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" data-t-attr="aria-label=st.dist.aria"></svg><div class="tip" id="dist-tip"></div></div>
       </div>
       <div>
         <h3 data-t="st.tail.h"></h3>
-        <p class="sub" data-t="st.tail.sub"></p>
+        <p class="sub" id="tail-sub"></p>
         <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" data-t-attr="aria-label=st.tail.aria"></svg><div class="tip" id="tail-tip"></div></div>
+        <details class="fold" id="far"><summary data-t="st.far.h"></summary><p id="far-note"></p></details>
       </div>
     </div>
   </section>
 
-  <section class="card" id="top-card" hidden>
+  <section class="card" id="longest" hidden>
     <div class="sec-head"><h2 data-t="st.top.h"></h2></div>
     <p class="note" id="top-note"></p>
     <div class="scroll" id="top"></div>
+    <button type="button" class="btn" id="top-all" hidden></button>
   </section>
 
   <section class="card" id="ends-card" hidden>
@@ -183,7 +234,7 @@
     <div class="legend-row" id="ends-legend"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="hands">
     <div class="sec-head">
       <h2><span data-t="st.heat.h"></span><a class="fn" href="#sample-note">*</a></h2>
       <div class="controls">
@@ -207,26 +258,32 @@
     <div class="legend-row" id="heat-legend"></div>
   </section>
 
-  <section class="card">
-    <div class="sec-head">
-      <h2><span data-t="st.worth.h"></span><a class="fn" href="#sample-note">*</a></h2>
-      <div class="controls">
-        <span data-t="st.measure"></span>
-        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.measure">
-          <label><input type="radio" name="measure" value="value" checked><span data-t="st.measure.value"></span></label>
-          <label><input type="radio" name="measure" value="count"><span data-t="st.measure.count"></span></label>
-        </div>
-      </div>
-    </div>
-    <p class="note" id="worth-note"></p>
+  <!-- card worth: the weights first, why the ace leads and how they are estimated, then every starting hand against them -->
+  <section class="card" id="worth">
+    <div class="sec-head"><h2><span data-t="st.worth.h"></span><a class="fn" href="#sample-note">*</a></h2></div>
     <div class="worth">
-      <div class="chart" id="worth-chart">
-        <svg id="worth-svg" role="img" data-t-attr="aria-label=st.worth.aria"></svg>
-        <div class="tip" id="worth-tip"></div>
+      <div class="values">
+        <div id="values"></div>
+        <h3 data-t="st.why.h"></h3>
+        <p data-t="st.why"></p>
+        <details class="fold"><summary data-t="st.method.h"></summary><div data-t="st.method"></div></details>
       </div>
-      <div class="values" id="values"></div>
+      <div>
+        <div class="controls">
+          <span data-t="st.measure"></span>
+          <div class="seg" role="radiogroup" data-t-attr="aria-label=st.measure">
+            <label><input type="radio" name="measure" value="value" checked><span data-t="st.measure.value"></span></label>
+            <label><input type="radio" name="measure" value="count"><span data-t="st.measure.count"></span></label>
+          </div>
+        </div>
+        <p class="note" id="worth-note"></p>
+        <div class="chart" id="worth-chart">
+          <svg id="worth-svg" role="img" data-t-attr="aria-label=st.worth.aria"></svg>
+          <div class="tip" id="worth-tip"></div>
+        </div>
+        <div class="legend-row" id="worth-legend"></div>
+      </div>
     </div>
-    <div class="legend-row" id="worth-legend"></div>
   </section>
 
   <p class="footnote" id="sample-note" hidden></p>

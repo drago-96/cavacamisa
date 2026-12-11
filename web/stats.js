@@ -138,7 +138,7 @@ if (typeof module !== "undefined" && module.exports) {
     // ------------------------------------------------------------ key numbers
 
     function renderTop() {
-      const sumC = M.summary(LEN.lengths.cards), sumT = M.summary(LEN.lengths.tricks);
+      const sumC = M.summary(LEN.lengths.cards);
       const inf = DATA && DATA.cycles ? DATA.cycles.reduce((s, c) => s + c.deals, 0) : null;
       const sample = t("st.intro.sample", { games: S.games, all: D.all_deals });
       // once the search is complete, who wins, the lengths and the infinite deals are exact; the sample gives
@@ -151,24 +151,24 @@ if (typeof module !== "undefined" && module.exports) {
       document.querySelectorAll(".fn").forEach((a) => { a.hidden = !exact; });
       if (exact) $("sample-note").innerHTML = t("st.fn", { games: S.games, pS: (100 * S.A) / S.games, pR: (100 * R.A) / R.games });
       const far = roundTo10(M.longest(LEN.tail.cards, D.all_deals));
-      const watch = (g) => `<a href="game.html?deal=${g.deal}">${t("st.watch")}</a>`;
       const top = R && R.top && R.top[0];
+      // four key numbers, each a link to where the page (or the site) says more: [number, label, detail, link, class]
       const tiles = [
         exact
-          ? [`${fix(100 * R.A / R.games, 4)}%`, t("st.t.won.k", { exact }), t("st.t.won.exact", { pB: 100 * R.B / R.games })]
-          : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k", { exact }), t("st.t.won.s")],
-        [t("st.cards", { n: sumC.median }), t("st.t.median.k", { partial }),
-         t("st.t.median.s", { tricks: sumT.median, meanC: sumC.mean, meanT: sumT.mean, partial, sample: M.summary(D.lengths.cards).median })],
+          ? [`${fix(100 * R.A / R.games, 2)}%`, t("st.t.won.k"), t("st.t.won.exact"), "#hands"]
+          : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k"), t("st.t.won.s"), "#hands"],
+        [fmt(sumC.median), t("st.t.median.k", { partial }),
+         t("st.t.median.s", { meanC: sumC.mean, partial, sample: M.summary(D.lengths.cards).median }), "#len"],
         R
-          ? [t("st.cards", { n: R.longest.cards.n }), t("st.t.longest.k", { partial }),
-             t("st.t.longest.s", { p: R.longest.cards.outcome, tricks: top ? top[3] : 0, watch: watch(R.longest.cards) })]
-          : [t("st.cards", { n: sumC.max }), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far })],
+          ? [fmt(R.longest.cards.n), t("st.t.longest.k", { partial }),
+             t("st.t.longest.s", { p: R.longest.cards.outcome, tricks: top ? top[3] : 0 }), `game.html?deal=${R.longest.cards.deal}`]
+          : [fmt(sumC.max), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far }), "#len"],
         exact
-          ? [`${fmt(R.loop)}`, t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0, tr: R.games / R.loop / 1e12 })]
-          : [`${fmt(S.loop)}`, t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : ""],
-        [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k") + (exact ? '<a class="fn" href="#sample-note">*</a>' : ""), t("st.t.worth.s", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] })],
+          ? [fmt(R.loop), t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0 }), "basin.html", "loop"]
+          : [fmt(S.loop), t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : "", "basin.html", "loop"],
       ];
-      $("tiles").innerHTML = tiles.map(([v, k, s]) => `<div class="tile-stat"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></div>`).join("");
+      $("tiles").innerHTML = tiles.map(([v, k, s, href, cls]) => `<a class="tile-stat${cls ? ` ${cls}` : ""}" href="${href}">`
+        + `<div class="v">${v}</div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</a>`).join("");
       renderLongest();
       renderEndings();
       $("footer").textContent = t("st.footer", { games: S.games, seed: S.seed, rule: S.rule })
@@ -181,20 +181,28 @@ if (typeof module !== "undefined" && module.exports) {
     const mini = (deal) => `<span class="minideal" role="img" aria-label="${deal}">${[...deal].map((v, i) =>
       (i === 20 ? '<i class="gap"></i>' : "") + `<i class="v${v}"></i>`).join("")}</span>`;
 
-    // R.top: [deal, winner, cards, tricks, cards before it reaches R.merge.deal (or null)]
+    // R.top: [deal, winner, cards, tricks, cards before it reaches R.merge.deal (or null)]. On phones (stats.html)
+    // the rank and deal columns are hidden, "watch" becomes a play button, and rows past SHORT wait for "show all".
+    const SHORT = 5;
+    const PLAY = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.6v10.8L13.4 8z"/></svg>';
     function renderLongest() {
       const T = R && R.top, J = R && R.merge;
-      $("top-card").hidden = !(T && T.length);
+      $("longest").hidden = $("jump-longest").hidden = !(T && T.length);
       if (!(T && T.length)) return;
-      const rows = T.map(([deal, p, cards, tricks, before], i) => `<tr>
-        <td class="num muted">${i + 1}</td><td class="num">${fmt(cards)}</td><td class="num">${fmt(tricks)}</td><td>${p}</td>
-        <td>${mini(deal)}</td>${J ? `<td class="num">${before === null ? "" : t("st.top.after", { n: before })}</td>` : ""}
-        <td><a href="game.html?deal=${deal}">${t("st.top.watch")}</a></td></tr>`).join("");
-      $("top").innerHTML = `<table class="top"><thead><tr><th class="num">#</th><th class="num">${t("st.top.cards")}</th>
-        <th class="num">${t("st.top.tricks")}</th><th>${t("st.top.winner")}</th><th>${t("st.top.deal")}</th>
+      const rows = T.map(([deal, p, cards, tricks, before], i) => `<tr${i >= SHORT ? ' class="extra"' : ""}>
+        <td class="num muted rank">${i + 1}</td><td class="num">${fmt(cards)}</td><td class="num">${fmt(tricks)}</td><td>${p}</td>
+        <td class="deal">${mini(deal)}</td>${J ? `<td class="num">${before === null ? "" : t("st.top.after", { n: before })}</td>` : ""}
+        <td><a class="watch" href="game.html?deal=${deal}">${PLAY}<span>${t("st.top.watch")}</span></a></td></tr>`).join("");
+      $("top").innerHTML = `<table class="top short"><thead><tr><th class="num rank">#</th><th class="num">${t("st.top.cards")}</th>
+        <th class="num">${t("st.top.tricks")}</th><th>${t("st.top.winner")}</th><th class="deal">${t("st.top.deal")}</th>
         ${J ? `<th class="num">${t("st.top.joins", { n: J.steps })}</th>` : ""}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
-      $("top-note").innerHTML = t("st.top.note", { k: T.length, partial })
-        + (J ? " " + t("st.top.merge", { games: J.games, within: J.within, steps: J.steps, href: `game.html?deal=${J.deal}` }) : "");
+      const all = $("top-all");
+      all.hidden = T.length <= SHORT;
+      all.textContent = t("st.top.all", { k: T.length });
+      all.onclick = () => { $("top").querySelector("table").classList.remove("short"); all.hidden = true; };
+      $("top-note").innerHTML = J
+        ? t("st.top.merge", { games: J.games, k: T.length, partial, within: J.within, steps: J.steps, href: `game.html?deal=${J.deal}` })
+        : t("st.top.note", { k: T.length, partial });
     }
 
     // ------------------------------------------------------------ endings (full search, complete)
@@ -250,7 +258,8 @@ if (typeof module !== "undefined" && module.exports) {
       svg.append("g").attr("class", "axis").attr("transform", `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((v) => (PHONE && v % 100 ? "" : fmt(v))));
       svg.append("text").attr("class", "axis-title").attr("x", (m.l + W - m.r) / 2).attr("y", Hh - 8).attr("text-anchor", "middle")
         .text(t("st.ends.x", { lo }));
-      svg.append("text").attr("class", "label rl").attr("x", W - m.r + 10).attr("y", m.t - 8).text(t("st.ends.deals"));
+      // the column of deal counts, right-aligned, so a long header ("configurazioni") grows into the empty top margin
+      svg.append("text").attr("class", "label rl").attr("x", W - 4).attr("y", m.t - 8).attr("text-anchor", "end").text(t("st.ends.deals"));
       RV.forEach((f, i) => {
         const y = yc(i), G = geo[i], g = svg.append("g");
         // after the k-th deal reaches the longest game, k of them play the same cards
@@ -262,7 +271,7 @@ if (typeof module !== "undefined" && module.exports) {
         G.forEach((b, k) => { if (k) g.append("circle").attr("class", "start").attr("cx", b.xs).attr("cy", b.y0).attr("r", 1.7); });
         g.append("circle").attr("class", "src").attr("cx", G[0].xs).attr("cy", y).attr("r", 3.2);
         g.append("text").attr("class", "label rl").attr("x", G[0].xs - 7).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").text(fmt(f[0][2]));
-        g.append("text").attr("class", "label").attr("x", W - m.r + 10).attr("y", y).attr("dy", "0.35em").text(fmt(f.length));
+        g.append("text").attr("class", "label").attr("x", W - 4).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").text(fmt(f.length));
       });
 
       $("ends-note").innerHTML = t("st.ends.note", { min: shortest, within, k: ALL.length, shown: RV.length });
@@ -453,11 +462,14 @@ if (typeof module !== "undefined" && module.exports) {
         <span class="key"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4"/></svg>${t("st.model")}</span>`;
     }
 
+    // the estimated weights (ace = 1) as bars, before the chart they come from
     function renderValues() {
-      const rows = [1, 2, 3].map((v) => `<div class="row"><span class="tile v${v}">${v}</span>
+      const names = [t("st.name.1"), t("st.name.2"), t("st.name.3")];
+      const rows = [1, 2, 3].map((v) => `<div class="row"><span class="tile v${v}">${v}</span><span class="name">${names[v - 1]}</span>
         <span class="num">${v === 1 ? "1" : fix(fitV.rel[v - 1], 2)}</span>
         <span class="bar" style="width:${(9 * fitV.rel[v - 1]).toFixed(2)}rem"></span></div>`).join("");
-      $("values").innerHTML = rows + t("st.values", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] });
+      $("values").innerHTML = `<p class="lead">${t("st.values.lead")}</p><div class="rows">${rows}</div>`
+        + `<p>${t("st.values", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] })}</p>`;
     }
 
     function wireWorth() {
@@ -514,6 +526,8 @@ if (typeof module !== "undefined" && module.exports) {
           }));
         key.attr("transform", `translate(${LW - lm.r - Math.max(196, 28 + w)},0)`);
       }
+      $("dist-sub").textContent = t("st.dist.sub")
+        + (R && !partial ? " " + t("st.dist.short", { min: M.summary(LEN.lengths.cards).min, zero: LEN.lengths.tricks[0] }) : "");
       const marks = [[s.median, t("st.median", { n: s.median }), "start"], [s.mean, t("st.mean", { n: s.mean, d: unit === "cards" ? 0 : 1 }), "start"]];
       marks.forEach(([v, label], k) => {
         const ly = y(peak[1] * (0.74 - 0.12 * k));
@@ -589,18 +603,23 @@ if (typeof module !== "undefined" && module.exports) {
           t("st.tail.tip", { n, unit, seen, share: share(p), games: p * N, onein: oneIn(p), fit: seen && n >= tl.lo ? share(M.fitAt(tl, n)) : "" }));
       });
       svg.on("pointerleave", () => { cross.style("display", "none"); hide($("tail-tip")); });
-      let note = t("st.len.note", { median: s.median, unit, p99: s.p99, lo: tl.lo, hi: tl.hi, h: tl.halving });
-      note += done ? t("st.len.done", { max: s.max, unit, far: roundTo10(far), min: M.summary(LEN.lengths.cards).min, zero: LEN.lengths.tricks[0] }) : t("st.len.far", { far: roundTo10(far), unit, run: !!R, max: s.max });
+      // three facts above the charts, a caption for the tail, and what
+      // the line says about the longest game folded away under it
+      const fact = (k, n, d) => `<div class="fact"><div class="k">${k}</div><div class="v">${t("st.f.v", { n, d, unit })}</div></div>`;
+      $("len-facts").innerHTML = fact(t("st.f.median"), s.median, 0) + fact(t("st.f.p99"), s.p99, 0) + fact(t("st.f.half"), tl.halving, 1);
+      $("tail-sub").textContent = t("st.tail.sub", { lo: tl.lo, unit });
+      let beyond = done ? t("st.len.done", { max: s.max, unit, far: roundTo10(far) }) : t("st.len.far", { far: roundTo10(far), unit, run: !!R, max: s.max });
       // the longest games against the line: under an exponential tail, 5 or more expected for each one seen has odds below 1%
       const expAt = N * M.fitAt(tl, s.max), obsAt = Math.round(surv[s.max] * N);
       if (!done && expAt >= 5 * obsAt) {
-        note += t("st.len.below", { exp: expAt, max: s.max, unit, N, obs: obsAt });
+        beyond += t("st.len.below", { exp: expAt, max: s.max, unit, N, obs: obsAt });
       }
+      $("far-note").innerHTML = beyond;
+      $("len-note").hidden = !partial;
       if (partial) {
-        note += t("st.len.partial", { winR: (100 * R.A) / R.games, winS: (100 * S.A) / S.games,
-                                      median: s.median, unit, smedian: M.summary(D.lengths[unit]).median, h: D.tail[unit].halving });
+        $("len-note").innerHTML = t("st.len.partial", { winR: (100 * R.A) / R.games, winS: (100 * S.A) / S.games,
+                                                        median: s.median, unit, smedian: M.summary(D.lengths[unit]).median, h: D.tail[unit].halving });
       }
-      $("len-note").innerHTML = note;
     }
 
     // ------------------------------------------------------------ wiring
