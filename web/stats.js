@@ -182,28 +182,31 @@ if (typeof module !== "undefined" && module.exports) {
     const mini = (deal) => `<span class="minideal" role="img" aria-label="${deal}">${[...deal].map((v, i) =>
       (i === 20 ? '<i class="gap"></i>' : "") + `<i class="v${v}"></i>`).join("")}</span>`;
 
-    // R.top: [deal, winner, cards, tricks, cards before it reaches R.merge.deal (or null)]. On phones (stats.html)
-    // the rank and deal columns are hidden, "watch" becomes a play button, and rows past SHORT wait for "show all".
-    const SHORT = 5;
+    // R.top: [deal, winner, cards, tricks, cards before it reaches R.merge.deal (or null)]. The record first (a link to
+    // its replay), where the longest games merge, then their table: folded on phones, where the rank and deal columns
+    // are hidden and "watch" becomes a play button (stats.html).
     const PLAY = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.6v10.8L13.4 8z"/></svg>';
     function renderLongest() {
       const T = R && R.top, J = R && R.merge;
       $("longest").hidden = $("jump-longest").hidden = !(T && T.length);
       if (!(T && T.length)) return;
-      const rows = T.map(([deal, p, cards, tricks, before], i) => `<tr${i >= SHORT ? ' class="extra"' : ""}>
+      const [deal0, p0, cards0, tricks0] = T[0];
+      $("record").setAttribute("href", `game.html?deal=${deal0}`);
+      $("record").innerHTML = `<div class="v">${t("st.f.v", { n: cards0, d: 0, unit: "cards" })}</div><div class="k">${t("st.rec.k", { partial })}</div>`
+        + `<div class="s">${t("st.t.longest.s", { p: p0, tricks: tricks0 })}</div><span class="play">${PLAY}<span>${t("st.top.watch")}</span></span>`;
+      const rows = T.map(([deal, p, cards, tricks, before], i) => `<tr>
         <td class="num muted rank">${i + 1}</td><td class="num">${fmt(cards)}</td><td class="num">${fmt(tricks)}</td><td>${p}</td>
         <td class="deal">${mini(deal)}</td>${J ? `<td class="num">${before === null ? "" : t("st.top.after", { n: before })}</td>` : ""}
         <td><a class="watch" href="game.html?deal=${deal}">${PLAY}<span>${t("st.top.watch")}</span></a></td></tr>`).join("");
-      $("top").innerHTML = `<table class="top short"><thead><tr><th class="num rank">#</th><th class="num">${t("st.top.cards")}</th>
+      $("top").innerHTML = `<table class="top"><thead><tr><th class="num rank">#</th><th class="num">${t("st.top.cards")}</th>
         <th class="num">${t("st.top.tricks")}</th><th>${t("st.top.winner")}</th><th class="deal">${t("st.top.deal")}</th>
-        ${J ? `<th class="num">${t("st.top.joins", { n: J.steps })}</th>` : ""}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
-      const all = $("top-all");
-      all.hidden = T.length <= SHORT;
-      all.textContent = t("st.top.all", { k: T.length });
-      all.onclick = () => { $("top").querySelector("table").classList.remove("short"); all.hidden = true; };
+        ${J ? `<th class="num">${t("st.top.joins")}</th>` : ""}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
       $("top-note").innerHTML = J
-        ? t("st.top.merge", { games: J.games, k: T.length, partial, within: J.within, steps: J.steps, href: `game.html?deal=${J.deal}` })
-        : t("st.top.note", { k: T.length, partial });
+        ? `<p class="note">${t("st.top.merge", { games: J.games, k: T.length, partial, within: J.within, steps: J.steps })}</p>`
+          + `<p class="note"><a href="game.html?deal=${J.deal}">${t("st.top.common")}</a></p>`
+        : `<p class="note">${t("st.top.note", { k: T.length, partial })}</p>`;
+      $("top-sum").textContent = t("st.top.list", { k: T.length, partial });
+      $("top-list").open = !PHONE;
     }
 
     // ------------------------------------------------------------ endings (full search, complete)
@@ -249,7 +252,8 @@ if (typeof module !== "undefined" && module.exports) {
       const curve = (g, from, to) => d3.range(13).map((s) => { const v = from + ((to - from) * s) / 12; return [v, g.y(v)]; });
       const line = d3.line();
 
-      d3.select("#ends-h").text(t("st.ends.h", { games: all.length, k: ALL.length }));
+      const box = (v, k, cls) => `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`;
+      $("ends-duo").innerHTML = box(all.length, t("st.ends.n.k", { min: shortest })) + box(ALL.length, t("st.ends.k.k"), "loop");
       const svg = d3.select("#ends-svg").attr("viewBox", [0, 0, W, Hh])
         .attr("aria-label", t("st.ends.aria", { games: all.length, k: ALL.length, shown: RV.length }));
       svg.selectAll("*").remove();
@@ -275,7 +279,8 @@ if (typeof module !== "undefined" && module.exports) {
         g.append("text").attr("class", "label").attr("x", W - 4).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").text(fmt(f.length));
       });
 
-      $("ends-note").innerHTML = t("st.ends.note", { min: shortest, within, k: ALL.length, shown: RV.length });
+      $("ends-note").innerHTML = t("st.ends.within", { within });
+      $("ends-how").innerHTML = t("st.ends.how", { k: ALL.length, shown: RV.length });
       const key = (n) => `<svg width="30" height="14" aria-hidden="true"><rect class="band" x="0" y="${7 - half(n)}" width="30" height="${2 * half(n)}"/>
         <line class="trunk" x1="0" x2="30" y1="7" y2="7"/></svg>`;
       $("ends-legend").innerHTML = `<span class="key">${[1, 50, 100].filter((n) => n <= maxN).map((n) => `${key(n)}<span>${fmt(n)}</span>`).join(" ")}

@@ -170,7 +170,7 @@ function page(file, { hash = "", search = "" } = {}) {
   check(ctx.I.lang === "it", `basin.html#basin-1-it: language ${ctx.I.lang}`);
   const m = visible(text).match(ENGLISH);
   check(!m, `basin.html catalog in Italian: English word "${m && m[0]}"`);
-  check(/Orbita 1/.test(text) && /\d+ mescolate( infinite)?\s+in \d+ orbite/.test(text), "basin.html in Italian: no orbit table or note");
+  check(/Orbita 1/.test(text) && /\d+ configurazioni( infinite)?\s+in \d+ orbite/.test(text), "basin.html in Italian: no orbit table or note");
   const en = page("basin.html").text;
   check(/Orbit 1/.test(en) && /\d+ (infinite )?deals\s+in \d+ orbits/.test(en), "basin.html in English: no orbit table or note");
 }

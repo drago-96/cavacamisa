@@ -66,6 +66,11 @@
   details.fold { margin: 0.5rem 0 0; font-size: 0.86rem; color: var(--ink-2); max-width: 60rem; }
   details.fold > summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 0.25rem 0; }
   details.fold p { margin: 0.3rem 0 0.5rem; }
+  details.fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-right: 0.3rem;
+                                  border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: translateY(-0.15rem) rotate(45deg); }
+  details.fold[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
   .sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
   .sec-head h2 { font-size: 1.1rem; margin: 0 auto 0 0; }
   .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.82rem; color: var(--ink-2); }
@@ -166,8 +171,34 @@
   .top .num { text-align: right; }
   .top .muted { color: var(--ink-2); }
   .top .watch .ico { display: none; }
-  #top-all { margin-top: 0.6rem; }
-  /* phones: no rank or deal column, a play button per row, the first five rows until "show all" */
+  /* the record and where the longest games merge (side by side on wide screens), the endings' two numbers */
+  .top-head { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 0.8rem 2rem; align-items: start; margin: 0.4rem 0 0.4rem; }
+  @media (max-width: 760px) { .top-head { grid-template-columns: minmax(0, 1fr); } }
+  .top-head .note { margin-top: 0; }
+  .record { position: relative; display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--page);
+            padding: 0.7rem 3.6rem 0.7rem 0.9rem; color: var(--ink); }
+  .record:hover { text-decoration: none; border-color: var(--axis); }
+  .record .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .record .v small { font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+  .record .k { font-size: 0.9rem; }
+  .record .s { font-size: 0.8rem; color: var(--ink-2); margin-top: 0.15rem; }
+  .record .play { position: absolute; right: 0.8rem; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center;
+                  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); }
+  .record .play svg { width: 15px; height: 15px; fill: currentColor; margin-left: 2px; }
+  .record .play span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .duo .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); padding: 0.55rem 0.8rem; }
+  .duo .box .v { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .duo .box .k { font-size: 0.8rem; color: var(--ink-2); }
+  .duo .box.loop .v { color: var(--loop); }
+  details.list { border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); margin: 0.6rem 0 0; max-width: none; color: var(--ink); }
+  details.list > summary { padding: 0.55rem 0; }
+  details.list[open] > summary { margin-bottom: 0.3rem; }
+  hr.split { border: 0; border-top: 1px solid var(--border); margin: 1.4rem 0 1rem; }
+  .sub-h { font-size: 1.05rem; margin: 0 0 0.3rem; }
+  .legend-row.stack { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+  .legend-row.stack .key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.45rem; }
+  /* phones: no rank or deal column, a play button per row */
   @media (max-width: 640px) {
     .top { font-size: 0.84rem; }
     .top th, .top td { padding: 0.3rem 0.25rem; }
@@ -177,9 +208,7 @@
                   border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
     .top .watch .ico { display: block; width: 14px; height: 14px; fill: currentColor; }
     .top .watch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .top.short tr.extra { display: none; }
   }
-  @media (min-width: 641px) { #top-all { display: none; } }
   /* endings: the longest game of each group (a line over a light band as wide as the deals on it) and a
      branch and a dot for every other deal, in the violet of the infinite games: these come closest to them */
   .chart .band, .legend-row .band { fill: var(--loop); opacity: 0.16; }
@@ -240,18 +269,26 @@
     </div>
   </section>
 
+  <!-- the longest games: the record, where the ten longest merge, their table (folded on phones); then the endings that
+       every game of 4096+ cards shares -->
   <section class="card" id="longest" hidden>
     <div class="sec-head"><h2 data-t="st.top.h"></h2></div>
-    <p class="note" id="top-note"></p>
-    <div class="scroll" id="top"></div>
-    <button type="button" class="btn" id="top-all" hidden></button>
-  </section>
-
-  <section class="card" id="ends-card" hidden>
-    <div class="sec-head"><h2 id="ends-h"></h2></div>
-    <p class="note" id="ends-note"></p>
-    <div class="chart" id="ends-chart"><svg id="ends-svg" role="img"></svg><div class="tip" id="ends-tip"></div></div>
-    <div class="legend-row" id="ends-legend"></div>
+    <div class="top-head">
+      <a class="record" id="record"></a>
+      <div id="top-note"></div>
+    </div>
+    <details class="fold list" id="top-list"><summary id="top-sum"></summary><div class="scroll" id="top"></div></details>
+    <div id="ends-card" hidden>
+      <hr class="split">
+      <h3 class="sub-h" data-t="st.ends.h"></h3>
+      <div class="top-head">
+        <div class="duo" id="ends-duo"></div>
+        <div><p class="note" data-t="st.ends.lead"></p><p class="note" id="ends-note"></p></div>
+      </div>
+      <div class="chart" id="ends-chart"><svg id="ends-svg" role="img"></svg><div class="tip" id="ends-tip"></div></div>
+      <div class="legend-row stack" id="ends-legend"></div>
+      <details class="fold"><summary data-t="st.ends.how.h"></summary><p id="ends-how"></p></details>
+    </div>
   </section>
 
   <section class="card" id="hands">
