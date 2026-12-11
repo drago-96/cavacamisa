@@ -78,6 +78,7 @@ function makeDocument() {
   doc.querySelector = (sel) => (sel[0] === "#" ? doc.getElementById(sel.slice(1)) : doc.documentElement.querySelector(sel));
   doc.querySelectorAll = (sel) => (/input|rect\.on/.test(sel) ? [] : doc.documentElement.querySelectorAll(sel));
   doc.addEventListener = () => {};
+  doc.write = () => {};  // the pages' fallback to their own copy of D3
   return doc;
 }
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

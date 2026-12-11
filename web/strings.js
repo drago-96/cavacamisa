@@ -12,6 +12,7 @@ const CVC_STRINGS = {
   "lang.switch": { en: "Language", it: "Lingua" },
   "nav.game": { en: "Replay", it: "Simulatore" },
   "nav.stats": { en: "Statistics", it: "Statistiche" },
+  "nav.github": { en: "Code on GitHub ↗", it: "Codice su GitHub ↗" },
   "nav.basin": { en: "Infinite games", it: "Partite infinite" },
   "nav.nearmiss": { en: "Card swaps", it: "Scambi" },
 
@@ -97,15 +98,25 @@ const CVC_STRINGS = {
   "home.nm2017": { en: "Swap cards in the 2017 game →", it: "Scambia carte nella partita del 2017 →" },
   // timeline (dates as written in each language)
   "home.tl.h": { en: "How we got here", it: "Come ci siamo arrivati" },
+  "home.tl.other": { en: "Elsewhere", it: "Altrove" },
+  "home.tl.1999.w": { en: "Feb 1999", it: "feb 1999" },
+  "home.tl.1999": {
+    en: `Paulhus puts the question among the Unsolved Problems of the <i>American Mathematical Monthly</i>: can beggar-my-neighbour
+      go on forever? He builds endless games with fewer cards; with the full 52-card deck, nobody knows.`,
+    it: `Paulhus porta la domanda tra i problemi aperti dell’<i>American Mathematical Monthly</i>: <i lang="en">beggar-my-neighbour</i>
+      può durare per sempre? Costruisce partite infinite con meno carte; con il mazzo completo da 52, nessuno lo sa.`,
+  },
   "home.tl.2016.w": { en: "Oct 2016", it: "ott 2016" },
   "home.tl.2016": {
-    en: "The project starts: Python scripts for beggar-my-neighbour, adapted to the 40-card Italian deck.",
-    it: "Nasce il progetto: script Python per <i lang=\"en\">beggar-my-neighbour</i>, adattati al mazzo italiano da 40 carte.",
+    en: "The project starts: Python scripts and multi-threaded C++ for beggar-my-neighbour, adapted to the 40-card Italian deck.",
+    it: "Nasce il progetto: script Python e codice C++ multi-thread per <i lang=\"en\">beggar-my-neighbour</i>, adattati al mazzo italiano da 40 carte.",
   },
   "home.tl.2017.w": { en: "Feb 2017", it: "feb 2017" },
   "home.tl.2017": {
-    en: `The first infinite game of cavacamisa turns up. <a href="game.html?deal=0030202030310000031000100200002000000010">Watch it →</a>`,
-    it: `Salta fuori la prima partita infinita di cavacamisa. <a href="game.html?deal=0030202030310000031000100200002000000010">Guardala →</a>`,
+    en: `Run on a small cluster of computers at the Scuola Normale Superiore in Pisa, the C++ code finds the first infinite game of
+      cavacamisa. <a href="game.html?deal=0030202030310000031000100200002000000010">Watch it →</a>`,
+    it: `Su un piccolo cluster di computer della Scuola Normale Superiore di Pisa, il codice C++ trova la prima partita infinita di
+      cavacamisa. <a href="game.html?deal=0030202030310000031000100200002000000010">Guardala →</a>`,
   },
   "home.tl.2024.w": { en: "Mar 2024", it: "mar 2024" },
   "home.tl.2024": {
@@ -250,20 +261,16 @@ const CVC_STRINGS = {
       + (a.swapped ? " A e B si scambiano i ruoli a ogni giro. La posizione all’ingresso nell’orbita ritorna dopo due giri." : ""),
   },
   "game.ex.orbit": {
-    en: (a, f) => ` <b>Orbit ${a.n}</b>${a.known ? "" : " (provisional number)"} has ${f.pl(a.deals, "starting deal", "starting deals")} in its basin.
-      <a href="${a.href}">Find this deal in the constellation →</a>`,
-    it: (a, f) => ` Il bacino dell’<b>orbita ${a.n}</b>${a.known ? "" : " (numero provvisorio)"} contiene ${f.pl(a.deals, "mescolata iniziale", "mescolate iniziali")}.
-      <a href="${a.href}">Trova questa mescolata nella costellazione →</a>`,
+    en: (a, f) => ` <b>Orbit ${a.n}</b>${a.known ? "" : " (provisional number)"} has ${f.pl(a.deals, "starting deal", "starting deals")} in its basin.`,
+    it: (a, f) => ` Il bacino dell’<b>orbita ${a.n}</b>${a.known ? "" : " (numero provvisorio)"} contiene ${f.pl(a.deals, "mescolata iniziale", "mescolate iniziali")}.`,
   },
+  "game.link.basin": { en: "Find this deal in the constellation →", it: "Trova questa mescolata nella costellazione →" },
   "game.ex.unknown": { en: " <b>This orbit is not in the list of known orbits.</b>", it: " <b>Quest'orbita non è nell'elenco delle orbite note.</b>" },
   "game.ex.finite": {
     en: (a, f) => `The game ends with ${a.loser} out of cards. In total, <b>${f.pl(a.steps, "card", "cards")}</b> played and ${f.pl(a.tricks, "completed trick", "completed tricks")}.`,
     it: (a, f) => `La partita finisce con ${a.loser} senza carte. In tutto, <b>${f.pl(a.steps, "carta giocata", "carte giocate")}</b> e ${f.pl(a.tricks, "presa conclusa", "prese concluse")}.`,
   },
-  "game.ex.nearmiss": {
-    en: (a) => ` <a href="${a.href}">See what changes when you swap two cards →</a>`,
-    it: (a) => ` <a href="${a.href}">Scambia due carte e guarda cosa cambia →</a>`,
-  },
+  "game.link.nearmiss": { en: "See what changes when you swap two cards →", it: "Scambia due carte e guarda cosa cambia →" },
   "game.table.aria": { en: "The table", it: "Il tavolo" },
   "game.toplay": { en: "to play", it: "di turno" },
   "game.count": { en: (a, f) => f.pl(a.n, "card", "cards"), it: (a, f) => f.pl(a.n, "carta", "carte") },

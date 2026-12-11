@@ -9,7 +9,6 @@
 <style>
   :root { --seq-lo: #b3a4f2; --seq-hi: #341a8c; }          /* leader's cards, few -> many (validated ramp) */
   @media (prefers-color-scheme: dark) { :root { --seq-lo: #5a40c8; --seq-hi: #d4cbfa; } }
-  .topbar, .wrap { max-width: 1480px; }
 
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
@@ -114,6 +113,7 @@
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
   <nav><a href="game.html" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" aria-current="page" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
 </header>
 
 <div class="wrap">
@@ -144,7 +144,7 @@
         <span class="ramp" data-t="basin.ramp"></span>
         <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--seq-lo)" stroke="var(--ink)" stroke-width="1.6"/></svg><span data-t="basin.key.deal"></span></span>
         <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg><span data-t="basin.key.orbit"></span></span>
-        <label class="switch"><input type="checkbox" id="only"> <span data-t="basin.only"></span></label>
+        <label class="switch"><input type="checkbox" id="only" checked> <span data-t="basin.only"></span></label>
         <span data-t="basin.zoom"></span>
         <button class="btn" type="button" id="reset" data-t="basin.reset"></button>
       </div>
@@ -162,7 +162,9 @@
   </div>
 </div>
 
-<script src="vendor/d3.min.js" onerror="void 0"></script>
+<!-- D3 7.9.2 from jsDelivr, pinned by hash (as in the Makefile); offline, the copy of make vendor -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js" integrity="sha256-kSERCY6plQOm9JZzYdK73J2/WM+cZ4yOJ+WwLRoH8ME=" crossorigin="anonymous"></script>
+<script>window.d3 || document.write('<script src="vendor/d3.min.js"><\/script>')</script>
 <script src="strings.js"></script>
 <script src="i18n.js"></script>
 <script src="cvc.js"></script>

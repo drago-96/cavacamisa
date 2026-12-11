@@ -36,12 +36,12 @@ for (const lang of ["it", "en"]) {
   roundTrip("game", `deal=random&lang=${lang}`);
   roundTrip("stats", `lang=${lang}`);
   roundTrip("nearmiss", `lang=${lang}`);
-  roundTrip("basin", `cycle=2&reached=1&lang=${lang}`);
+  roundTrip("basin", `cycle=2&reached=0&lang=${lang}`);
 }
 for (const b of ctx.window.CVC_BASINS) {
   roundTrip("basin", `cycle=${b.n}`);
-  roundTrip("basin", `cycle=${b.n}&reached=1`);
-  roundTrip("basin", `cycle=${b.n}&state=${b.states.length - 1}&reached=1`);
+  roundTrip("basin", `cycle=${b.n}&reached=0`);
+  roundTrip("basin", `cycle=${b.n}&state=${b.states.length - 1}&reached=0`);
   for (const [L, F] of b.states) {
     if (L.length !== 20) continue;
     roundTrip("game", `deal=${L}${F}`);

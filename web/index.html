@@ -25,6 +25,9 @@
   .timeline li:first-child { border-top: 0; padding-top: 0; }
   .timeline .when { color: var(--ink-2); font-size: 0.82rem; font-variant-numeric: tabular-nums; padding-top: 0.1rem; }
   .timeline li.now .when { color: var(--ink); font-weight: 600; }
+  /* what others did: set off with a rule and a label */
+  .timeline li.other .what { border-left: 2px solid var(--axis); padding-left: 0.7rem; color: var(--ink-2); }
+  .timeline .who { display: block; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.1rem; }
   .how { margin: 0; padding: 0 0 0 1.1rem; font-size: 0.9rem; }
   .how li { margin: 0 0 0.55rem; }
   .how li:last-child { margin-bottom: 0; }
@@ -39,6 +42,7 @@
 <header class="topbar">
   <a class="brand" href="index.html" aria-current="page">cavacamisa</a>
   <nav><a href="game.html" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
 </header>
 
 <div class="wrap">
@@ -193,17 +197,19 @@
         `<a class="tile-stat" href="${href}"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></a>`).join("");
     }
 
-    // how we got here; the last step only once the search is complete
-    const when = (w, what, now) => `<li${now ? ' class="now"' : ""}><span class="when">${w}</span><span>${what}</span></li>`;
+    // how we got here, with what others did ("other"); the last step only once the search is complete
+    const when = (w, what, kind) => `<li${kind ? ` class="${kind}"` : ""}><span class="when">${w}</span>`
+      + `<span class="what">${kind === "other" ? `<span class="who">${t("home.tl.other")}</span>` : ""}${what}</span></li>`;
     const steps = [
+      when(t("home.tl.1999.w"), t("home.tl.1999"), "other"),
       when(t("home.tl.2016.w"), t("home.tl.2016")),
       when(t("home.tl.2017.w"), t("home.tl.2017")),
-      when(t("home.tl.2024.w"), t("home.tl.2024")),
+      when(t("home.tl.2024.w"), t("home.tl.2024"), "other"),
       when(t("home.tl.2025.w"), t("home.tl.2025")),
-      when(t("home.tl.2026a.w"), t("home.tl.2026a")),
+      when(t("home.tl.2026a.w"), t("home.tl.2026a"), "other"),
       when(t("home.tl.2026b.w"), t("home.tl.2026b")),
     ];
-    if (done) steps.push(when(t("home.tl.2026c.w"), t("home.tl.2026c", { inf: run.loop, k: orbits, new: orbits - 3 }), true));
+    if (done) steps.push(when(t("home.tl.2026c.w"), t("home.tl.2026c", { inf: run.loop, k: orbits, new: orbits - 3 }), "now"));
     $("timeline").innerHTML = steps.join("");
     $("how-card").hidden = !run;
     if (run) {

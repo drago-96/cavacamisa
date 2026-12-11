@@ -178,6 +178,7 @@
     const g = game;
     const stats = [];
     let explain;
+    const links = [];  // on their own line, under the explanation
     if (g.outcome === "loop") {
       $("badge").textContent = "∞";
       $("badge").className = "badge loop";
@@ -188,7 +189,8 @@
       const id = CVC.cycleId(CVC.cycleStates(g));
       const c = DATA.cycles.find((x) => x.id === id);
       if (c) {
-        explain += t("game.ex.orbit", { n: c.n, known: c.known, deals: c.deals, href: `basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}` });
+        explain += t("game.ex.orbit", { n: c.n, known: c.known, deals: c.deals });
+        links.push(`<a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">${t("game.link.basin")}</a>`);
       } else if (DATA.cycles.length) {
         explain += t("game.ex.unknown");
       }
@@ -203,9 +205,9 @@
       explain = t("game.ex.finite", { loser, steps: g.steps, tricks: g.captures });
     }
     if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
-    if (g.rule === "empty") explain += t("game.ex.nearmiss", { href: `nearmiss.html?deal=${CVC.dealStr(g.deal)}` });
+    if (g.rule === "empty") links.push(`<a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">${t("game.link.nearmiss")}</a>`);
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
-    $("explain").innerHTML = explain;
+    $("explain").innerHTML = explain + (links.length ? `<span class="links">${links.join("")}</span>` : "");
   }
 
   // ---------------------------------------------------------------- compare mode

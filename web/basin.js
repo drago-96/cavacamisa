@@ -285,7 +285,7 @@ if (typeof module !== "undefined" && module.exports) {
 
     function updateURL() {
       const p = new URLSearchParams({ cycle: B.n });
-      if ($("only").checked) p.set("reached", "1");
+      if (!$("only").checked) p.set("reached", "0");  // only the reached positions by default
       if (sel && sel.deal) p.set("deal", sel.L + sel.F);
       else if (sel) p.set("state", sel.i);
       CVCNav.report("basin", p);
@@ -381,7 +381,7 @@ if (typeof module !== "undefined" && module.exports) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
 
       const q = CVCNav.params();
-      setOnly(q.get("reached") === "1");
+      setOnly(q.get("reached") !== "0");
       show(+(q.get("cycle") || BASINS[0].n));
       if (q.get("deal")) find(q.get("deal"));
       else if (q.get("state") && M.S[+q.get("state")]) select(+q.get("state"), true);

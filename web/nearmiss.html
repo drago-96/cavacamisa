@@ -11,7 +11,6 @@
      Winner colours (--win-a, --win-b): style.css. */
   :root { --len-lo: #dedede; --len-hi: #262626; }
   @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; } }
-  .topbar, .wrap { max-width: 1480px; }
 
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
@@ -110,6 +109,7 @@
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
   <nav><a href="game.html" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" aria-current="page" data-t="nav.nearmiss"></a></nav>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
 </header>
 
 <div class="wrap">

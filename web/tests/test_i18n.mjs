@@ -147,7 +147,7 @@ function page(file, { hash = "", search = "" } = {}) {
   const run = (code, filename) => vm.runInContext(code, ctx, { filename });
   const html = readFileSync(path.join(site, file), "utf8");
   for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) {
-    if (!src.startsWith("vendor/")) run(readFileSync(path.join(site, src), "utf8"), src);
+    if (!/^(vendor\/|https?:)/.test(src)) run(readFileSync(path.join(site, src), "utf8"), src);  // no D3
   }
   for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) run(code, file);
   run("this.I = CVCI18n; this.N = CVCNav;", "x");

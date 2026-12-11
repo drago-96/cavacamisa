@@ -175,24 +175,22 @@ def stats_data(sample_dir, run_dir=None):
 
 
 def cmd_site(a):
+    # the pages load D3 from the CDN, pinned by hash, and fall back to web/vendor (make vendor) offline
+    for page in ("basin.html", "stats.html"):
+        html = open(os.path.join(HERE, "web", page)).read()
+        assert f'src="{D3_CDN}" integrity="{D3_SRI}"' in html, f"web/{page}: D3 is not {D3_CDN} with {D3_SRI}"
     if not a.artifact and not os.path.exists(os.path.join(HERE, "web", "vendor", "d3.min.js")):
-        print("note: web/vendor/d3.min.js is missing (make vendor); pages that need D3 won't work")
+        print("note: web/vendor/d3.min.js is missing (make vendor): offline, the pages that need D3 won't work")
     skip = ("tests", "vendor") if a.artifact else ("tests",)
     shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
     long_games = a.long if a.long is not None else 0 if a.known_only else 3
     data, basins = site_data(a.runs, a.known_only, long_games, a.sample, os.path.join(HERE, "runs", "position"))
     if a.artifact:
-        # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN.
+        # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN only.
         data["artifact"] = True
         if a.url:
             data["site_url"] = a.url
-        tag = '<script src="vendor/d3.min.js" onerror="void 0"></script>'
-        for page in ("basin.html", "stats.html"):
-            path = os.path.join(a.out, page)
-            html = open(path).read()
-            assert tag in html
-            open(path, "w").write(html.replace(tag, f'<script src="{D3_CDN}" integrity="{D3_SRI}" crossorigin="anonymous"></script>'))
     with open(os.path.join(a.out, "data", "summary.js"), "w") as f:
         f.write("window.CVC_DATA = " + json.dumps(data, indent=1) + ";\n")
     with open(os.path.join(a.out, "data", "basins.js"), "w") as f:

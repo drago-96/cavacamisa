@@ -7,7 +7,6 @@
 <meta name="claude:search" content="A card-by-card watcher for games of cavacamisa, the Italian beggar-my-neighbour: pick or type a deal, then play, pause, step and scrub through it while cards slide from the hands to the pile. A trick-by-trick overview strip beside the table marks where infinite games start to loop.">
 <link rel="stylesheet" href="style.css">
 <style>
-  .topbar, .wrap { max-width: 1480px; }
 
   /* ---- controls row */
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 1rem; }
@@ -43,6 +42,7 @@
   .stat .k { font-size: 0.74rem; color: var(--ink-2); }
   .explain { flex-basis: 100%; font-size: 0.9rem; color: var(--ink-2); margin: 0; }
   .explain b { color: var(--ink); font-weight: 600; }
+  .explain .links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin-top: 0.45rem; }
 
   /* ---- the table */
   .table { --tw: 20px; --th: 29px; padding: 1rem 1.2rem 0.9rem; }
@@ -145,6 +145,7 @@
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
   <nav><a href="game.html" aria-current="page" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
 </header>
 
 <div class="wrap">

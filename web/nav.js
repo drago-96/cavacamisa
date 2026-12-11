@@ -5,7 +5,8 @@
 // #name, so index.html becomes a router: it shows the other pages in a frame and keeps their
 // state in its own hash. Hash names:
 //   #game  #game-<40 digits>  #game-random  (+ -vs<40 digits> to compare, -must for the other end rule)
-//   #basin-<n>  #basin-<n>-<40 digits>  #basin-<n>-s<state>  (+ -reached)
+//   #basin-<n>  #basin-<n>-<40 digits>  #basin-<n>-s<state>  (+ -all: also the positions no game reaches;
+//   -reached, their old default, is still read)
 //   #nearmiss  #nearmiss-<40 digits>  #stats
 // Any of them, and the home page, can end with the language: #game-<deal>-it, #stats-en, #it
 // (i18n.js); in the query string it is lang=it. Links between the pages carry the language
@@ -40,7 +41,7 @@ const CVCNav = (() => {
       const d = q.get("deal") || "";
       if (isDeal(d)) h += "-" + d;
       else if (/^\d+$/.test(q.get("state") || "")) h += "-s" + q.get("state");
-      if (q.get("reached") === "1") h += "-reached";
+      if (q.get("reached") === "0") h += "-all";
       return h;
     }
     return "";
@@ -57,7 +58,8 @@ const CVCNav = (() => {
       else if (isDeal(p) || (page === "game" && p === "random")) q.set("deal", p);
       else if (/^vs[0-3]{40}$/.test(p) && page === "game") q.set("vs", p.slice(2));
       else if (p === "must" && page === "game") q.set("rule", "must");
-      else if (p === "reached" && page === "basin") q.set("reached", "1");
+      else if (p === "all" && page === "basin") q.set("reached", "0");
+      else if (p === "reached" && page === "basin") continue;  // only the reached positions: the default
       else if (/^s\d+$/.test(p) && page === "basin") q.set("state", p.slice(1));
     }
     return { page, q };

@@ -213,7 +213,8 @@ if (typeof module !== "undefined" && module.exports) {
       const reach = ALL.map((f) => f.reduce((j, [, , cards, meet, into], k) => { j[k] = into === null ? cards : into === 0 ? meet : j[into]; return j; }, []));
       const RV = ALL.slice(0, ENDINGS_SHOWN), all = ALL.flat(), games = RV.flat(), maxN = d3.max(RV, (f) => f.length);
       const within = d3.max(ALL.flatMap((f, i) => f.map((g, k) => g[2] - reach[i][k]))), shortest = d3.min(all, (g) => g[2]);
-      const P = 38, m = { l: 50, r: 62, t: 24, b: 44 }, W = 820, Hh = m.t + RV.length * P + m.b;
+      // as wide as its card (at least 640), so the text keeps its size and the branches get the room
+      const P = 38, m = { l: 50, r: 62, t: 24, b: 44 }, W = Math.max(640, $("ends-chart").clientWidth || 820), Hh = m.t + RV.length * P + m.b;
       const hi = Math.ceil((d3.max(games, (g) => g[2]) + 20) / 100) * 100;
       const lo = Math.floor((d3.min(RV.flatMap((f, i) => reach[i])) - 1) / 50) * 50;
       const x = d3.scaleLinear([hi, lo], [m.l, W - m.r]);
@@ -622,6 +623,12 @@ if (typeof module !== "undefined" && module.exports) {
       on("measure", () => renderWorth(true));
       on("unit", () => { renderDist(); renderTail(); });
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+      // the endings chart is drawn at its card's width: again when that changes
+      let width = $("ends-chart").clientWidth, timer = 0;
+      window.addEventListener("resize", () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { if ($("ends-chart").clientWidth !== width) { width = $("ends-chart").clientWidth; renderEndings(); } }, 150);
+      });
       CVCNav.report("stats", new URLSearchParams());
     }
 
