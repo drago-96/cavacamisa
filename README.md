@@ -19,8 +19,8 @@ and collect statistics on the finite ones along the way.
     the code here has always done.
   - `must`: you lose only when you have to play and have no cards left.
 
-  The two rules give a different winner for only ~0.2% of deals, and the known
-  infinite games are the same under both.
+  The two rules give a different winner for only ~0.2% of deals. The 162
+  infinite deals found with `empty` also loop with `must`, with the same basins.
 
 There are C(40,12) × 12!/(4!·4!·4!) = 5,586,853,480 × 34,650 =
 **193,584,473,082,000** distinct deals.
@@ -35,19 +35,72 @@ A: 0 0 3 0 2 0 2 0 3 0 3 1 0 0 0 0 0 3 1 0
 B: 0 0 1 0 0 2 0 0 0 0 2 0 0 0 0 0 0 0 1 0
 ```
 
-Five more infinite deals were found later. Together with the 2017 one they fall into 3 distinct cycles.
-`cycles.py` runs the game backwards from each cycle and lists *every* deal that
-ends in it. That gives **122 infinite deals** in total, all checked by playing
-them forward (`infinite/known_cycles.txt`):
+Five more infinite deals were found later. Together with the 2017 one they fall
+into 3 distinct cycles. The exhaustive search (2026, every deal, rule `empty`)
+found **162 infinite deals in 9 cycles**, and no others. `cycles.py` runs the game
+backwards from each cycle and lists *every* deal that ends in it: the same 162
+deals, all checked by playing them forward (`infinite/known_cycles.txt`).
 
 | cycle | period (steps / tricks) | deals ending in it |
 |---|---|---|
 | 1 (contains the 2017 deal) | 273 / 42 | 90 |
 | 2 | 232 / 33 | 4 |
 | 3 | 78 / 10 | 28 |
+| 4 | 94 / 18 | 26 |
+| 5 | 232 / 33 | 2 |
+| 6 | 232 / 33 | 2 |
+| 7 | 232 / 33 | 4 |
+| 8 | 233 / 33 | 2 |
+| 9 | 233 / 33 | 4 |
 
-Other cycles may exist. Ruling them out requires the exhaustive search
-(`orchestrate.py`, below).
+Cycles 1–3 were known before the search. Cycles 4–9 were found during it and are
+numbered by period, then by cycle id (`cycles.cycle_id`).
+
+## Results of the exhaustive search
+
+All 193,584,473,082,000 deals, rule `empty`, A leading, computed on an RTX 5090
+(`orchestrate.py`, 4096 shards; `orchestrate.py check` and `merge`):
+
+| outcome | deals | share |
+|---|---|---|
+| A wins | 96,195,576,729,929 | 49.6918% |
+| B wins | 97,388,896,351,909 | 50.3082% |
+| infinite | 162 | |
+
+Leading is a small disadvantage: B wins 0.62 percentage points more often than A.
+A random sample of 10⁹ deals (`cvc_sample`) had given 49.692% for A.
+
+Length of the finite games:
+
+| | cards played | tricks |
+|---|---|---|
+| median | 142 | 22 |
+| mean | 189.19 | 29.71 |
+| 99% of games at most | 750 | 121 |
+| 99.9% of games at most | 1,109 | 180 |
+| longest | 4,663 | 757 |
+
+The shortest games last 28 cards, and 181,828,531 games end before anyone takes a
+trick. The share of games lasting at least n cards halves every 107.8 cards
+(17.6 tricks) over most of the range. Further out it falls faster: an exponential
+fit would put the longest game near 5,150 cards. 1,740 games last 4,000 cards or
+more. The merged data is in `results/full/` (below), and `./viz.py hist` draws
+both distributions from it.
+
+The longest finite games (checked with `reference.py`):
+
+| deal | winner | cards | tricks |
+|---|---|---|---|
+| `0130023302200030010000000010000000000021` | B | 4,663 | 757 |
+| `0000001000000000002113002330220003001000` | A | 4,662 | 757 |
+| `3002330200300100001000001000000000001220` | B | 4,656 | 755 |
+| `0001000000000002200100023302030010000103` | A | 4,653 | 753 |
+| `0002330230010000103000100000000000200102` | B | 4,650 | 753 |
+
+The run keeps no counts by starting hand. How the court cards in A's hand affect
+the winner comes from the 10⁹ random deals (`./viz.py wins`, the site's
+statistics page): a 1 is worth about twice a 2, and a 3 a little less
+(1 : 0.49 : 0.37).
 
 ## Layout
 
@@ -81,7 +134,7 @@ make test       # engine vs reference.py on 20000 random deals
 ./orchestrate.py plan --dir runs/full                 # the whole space, 4096 shards
 ./orchestrate.py run --dir runs/full --hours 8        # interrupt and rerun any time
 ./orchestrate.py status --dir runs/full
-./orchestrate.py merge --dir runs/full                # totals, histograms, infinite.txt
+./orchestrate.py merge --dir runs/full                # totals, histograms, records, infinite.txt
 ./orchestrate.py check --dir runs/full                # consistency + infinite deals vs basins
 ```
 
@@ -117,6 +170,12 @@ so the GPU code path can be checked without a GPU (`./gpu_check.sh validate ./cv
 Each run folder contains `summary.txt` (counts per outcome), `steps_hist.csv`
 and `captures_hist.csv` (exact), and `records.txt`. `records.txt` lists every
 infinite deal and every finite game with at least 4096 steps or 1024 captures.
+
+`orchestrate.py merge` sums the shards of a run into `merged/` with the same four
+files, plus `infinite.txt` (the infinite deals grouped by cycle). `results/full/`
+holds the merged output of the full search (148 KB). `analysis.load_run` reads a
+merged folder like a run folder; the 4096 shards themselves (180 MB) are not in
+the repository.
 
 ## How it works
 
