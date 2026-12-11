@@ -4,6 +4,10 @@ Tools for analysing the card game *cavacamisa* (a.k.a. *straccia camicia*, the
 Italian beggar-my-neighbour), with one main goal: find **all infinite games**
 and collect statistics on the finite ones along the way.
 
+**Website: <https://drago-96.github.io/cavacamisa/>**: watch any deal, explore the
+infinite games and every deal that leads into them, swap two cards and see what
+changes, and the statistics of all 193,584,473,082,000 deals (English and Italian).
+
 ## The game, as simulated here
 
 - 40-card Italian deck. Only the value matters: `1`, `2`, `3` (asso, due, tre;
