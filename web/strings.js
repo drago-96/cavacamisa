@@ -759,18 +759,23 @@ const CVC_STRINGS = {
   "st.jump.hands": { en: "Starting hands", it: "Mani iniziali" },
   "st.jump.worth": { en: "Card worth", it: "Valore delle carte" },
   "st.heat.h": { en: "How much does the starting hand matter?", it: "Quanto conta la mano iniziale?" },
-  "st.by": { en: "Group hands by", it: "Raggruppa le mani per" },
+  "st.by": { en: "Group by", it: "Raggruppa per" },
   "st.by.aria": { en: "Card value used to group A’s hands", it: "Valore della carta usato per raggruppare le mani di A" },
-  "st.by1": { en: "1s", it: "1" },
-  "st.by2": { en: "2s", it: "2" },
-  "st.by3": { en: "3s", it: "3" },
+  "st.by1": { en: "aces", it: "assi" },
+  "st.by2": { en: "twos", it: "due" },
+  "st.by3": { en: "threes", it: "tre" },
+  "st.pick": {
+    en: (a) => `${["", "Aces", "Twos", "Threes"][a.by] || a.by} in A’s hand:`,
+    it: (a) => `${["", "Assi", "Due", "Tre"][a.by] || a.by} nella mano di A:`,
+  },
+  "st.read.hint": { en: "Tap a square to read its hand.", it: "Tocca una casella per leggerne la mano." },
   "st.metric.aria": { en: "Colour by", it: "Colora per" },
   "st.metric.p": { en: "Who wins", it: "Chi vince" },
   "st.metric.len": { en: "Mean length", it: "Durata media" },
   "st.worth.h": { en: "How much is an ace worth?", it: "Quanto vale un asso?" },
   "st.measure": { en: "Measure A’s hand by", it: "Misura della mano di A" },
-  "st.measure.value": { en: "Inferred value", it: "Il valore stimato" },
-  "st.measure.count": { en: "Count of 1s, 2s and 3s", it: "Numero di 1, 2 e 3" },
+  "st.measure.value": { en: "Estimated value", it: "Valore stimato" },
+  "st.measure.count": { en: "Aces + twos + threes", it: "Assi + due + tre" },
   "st.worth.aria": {
     en: "A’s win rate for each of 125 starting hand types, plotted against the estimated value or count of its aces, twos and threes",
     it: "Frequenza di vittoria di A per 125 tipi di mano iniziale, in funzione del valore stimato o del numero di assi, due e tre",
@@ -816,13 +821,16 @@ const CVC_STRINGS = {
     it: "Nessun dato: questa pagina ha bisogno del campione di partite a caso (<code>./cvc_sample … --out=runs/random</code>), poi "
       + "<code>./viz.py site</code> (non con <code>--known-only</code>).",
   },
+  // "A: two aces, one two, no threes · B: two aces, three twos, all four threes"
   "st.hand": {
     en: (a) => {
-      const one = (k, v) => `${["no", "one", "two", "three", "all four"][k]} ${v}${k === 1 ? "" : "s"}`;
+      const C = [null, ["ace", "aces"], ["two", "twos"], ["three", "threes"]];
+      const one = (k, v) => `${["no", "one", "two", "three", "all four"][k]} ${C[v][k === 1 ? 0 : 1]}`;
       return `A: ${one(a.a1, 1)}, ${one(a.a2, 2)}, ${one(a.a3, 3)} · B: ${one(4 - a.a1, 1)}, ${one(4 - a.a2, 2)}, ${one(4 - a.a3, 3)}`;
     },
     it: (a) => {
-      const one = (k, v) => `${k} × ${v}`;
+      const C = [null, ["asso", "assi"], ["due", "due"], ["tre", "tre"]];
+      const one = (k, v) => `${k} ${C[v][k === 1 ? 0 : 1]}`;
       return `A: ${one(a.a1, 1)}, ${one(a.a2, 2)}, ${one(a.a3, 3)} · B: ${one(4 - a.a1, 1)}, ${one(4 - a.a2, 2)}, ${one(4 - a.a3, 3)}`;
     },
   },
@@ -986,13 +994,25 @@ const CVC_STRINGS = {
     it: (a, f) => ` Ricerca completa: ${a.shards} blocchi su ${a.of}, ${f.art("il", f.num(a.pct, 2))}% di tutte le configurazioni.`,
   },
   "st.panel": {
-    en: (a) => `A holds ${["no", "one", "two", "three", "all four"][a.v]} ${a.by}${a.v === 1 ? "" : "s"}`,
-    it: (a) => `A ha ${a.v} × ${a.by}`,
+    en: (a) => `A holds ${["no", "one", "two", "three", "all four"][a.v] || a.v} ${([null, ["ace", "aces"], ["two", "twos"], ["three", "threes"]][a.by] || [a.by, a.by])[a.v === 1 ? 0 : 1]}`,
+    it: (a) => {
+      const [one, many] = [null, ["asso", "assi"], ["due", "due"], ["tre", "tre"]][a.by] || [a.by, a.by];
+      return a.v === 0 ? `A non ha ${many}` : `A ha ${a.v} ${a.v === 1 ? one : many}`;
+    },
   },
-  "st.panel.axis": { en: (a) => `${a.c}s in A's hand →`, it: (a) => `${a.c} nella mano di A →` },
+  "st.panel.axis": {
+    en: (a) => `${["", "aces", "twos", "threes"][a.c] || a.c} in A’s hand →`,
+    it: (a) => `${["", "assi", "due", "tre"][a.c] || a.c} nella mano di A →`,
+  },
   "st.heat.p": {
-    en: (a, f) => `How often A wins, by how many ${a.by}s (panel), ${a.r}s (row) and ${a.c}s (column) A starts with. B holds the rest.`,
-    it: (a, f) => `Quanto spesso vince A, in base a quanti ${a.by} (riquadro), ${a.r} (riga) e ${a.c} (colonna) ha all’inizio. B ha il resto.`,
+    en: (a) => {
+      const N = (k) => ["", "aces", "twos", "threes"][k] || k;
+      return `How often A wins, by how many ${N(a.by)} (panel), ${N(a.r)} (row) and ${N(a.c)} (column) A starts with. B holds the rest.`;
+    },
+    it: (a) => {
+      const N = (k) => ["", "assi", "due", "tre"][k] || k;
+      return `Quanto spesso vince A, in base a quanti ${N(a.by)} (riquadro), ${N(a.r)} (riga) e ${N(a.c)} (colonna) ha all’inizio. B ha il resto.`;
+    },
   },
   "st.heat.len": {
     en: "Mean cards played in each starting hand’s finite games. Evenly matched hands play longest.",
@@ -1007,11 +1027,11 @@ const CVC_STRINGS = {
     en: (a, f) => `Estimated value in aces · n₁ + ${f.num(a.r2, 2)} n₂ + ${f.num(a.r3, 2)} n₃`,
     it: (a, f) => `Valore stimato in assi · n₁ + ${f.num(a.r2, 2)} n₂ + ${f.num(a.r3, 2)} n₃`,
   },
-  "st.worth.x.count": { en: "1s, 2s and 3s in A’s hand · n₁ + n₂ + n₃ (out of 12)", it: "1, 2 e 3 nella mano di A · n₁ + n₂ + n₃ (su 12)" },
+  "st.worth.x.count": { en: "Aces, twos and threes in A’s hand · n₁ + n₂ + n₃ (out of 12)", it: "Assi, due e tre nella mano di A · n₁ + n₂ + n₃ (su 12)" },
   "st.pA": { en: "P(A wins)", it: "P(vince A)" },
   "st.equal": { en: "equal hands", it: "mani pari" },
   "st.four1": { en: "four aces + zeros", it: "quattro assi + zeri" },
-  "st.four3": { en: "four threes + zeros", it: "quattro 3 + zeri" },
+  "st.four3": { en: "four threes + zeros", it: "quattro tre + zeri" },
   "st.worth.note": {
     en: (a, f) => `Each of the <b>125 dots</b> is one mix of 0–4 aces, twos and threes in A’s hand; colour counts the aces.
       The dashed curve is a logistic fit. ${a.value
@@ -1022,7 +1042,7 @@ const CVC_STRINGS = {
         ? `Pesando le carte, l’errore massimo è di <b>${f.num(a.mx, 1)} punti percentuali</b> (${f.num(a.ma, 2)} in media); contandole tutte uguali, arriva a ${f.num(a.cx, 1)}.`
         : `A parità di numero, le mani con più assi vincono più spesso. Contando le carte tutte uguali, l’errore arriva a <b>${f.num(a.mx, 1)} punti percentuali</b> (${f.num(a.ma, 2)} in media); pesandole, al massimo di ${f.num(a.vx, 1)} (${f.num(a.va, 2)}).`}`,
   },
-  "st.worth.ones": { en: "A's 1s:", it: "1 di A:" },
+  "st.worth.ones": { en: "A’s aces:", it: "Assi di A:" },
   "st.model": { en: "model", it: "modello" },
   "st.name.1": { en: "ace", it: "asso" },
   "st.name.2": { en: "two", it: "due" },
@@ -1052,8 +1072,8 @@ const CVC_STRINGS = {
       <p>Sono i pesi di un modello statistico: dicono quanto ogni carta sposta le probabilità all’inizio, non quanto vale in ogni
       momento della partita.</p>`,
   },
-  "st.tip.value": { en: (a, f) => `inferred value ${f.num(a.v, 2)}`, it: (a, f) => `valore stimato ${f.num(a.v, 2)}` },
-  "st.tip.count": { en: (a) => `${a.n} cards of value 1–3`, it: (a) => `${a.n} carte di valore da 1 a 3` },
+  "st.tip.value": { en: (a, f) => `estimated value ${f.num(a.v, 2)}`, it: (a, f) => `valore stimato ${f.num(a.v, 2)}` },
+  "st.tip.count": { en: (a) => `${a.n} aces, twos and threes in all`, it: (a) => `${a.n} tra assi, due e tre` },
   "st.dist.x": {
     en: (a, f) => `${a.unit === "cards" ? "cards played" : "completed tricks"} (up to the 99.9th percentile, ${f.num(a.to)})`,
     it: (a, f) => `${a.unit === "cards" ? "carte giocate" : "prese concluse"} (fino al 99,9° percentile, ${f.num(a.to)})`,
@@ -1122,13 +1142,13 @@ const CVC_STRINGS = {
       ${f.num(a.exp)} da ${f.num(a.max)} ${({ cards: "carte", tricks: "prese" })[a.unit] || a.unit} in su. Ne osserviamo ${f.num(a.obs)}. L’estrapolazione potrebbe sovrastimare la durata massima.`,
   },
   "st.len.partial": {
-    en: (a, f) => `Because of the search order, the deals examined so far tend to put more 1s, 2s and 3s in A’s hand.
+    en: (a, f) => `Because of the search order, the deals examined so far tend to put more aces, twos and threes in A’s hand.
       A has won ${f.num(a.winR, 1)}% of the deals tested so far. In the random sample, A wins ${f.num(a.winS, 1)}%.
       The median so far is ${f.num(a.median)} ${a.unit}, compared with ${f.num(a.smedian)} in the random sample (dashed in the distribution chart).
       The random sample’s fitted tail halves every ${f.num(a.h, 1)} ${a.unit}.`,
     it: (a, f) => {
       const u = ({ cards: "carte", tricks: "prese" })[a.unit] || a.unit;
-      return `Per via dell’ordine della ricerca, nelle configurazioni esaminate finora i valori 1, 2 e 3 tendono a concentrarsi nella mano di A.
+      return `Per via dell’ordine della ricerca, nelle configurazioni esaminate finora assi, due e tre tendono a concentrarsi nella mano di A.
         Finora A ha vinto ${f.art("il", f.num(a.winR, 1))}% delle partite esaminate. Nel campione casuale vince ${f.art("il", f.num(a.winS, 1))}%.
         La mediana finora è di ${f.num(a.median)} ${u}, contro ${f.num(a.smedian)} nel campione casuale (linea tratteggiata nel grafico della distribuzione).
         Nel campione, la coda stimata si dimezza ogni ${f.num(a.h, 1)} ${u}.`;

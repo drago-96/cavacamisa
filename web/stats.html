@@ -108,10 +108,30 @@
   /* heatmaps */
   .heat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem 1rem; margin-top: 0.4rem; }
   @media (max-width: 1100px) { .heat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 640px) { .heat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .heat .panel-title { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
   .heat .val { font-size: 12px; font-weight: 600; text-anchor: middle; pointer-events: none; }
   .heat .cell.on { stroke: var(--ink); stroke-width: 2.5; }
+  .heat-pick, .heat-read { display: none; }
+  .heat-by { margin-top: 0.9rem; }
+  .heat-by:empty { display: none; }
+  .controls .by { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+  /* phones: the picked panel alone, as wide as the screen; a tap reads a square out below it (no floating tip) */
+  @media (max-width: 640px) {
+    .heat { grid-template-columns: minmax(0, 1fr); max-width: 24rem; margin: 0.2rem auto 0; }
+    .heat svg:not(.on) { display: none; }
+    .heat .cell { cursor: pointer; }
+    .heat .cell.sel { stroke: var(--ink); stroke-width: 3; }
+    .chart .heat .axis-title { font-size: 13px; }
+    .heat-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; margin: 0.5rem 0 0.2rem; font-size: 0.86rem; color: var(--ink-2); }
+    .heat-pick .seg { height: 40px; }
+    .heat-pick .seg label { padding: 0 0.95rem; font-size: 1rem; }
+    .heat-read { display: block; min-height: 5.6em; margin: 0.3rem auto 0; max-width: 24rem; font-size: 0.86rem; color: var(--ink);
+                 border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); padding: 0.5rem 0.7rem;
+                 font-variant-numeric: tabular-nums; }
+    .heat-read .t { font-weight: 600; margin-bottom: 0.2rem; }
+    .heat-read .f, .heat-read .hint { color: var(--ink-2); }
+    #heat-tip { display: none !important; }
+  }
   .legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--ink-2); }
   .legend-row svg { display: block; overflow: visible; }
   .legend-row svg text { fill: var(--ink-2); font-size: 10px; font-variant-numeric: tabular-nums; }
@@ -237,12 +257,14 @@
   <section class="card" id="hands">
     <div class="sec-head">
       <h2><span data-t="st.heat.h"></span><a class="fn" href="#sample-note">*</a></h2>
-      <div class="controls">
-        <span data-t="st.by"></span>
-        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.by.aria">
-          <label><input type="radio" name="by" value="1" checked><span data-t="st.by1"></span></label>
-          <label><input type="radio" name="by" value="2"><span data-t="st.by2"></span></label>
-          <label><input type="radio" name="by" value="3"><span data-t="st.by3"></span></label>
+      <div class="controls" id="heat-controls">
+        <div class="by" id="heat-by">
+          <span data-t="st.by"></span>
+          <div class="seg" role="radiogroup" data-t-attr="aria-label=st.by.aria">
+            <label><input type="radio" name="by" value="1" checked><span data-t="st.by1"></span></label>
+            <label><input type="radio" name="by" value="2"><span data-t="st.by2"></span></label>
+            <label><input type="radio" name="by" value="3"><span data-t="st.by3"></span></label>
+          </div>
         </div>
         <div class="seg" role="radiogroup" data-t-attr="aria-label=st.metric.aria">
           <label><input type="radio" name="metric" value="p" checked><span data-t="st.metric.p"></span></label>
@@ -251,11 +273,26 @@
       </div>
     </div>
     <p class="note" id="heat-note"></p>
+    <!-- phones: one panel at a time, picked here, and the tapped square read out under it -->
+    <div class="heat-pick">
+      <span id="heat-pick-k"></span>
+      <div class="seg" role="radiogroup" id="heat-pick">
+        <label><input type="radio" name="panel" value="0"><span>0</span></label>
+        <label><input type="radio" name="panel" value="1"><span>1</span></label>
+        <label><input type="radio" name="panel" value="2" checked><span>2</span></label>
+        <label><input type="radio" name="panel" value="3"><span>3</span></label>
+        <label><input type="radio" name="panel" value="4"><span>4</span></label>
+      </div>
+    </div>
     <div class="chart">
       <div class="heat" id="heat"></div>
       <div class="tip" id="heat-tip"></div>
     </div>
+    <div class="heat-read" id="heat-read" aria-live="polite"></div>
     <div class="legend-row" id="heat-legend"></div>
+    <!-- phones: the grouping comes here, last (stats.js): grouping by aces reads best, and at the top it would be
+         unclear beside the panel picker -->
+    <div class="controls heat-by" id="heat-by-slot"></div>
   </section>
 
   <!-- card worth: the weights first, why the ace leads and how they are estimated, then every starting hand against them -->

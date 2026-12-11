@@ -110,7 +110,8 @@ if (typeof module !== "undefined" && module.exports) {
     const hand = (n) => H[n[0] * 25 + n[1] * 5 + n[2]];
     const S = D.sample;
     const fitV = D.fit.value, fitC = D.fit.count;
-    const state = { by: 1, metric: "p", measure: "value", unit: "cards" };
+    // panel: the one shown on phones (A holds that many of the `by` card); sel: the square tapped there ("n1n2n3")
+    const state = { by: 1, metric: "p", measure: "value", unit: "cards", panel: 2, sel: null };
     // Game lengths: from the full search when there is one (exhaustive; while unfinished, the deals it has
     // played so far are a biased sample, so the random sample's distribution is drawn beside it).
     const R = D.run || null, partial = !!R && R.fraction < 1;
@@ -293,7 +294,7 @@ if (typeof module !== "undefined" && module.exports) {
         const near = d3.least(G.map((b, k) => [k, Math.hypot(b.xs - px, b.y0 - py)]), (d) => d[1]);
         const box = $("ends-chart").getBoundingClientRect();
         let html;
-        if (near[1] <= 10) {
+        if (near[1] <= (e.pointerType === "touch" ? 24 : 10)) {
           const k = near[0], [deal, p, cards, meet, into] = f[k], after = cards - reach[i][k];
           const pts = [];
           for (let a = k, from = G[k].xs; ; from = G[a].xe, a = G[a].into) {
@@ -347,14 +348,14 @@ if (typeof module !== "undefined" && module.exports) {
             n[k] = v; n[r] = i; n[c] = j;
             const h = hand(n), val = state.metric === "p" ? h.p : h.cards, fill = color(val);
             const x = ML + j * CS, y = MT + (4 - i) * CS;
-            cells.push(`<rect class="cell" data-n="${n.join("")}" x="${x + 1}" y="${y + 1}" width="${CS - 2}" height="${CS - 2}" rx="3" fill="${fill}"/>`
+            cells.push(`<rect class="cell${n.join("") === state.sel ? " sel" : ""}" data-n="${n.join("")}" x="${x + 1}" y="${y + 1}" width="${CS - 2}" height="${CS - 2}" rx="3" fill="${fill}"/>`
               + `<text class="val" x="${x + CS / 2}" y="${y + CS / 2 + 4}" style="fill:${textOn(fill)}">${state.metric === "p" ? pct(val) : fmt(val)}</text>`);
           }
         }
         const ticks = [0, 1, 2, 3, 4].map((u) => `<text x="${ML + u * CS + CS / 2}" y="${MT + 5 * CS + 13}" text-anchor="middle">${u}</text>`
           + `<text x="${ML - 6}" y="${MT + (4 - u) * CS + CS / 2 + 4}" text-anchor="end">${u}</text>`).join("");
         const title = t("st.panel", { v, by: state.by });
-        return `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${title}">
+        return `<svg${v === state.panel ? ' class="on"' : ""} viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${title}">
           <text class="panel-title" x="${ML}" y="14">${title}</text>
           ${cells.join("")}${ticks}
           <text class="axis-title" x="${ML + 2.5 * CS}" y="${MT + 5 * CS + 30}" text-anchor="middle">${t("st.panel.axis", { c: c + 1 })}</text>
@@ -370,6 +371,15 @@ if (typeof module !== "undefined" && module.exports) {
         : rampSVG(color, [50, 100, 150, 200].filter((u) => u >= d3.min(lens) && u <= d3.max(lens)), fmt, d3.min(lens), d3.max(lens))
           + `<span>${t("st.heat.leg.len", { lo: d3.min(lens), hi: d3.max(lens) })}</span>`;
       $("heat-legend").innerHTML = legend;
+      $("heat-pick-k").textContent = t("st.pick", { by: state.by });
+      $("heat-pick").setAttribute("aria-label", t("st.pick", { by: state.by }));
+      renderRead();
+    }
+
+    // phones: the tapped square of the panel shown, in words (else how to get it)
+    function renderRead() {
+      const n = state.sel && [...state.sel].map(Number);
+      $("heat-read").innerHTML = n && n[state.by - 1] === state.panel ? handTip(hand(n)) : `<span class="hint">${t("st.read.hint")}</span>`;
     }
 
     function rampSVG(color, ticks, label, lo, hi) {
@@ -390,6 +400,14 @@ if (typeof module !== "undefined" && module.exports) {
         cell.classList.add("on");
         const h = hand([...cell.dataset.n].map(Number)), b = box.getBoundingClientRect(), r = cell.getBoundingClientRect();
         tip(el, b, r.right - b.left - 6, r.top - b.top + r.height / 2, handTip(h));
+      });
+      $("heat").addEventListener("click", (e) => {
+        const cell = e.target.closest && e.target.closest("rect.cell");
+        if (!cell) return;
+        state.sel = cell.dataset.n;
+        document.querySelectorAll("#heat rect.sel").forEach((x) => x.classList.remove("sel"));
+        cell.classList.add("sel");
+        renderRead();
       });
       $("heat").addEventListener("pointerleave", () => {
         hide(el);
@@ -638,8 +656,23 @@ if (typeof module !== "undefined" && module.exports) {
       wireHeat();
       wireWorth();
       const on = (name, fn) => document.querySelectorAll(`input[name="${name}"]`).forEach((el) =>
-        el.addEventListener("change", () => { state[name] = name === "by" ? +el.value : el.value; fn(); }));
-      on("by", renderHeat);
+        el.addEventListener("change", () => { state[name] = name === "by" || name === "panel" ? +el.value : el.value; fn(); }));
+      on("by", () => {
+        if (state.sel) {
+          state.panel = +state.sel[state.by - 1];
+          document.querySelectorAll('input[name="panel"]').forEach((el) => { el.checked = +el.value === state.panel; });
+        }
+        renderHeat();
+      });
+      on("panel", renderHeat);
+      // the grouping: top right beside the colour switch on wide screens, under the legend on phones
+      const narrow = window.matchMedia("(max-width: 640px)");
+      const placeBy = () => {
+        if (narrow.matches) $("heat-by-slot").appendChild($("heat-by"));
+        else $("heat-controls").insertBefore($("heat-by"), $("heat-controls").firstChild);
+      };
+      placeBy();
+      narrow.addEventListener("change", placeBy);
       on("metric", renderHeat);
       on("measure", () => renderWorth(true));
       on("unit", () => { renderDist(); renderTail(); });
