@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#f9f9f9"/>
+<text x="80" y="168" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="-2" fill="#191919">cavacamisa</text>
+<text x="82" y="226" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="36" fill="#666666">Can a simple card game last forever?</text>
+<text x="80" y="316" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="42" font-weight="600" fill="#191919">193,584,473,082,000 possible deals.</text>
+<text x="80" y="372" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="42" font-weight="600" fill="#6a4ce2">Only 162 never end.</text>
+<rect x="984" y="84" width="136" height="136" rx="28" fill="#6a4ce2"/>
+<text x="1052" y="186" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="104" font-weight="600" fill="#ffffff" text-anchor="middle">∞</text>
+<text x="80" y="464.0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#666666">A</text>
+<rect x="122" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="171" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="220" y="428" width="42" height="54" rx="6" fill="#00b894"/>
+<text x="241.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="269" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="318" y="428" width="42" height="54" rx="6" fill="#f47230"/>
+<text x="339.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="367" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="416" y="428" width="42" height="54" rx="6" fill="#f47230"/>
+<text x="437.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="465" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="514" y="428" width="42" height="54" rx="6" fill="#00b894"/>
+<text x="535.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="563" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="612" y="428" width="42" height="54" rx="6" fill="#00b894"/>
+<text x="633.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="661" y="428" width="42" height="54" rx="6" fill="#257de0"/>
+<text x="682.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="710" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="759" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="808" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="857" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="906" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="955" y="428" width="42" height="54" rx="6" fill="#00b894"/>
+<text x="976.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<rect x="1004" y="428" width="42" height="54" rx="6" fill="#257de0"/>
+<text x="1025.0" y="464.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="1053" y="428" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<text x="80" y="528.0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" font-weight="600" fill="#666666">B</text>
+<rect x="122" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="171" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="220" y="492" width="42" height="54" rx="6" fill="#257de0"/>
+<text x="241.0" y="528.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="269" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="318" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="367" y="492" width="42" height="54" rx="6" fill="#f47230"/>
+<text x="388.0" y="528.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="416" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="465" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="514" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="563" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="612" y="492" width="42" height="54" rx="6" fill="#f47230"/>
+<text x="633.0" y="528.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<rect x="661" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="710" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="759" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="808" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="857" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="906" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="955" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<rect x="1004" y="492" width="42" height="54" rx="6" fill="#257de0"/>
+<text x="1025.0" y="528.0" font-family="Menlo, monospace" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="1053" y="492" width="42" height="54" rx="6" fill="#dcdcdc"/>
+<text x="80" y="600" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="24" fill="#666666">drago-96.github.io/cavacamisa</text>
+</svg>

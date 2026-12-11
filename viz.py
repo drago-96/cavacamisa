@@ -389,6 +389,68 @@ def hist_figure(run, name):
     return fig, st, fit
 
 
+# ---------------------------------------------------------------- link preview and icons
+
+# light colours of web/style.css
+INK, INK2, PAGE, V = "#191919", "#666666", "#f9f9f9", {"0": "#dcdcdc", "1": "#257de0", "2": "#f47230", "3": "#00b894"}
+LOOP = "#6a4ce2"
+SANS = "Helvetica Neue, Helvetica, Arial, sans-serif"
+
+
+def preview_svg(inf):
+    """The link preview (1200 x 630): the title, the question, the answer and the 2017 infinite
+    deal as the home page draws it (one tile per card, the court cards with their value)."""
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">',
+           f'<rect width="1200" height="630" fill="{PAGE}"/>',
+           f'<text x="80" y="168" font-family="{SANS}" font-size="92" font-weight="700" letter-spacing="-2" fill="{INK}">cavacamisa</text>',
+           f'<text x="82" y="226" font-family="{SANS}" font-size="36" fill="{INK2}">Can a simple card game last forever?</text>',
+           f'<text x="80" y="316" font-family="{SANS}" font-size="42" font-weight="600" fill="{INK}">{ALL_DEALS:,} possible deals.</text>',
+           f'<text x="80" y="372" font-family="{SANS}" font-size="42" font-weight="600" fill="{LOOP}">Only {inf} never end.</text>',
+           # the infinite-game badge of the replay page
+           f'<rect x="984" y="84" width="136" height="136" rx="28" fill="{LOOP}"/>',
+           f'<text x="1052" y="186" font-family="{SANS}" font-size="104" font-weight="600" fill="#ffffff" text-anchor="middle">∞</text>']
+    w, h, gap, x0 = 42, 54, 7, 122
+    for row, (who, hand) in enumerate((("A", DEAL_2017[:20]), ("B", DEAL_2017[20:]))):
+        y = 428 + row * (h + 10)
+        out.append(f'<text x="80" y="{y + h / 2 + 9}" font-family="{SANS}" font-size="26" font-weight="600" fill="{INK2}">{who}</text>')
+        for i, v in enumerate(hand):
+            x = x0 + i * (w + gap)
+            out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{V[v]}"/>')
+            if v != "0":
+                out.append(f'<text x="{x + w / 2}" y="{y + h / 2 + 9}" font-family="Menlo, monospace" font-size="26" font-weight="700"'
+                           f' fill="#ffffff" text-anchor="middle">{v}</text>')
+    out.append(f'<text x="80" y="600" font-family="{SANS}" font-size="24" fill="{INK2}">drago-96.github.io/cavacamisa</text>')
+    return "\n".join(out + ["</svg>"]) + "\n"
+
+
+def icon_svg(pad=0):
+    """The icon: four card tiles, the three court cards and the loop colour."""
+    s, g = (64 - 2 * pad - 6) / 2, 6
+    tiles = [(pad, pad, V["1"]), (pad + s + g, pad, V["2"]), (pad, pad + s + g, V["3"]), (pad + s + g, pad + s + g, LOOP)]
+    bg = f'<rect width="64" height="64" fill="#ffffff"/>' if pad else ""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' + bg
+            + "".join(f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="{s * 0.22:.1f}" fill="{c}"/>' for x, y, c in tiles) + "</svg>\n")
+
+
+def cmd_preview(a):
+    """web/preview.svg + .png (link previews), web/favicon.svg + .png and web/apple-touch-icon.png.
+    The PNGs need rsvg-convert (brew install librsvg); they are committed, so the site build doesn't."""
+    cyc = A.all_cycles(None)
+    files = {"preview.svg": preview_svg(sum(len(c["deals"]) for c in cyc)),
+             "favicon.svg": icon_svg(), "apple-touch-icon.svg": icon_svg(pad=10)}
+    tmp = os.path.join(a.out, "apple-touch-icon.svg")
+    for name, svg in files.items():
+        with open(os.path.join(a.out, name), "w") as f:
+            f.write(svg)
+    import subprocess
+    for svg, png, size in (("preview.svg", "preview.png", (1200, 630)), ("favicon.svg", "favicon.png", (32, 32)),
+                           ("apple-touch-icon.svg", "apple-touch-icon.png", (180, 180))):
+        subprocess.run(["rsvg-convert", "-w", str(size[0]), "-h", str(size[1]), "-o", os.path.join(a.out, png),
+                        os.path.join(a.out, svg)], check=True)
+    os.remove(tmp)  # only its PNG is used
+    print(f"wrote {', '.join(sorted(set(files) - {'apple-touch-icon.svg'}))} and their PNGs in {a.out}/")
+
+
 def cmd_hist(a):
     import matplotlib
     matplotlib.use("Agg")
@@ -799,9 +861,11 @@ def main():
     p.add_argument("--dir", default=os.path.join(HERE, "results", "full"),
                    help="merged run (orchestrate.py merge) or run folder")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p = sub.add_parser("preview")
+    p.add_argument("--out", default=os.path.join(HERE, "web"))
     a = ap.parse_args()
     {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins,
-     "nearmiss": cmd_nearmiss}[a.cmd](a)
+     "nearmiss": cmd_nearmiss, "preview": cmd_preview}[a.cmd](a)
 
 
 if __name__ == "__main__":
