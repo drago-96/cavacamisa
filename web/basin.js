@@ -226,8 +226,8 @@ if (typeof module !== "undefined" && module.exports) {
       const reached = M.S.filter((s) => s.reached).length, total = M.S.length;
       document.title = t("basin.doctitle", { n: B.n });
       $("orbit-h").innerHTML = t("basin.orbit", { n: B.n }) + (B.known ? "" : `<span class="new">${t("basin.cat.new")}</span>`);
-      $("stats").innerHTML = [[B.period_tricks, t("basin.s.tricks")], [B.period_steps, t("basin.s.cards")], [deals, t("basin.s.deals")],
-        [reached, t("basin.s.reached")]].map(([v, k]) => `<div class="stat"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
+      $("stats").innerHTML = [[B.period_tricks, t("basin.s.tricks")], [B.period_steps, t("basin.s.cards")], [deals, t("basin.s.deals")]]
+        .map(([v, k]) => `<div class="stat"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
       $("orbit-note").innerHTML = (B.swapped ? t("basin.o.swap") : t("basin.o.same"))
         + (B.known ? "" : " " + t("basin.about.new", { swaps: B.found === "swaps" }))
         + (c && c.deals !== deals ? " " + t("basin.about.warn", { n: c.deals }) : "");
@@ -246,20 +246,42 @@ if (typeof module !== "undefined" && module.exports) {
       if (B) updateURL();
     }
 
+    // How the starting deals reach the orbit (a sentence and one bar per distance), then the deals: a chip per
+    // distance, the search text (its digits filter the list), the first SHOWN as tiles until "show all".
+    const SHOWN = 5;
+    const list = { d: null, q: "", all: false };  // the chip (a distance or null), the digits searched, all shown
+    const PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.6v10.8L13.4 8z"/></svg>';
     function renderDeals() {
       const deals = M.S.filter((s) => s.deal).sort((a, b) => a.dist - b.dist || (a.L + a.F < b.L + b.F ? -1 : 1));
-      const by = Array(M.maxDist + 1).fill(0);
+      const far = Math.max(0, ...deals.map((s) => s.dist));
+      const by = Array(far + 1).fill(0);
       for (const s of deals) by[s.dist]++;
       const top = Math.max(1, ...by);
-      $("bars").innerHTML = by.map((n, d) => `<span class="lbl">${d === 0 ? t("basin.bars.on") : t("basin.bars.away", { d })}</span>
+      $("reach-note").textContent = t("basin.reach.note", { n: deals.length, far });
+      $("bars").innerHTML = by.map((n, d) => `<span class="lbl">${d === 0 ? cap(t("basin.bars.on")) : cap(t("basin.bars.away", { d }))}</span>
         ${n ? `<div class="bar" style="width:${(100 * n) / top}%"></div>` : '<div class="zero"></div>'}<span>${fmt(n)}</span>`).join("");
-      $("deals").innerHTML = deals.map((s) => `<button type="button" data-i="${s.i}" title="${t("basin.deal.title")}">
-        <span>${s.L}|${s.F}</span><span>${s.dist === 0 ? t("basin.deal.on") : t("basin.deal.away", { d: s.dist })}</span></button>`).join("");
+      $("chips").innerHTML = [`<button type="button" data-d="" aria-pressed="${list.d === null}">${t("basin.chip.all", { n: deals.length })}</button>`]
+        .concat(by.map((n, d) => (n ? `<button type="button" data-d="${d}" aria-pressed="${list.d === d}">${
+          d === 0 ? t("basin.chip.on", { n }) : t("basin.chip.away", { d, n })}</button>` : ""))).join("");
+      const hits = deals.filter((s) => (list.d === null || s.dist === list.d) && (!list.q || (s.L + s.F).includes(list.q)));
+      const shown = list.all ? hits : hits.slice(0, SHOWN);
+      const row = (who, h) => `<span class="row"><b>${who}</b>${[...h].map((v) => `<i class="v${v}">${v === "0" ? "" : v}</i>`).join("")}</span>`;
+      $("deals").innerHTML = shown.map((s) => {
+        const where = cap(s.dist === 0 ? t("basin.deal.on") : t("basin.deal.away", { d: s.dist }));
+        return `<li${sel && sel.i === s.i ? ' class="on"' : ""}><button type="button" class="pick-deal" data-i="${s.i}" title="${s.L}|${s.F}"
+            aria-label="${t("basin.deal.title")}: ${where}">${row("A", s.L)}${row("B", s.F)}<span class="where">${where}</span></button>
+          <a class="play" href="game.html?deal=${s.L + s.F}" title="${t("basin.play")}" aria-label="${t("basin.play")}">${PLAY}</a></li>`;
+      }).join("") || `<li class="empty">${t("basin.none")}</li>`;
+      $("deals-more").hidden = shown.length === hits.length;
+      $("deals-more").textContent = t("basin.more", { n: hits.length });
     }
 
     function renderSel() {
       const box = $("sel");
-      document.querySelectorAll("#deals button").forEach((b) => b.classList.toggle("on", sel && +b.dataset.i === sel.i));
+      document.querySelectorAll("#deals li").forEach((li) => {
+        const b = li.querySelector("button[data-i]");
+        li.classList.toggle("on", !!(sel && b && +b.dataset.i === sel.i));
+      });
       if (!sel) { box.hidden = true; return; }
       const s = sel;
       const deal = s.L + s.F;
@@ -286,6 +308,8 @@ if (typeof module !== "undefined" && module.exports) {
       B = BASINS.find((b) => b.n === n) || BASINS[0];
       M = BasinModel.build(B, d3);
       sel = null;
+      list.d = null;
+      list.all = false;
       hoverI = -1;
       layout();
       draw();
@@ -377,14 +401,25 @@ if (typeof module !== "undefined" && module.exports) {
     }
 
     function init() {
-      const pick = (n) => { if (n !== B.n) { message(null); show(n); updateURL(); } };
+      const pick = (n) => {
+        if (n === B.n) return;
+        message(null);
+        $("deal").value = list.q = "";
+        show(n);
+        updateURL();
+      };
       $("pick").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) pick(+b.dataset.n); });
       // a row of the catalog (at the bottom) draws its orbit above, and brings it into view
       $("catalog").addEventListener("click", (e) => {
         const row = !e.target.closest("a") && e.target.closest("tr[data-n]");
         if (row) { pick(+row.dataset.n); $("explore").scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth" }); }
       });
-      $("find").addEventListener("submit", (e) => { e.preventDefault(); find($("deal").value); });
+      // Enter: a whole deal is looked up (as when it is typed or pasted); a few digits only filter, so just close the keyboard
+      $("find").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (list.q.length >= 40) find($("deal").value);
+        $("deal").blur();
+      });
       $("only").addEventListener("change", () => setOnly($("only").checked));
       $("reset").addEventListener("click", () => svg.transition().duration(reduced.matches ? 0 : 500).call(zoom.transform, d3.zoomIdentity));
       $("zoom-in").addEventListener("click", () => zoomBy(1.6));
@@ -401,7 +436,28 @@ if (typeof module !== "undefined" && module.exports) {
       };
       placeSel();
       narrow.addEventListener("change", placeSel);
-      $("deals").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(+b.dataset.i, true); });
+      // a deal of the list: selected and traced in the drawing, which comes into view if it is not
+      $("deals").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-i]");
+        if (!b) return;
+        select(+b.dataset.i, true);
+        $("chart").scrollIntoView({ block: "nearest", behavior: reduced.matches ? "auto" : "smooth" });
+      });
+      $("chips").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-d]");
+        if (!b) return;
+        list.d = b.dataset.d === "" ? null : +b.dataset.d;
+        list.all = false;
+        renderDeals();
+      });
+      $("deals-more").addEventListener("click", () => { list.all = true; renderDeals(); });
+      // typing filters the list by its digits; a whole deal (40 of them) is looked up in every orbit
+      $("deal").addEventListener("input", () => {
+        list.q = $("deal").value.replace(/[^0-3]/g, "");
+        message(null);
+        renderDeals();
+        if (list.q.length >= 40) find($("deal").value);
+      });
       svg.on("pointermove", (e) => {
         if (e.buttons) return;
         const i = nearest(e);

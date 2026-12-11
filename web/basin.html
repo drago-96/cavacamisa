@@ -31,7 +31,7 @@
          padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
 
   .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 0.8rem; }
-  .intro p { margin: 0 0 0.5rem; }
+  .duo + .intro { margin-bottom: 1rem; }
   .intro b { color: var(--ink); font-weight: 600; }
   /* the two key numbers, as on the statistics page */
   .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; max-width: 26rem; margin: 0 0 1rem; }
@@ -54,8 +54,7 @@
   hr.split { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
   .explore .orbit-h { font-size: 1.15rem; margin: 0 0 0.5rem; }
   .explore .note { font-size: 0.86rem; color: var(--ink-2); margin: 0.5rem 0 0.7rem; }
-  .explore .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
-  @media (max-width: 640px) { .explore .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .explore .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
   .explore .stat { padding: 0.45rem 0.7rem; }
   .explore .stat .v { font-size: 1.3rem; }
   .explore .stat .k { font-size: 0.78rem; }
@@ -83,8 +82,11 @@
   .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
   .catalog .pick { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
   .catalog .note { font-size: 0.84rem; color: var(--ink-2); margin: 0.6rem 0 0; max-width: 60rem; }
-  .find { display: flex; gap: 0.4rem; margin: 0 0 0.6rem; }
-  .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
+  .find { position: relative; margin: 0 0 0.6rem; }
+  .find svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; fill: none;
+              stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; pointer-events: none; }
+  .find input { width: 100%; height: 40px; padding: 0 0.7rem 0 2.1rem; border: 1px solid var(--border); border-radius: 8px;
+                background: var(--page); font-size: 0.86rem; }
   .msg { font-size: 0.86rem; margin: 0 0 0.7rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--page);
          border: 1px solid var(--border); }
 
@@ -156,7 +158,10 @@
   .bkey { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.76rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .bkey i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); margin-right: 0.3rem; }
   .bkey i.on { background: var(--loop); }
-  #basin-card hr.split { margin: 0.8rem 0; }
+  .basin { border-top: 1px solid var(--hairline); margin-top: 0.8rem; padding-top: 0.8rem; }
+  .basin h3 { font-size: 1rem; margin: 0 0 0.4rem; }
+  .basin #basin-num p { font-size: 0.86rem; color: var(--ink-2); margin: 0.5rem 0 0.8rem; max-width: 52rem; }
+  .basin .note { margin: 0.3rem 0 0; }
   .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.6rem; }
   .stat .v { font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
   .stat .k { font-size: 0.72rem; color: var(--ink-2); }
@@ -168,17 +173,37 @@
   .actions .btn { text-decoration: none; color: var(--ink); }
   .actions .btn.primary { color: var(--surface); }
   .actions .soon { font-size: 0.8rem; color: var(--ink-2); align-self: center; }
-  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 0.25rem 0.5rem; align-items: center; font-size: 0.8rem;
-          font-variant-numeric: tabular-nums; margin: 0.4rem 0 0.8rem; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 0.35rem 0.6rem; align-items: center; font-size: 0.8rem;
+          font-variant-numeric: tabular-nums; margin: 0.5rem 0 0.2rem; }
   .bars .lbl { color: var(--ink-2); }
-  .bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--ink); min-width: 2px; }
+  .bars .bar { height: 10px; border-radius: 0 4px 4px 0; background: var(--loop); min-width: 2px; }
   .bars .zero { height: 10px; }
-  .deal-list { max-height: 15.5rem; overflow: auto; border-top: 1px solid var(--hairline); margin: 0 -0.3rem; }
-  .deal-list button { display: flex; width: 100%; justify-content: space-between; gap: 0.5rem; border: 0; background: none;
-                      color: var(--ink); cursor: pointer; padding: 0.28rem 0.3rem; font: 0.74rem var(--mono); text-align: left;
-                      border-bottom: 1px solid var(--hairline); }
-  .deal-list button:hover, .deal-list button.on { background: var(--page); }
-  .deal-list button span:last-child { color: var(--ink-2); font-family: system-ui, sans-serif; white-space: nowrap; }
+  .list-h { font-size: 0.95rem; margin: 0 0 0.5rem; }
+  /* filters: one chip per distance */
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.4rem; }
+  .chips button { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer;
+                  font: inherit; font-size: 0.78rem; padding: 0.3rem 0.65rem; font-variant-numeric: tabular-nums; }
+  .chips button:hover { border-color: var(--axis); }
+  .chips button[aria-pressed="true"] { background: var(--page); border-color: var(--ink-2); font-weight: 600; }
+  /* each deal as its two hands of tiles (A above B); the row selects it in the drawing, the round button plays it */
+  .deal-list { list-style: none; margin: 0; padding: 0; }
+  .deal-list li { display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--hairline); }
+  .deal-list li.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .deal-list .pick-deal { flex: 1; min-width: 0; display: block; border: 0; background: none; color: var(--ink); cursor: pointer;
+                          padding: 0.5rem 0.2rem 0.45rem 0.35rem; font: inherit; text-align: left; }
+  .deal-list .row { display: grid; grid-template-columns: 0.8rem repeat(20, minmax(0, 1fr)); gap: 2px; align-items: center; margin-bottom: 2px; }
+  .deal-list .row b { font-size: 0.66rem; font-weight: 600; color: var(--ink-2); }
+  .deal-list .row i { display: flex; align-items: center; justify-content: center; aspect-ratio: 5 / 7; border-radius: 2px; background: var(--v0);
+                      font: 600 9px/1 var(--mono); font-style: normal; color: var(--on-fill); }
+  .deal-list .row i.v1 { background: var(--v1); } .deal-list .row i.v2 { background: var(--v2); } .deal-list .row i.v3 { background: var(--v3); }
+  @media (max-width: 400px) { .deal-list .row i { font-size: 8px; } }
+  .deal-list .where { display: block; font-size: 0.76rem; color: var(--ink-2); margin-top: 0.2rem; }
+  .deal-list .play { flex: none; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-right: 0.2rem;
+                     border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--ink); }
+  .deal-list .play:hover { border-color: var(--axis); text-decoration: none; }
+  .deal-list .play svg { width: 13px; height: 13px; fill: currentColor; margin-left: 2px; }
+  .deal-list .empty { padding: 0.6rem 0.2rem; font-size: 0.84rem; color: var(--ink-2); border: 0; }
+  .btn.more { width: 100%; margin-top: 0.7rem; justify-content: center; }
 </style>
 </head>
 <body data-t-title="nav.basin">
@@ -190,8 +215,9 @@
 
 <div class="wrap">
   <div class="head"><h1 data-t="nav.basin"></h1></div>
-  <div class="intro" id="intro"></div>
+  <p class="intro" id="intro"></p>
   <div class="duo" id="duo"></div>
+  <p class="intro" data-t="basin.intro2"></p>
 
   <div class="layout">
     <!-- the orbits to pick from, the picked one's numbers and its constellation -->
@@ -219,27 +245,34 @@
         <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg><span data-t="basin.key.orbit"></span></span>
         <span class="hint" id="hint"></span>
       </div>
+      <!-- the basin: how many of its positions games reach, and the switch that fades the others -->
+      <div class="basin">
+        <h3 data-t="basin.b.h"></h3>
+        <div id="basin-num"></div>
+        <label class="switch"><input type="checkbox" id="only" checked> <span data-t="basin.only"></span></label>
+        <p class="note" data-t="basin.only.note"></p>
+      </div>
       <details class="fold"><summary data-t="basin.how.h"></summary><p data-t="basin.about.p2"></p><p data-t="basin.about.p3"></p></details>
     </section>
 
     <aside class="side" id="side">
       <section class="card sel" id="sel" hidden></section>
-      <section class="card" id="basin-card">
-        <h2 data-t="basin.b.h"></h2>
-        <div id="basin-num"></div>
+      <!-- how the starting deals reach the orbit, then the deals themselves: a search (typing filters the list, a whole
+           deal is looked up in every orbit), one chip per distance, the first few as card tiles, the rest on demand -->
+      <section class="card" id="reach">
+        <h2 data-t="basin.reach.h"></h2>
+        <p id="reach-note"></p>
+        <div class="bars" id="bars"></div>
         <hr class="split">
-        <label class="switch"><input type="checkbox" id="only" checked> <span data-t="basin.only"></span></label>
-        <p data-t="basin.only.note"></p>
-      </section>
-      <section class="card">
-        <h2 data-t="basin.deals.h"></h2>
-        <form class="find" id="find" autocomplete="off">
-          <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">
-          <button class="btn" type="submit" data-t="basin.find"></button>
+        <h3 class="list-h" data-t="basin.s.deals"></h3>
+        <form class="find" id="find" role="search" autocomplete="off">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+          <input type="search" id="deal" spellcheck="false" enterkeyhint="search" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">
         </form>
         <div class="msg" id="msg" hidden></div>
-        <div class="bars" id="bars"></div>
-        <div class="deal-list" id="deals"></div>
+        <div class="chips" id="chips" role="group" data-t-attr="aria-label=basin.chips.aria"></div>
+        <ul class="deal-list" id="deals"></ul>
+        <button type="button" class="btn more" id="deals-more" hidden></button>
       </section>
     </aside>
   </div>
