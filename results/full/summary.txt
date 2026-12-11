@@ -1,0 +1,11 @@
+rule empty
+shards 4096
+of_shards 4096
+masks 5586853480
+all_masks 5586853480
+games 193584473082000
+A 96195576729929
+B 97388896351909
+loop 162
+limit 0
+stopped 0

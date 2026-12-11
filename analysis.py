@@ -34,10 +34,21 @@ def _to_array(hist):
     return a
 
 
+def is_merged(run_dir):
+    """True for the output of orchestrate.py merge (e.g. results/full): no plan.json, one
+    summary.txt, records.txt and two histograms for the whole run."""
+    return not os.path.exists(os.path.join(run_dir, "plan.json")) and os.path.exists(os.path.join(run_dir, "summary.txt"))
+
+
 def run_records(run_dir, shards=None):
     """Every line of records.txt in the checkpointed shards of a run (or only in the
     shard indices `shards`), as (deal number, deal, outcome, steps, captures): all
-    infinite deals and the finite games with at least 4096 steps or 1024 captures."""
+    infinite deals and the finite games with at least 4096 steps or 1024 captures.
+    run_dir can also be a merged folder (is_merged), without `shards`."""
+    if is_merged(run_dir):
+        assert shards is None, "a merged run has no shards"
+        return [(int(i), d, o, int(s), int(c)) for i, d, o, s, c in
+                (line.split() for line in open(os.path.join(run_dir, "records.txt")))]
     plan = O.load_plan(run_dir)
     want = None if shards is None else set(shards)
     out = []
@@ -137,8 +148,19 @@ def load_run(run_dir, shards=None):
     limit, stopped, games}, steps and captures (numpy arrays: index = steps or
     captures, value = number of finished games) and records (every line of
     records.txt as (deal number, deal, outcome, steps, captures)). The masks are in
-    colex order, so a partial run is a biased sample.
+    colex order, so a partial run is a biased sample. run_dir can also be a merged
+    folder (is_merged, e.g. results/full): then plan is None and `shards` must be None.
     """
+    if is_merged(run_dir):
+        assert shards is None, "a merged run has no shards"
+        s = O.read_summary(os.path.join(run_dir, "summary.txt"))
+        steps, caps = {}, {}
+        _read_hist(os.path.join(run_dir, "steps_hist.csv"), steps)
+        _read_hist(os.path.join(run_dir, "captures_hist.csv"), caps)
+        return dict(plan=None, shards=s["shards"], masks=s["masks"], fraction=s["masks"] / s["all_masks"],
+                    space=s["all_masks"] * O.NPAT,
+                    counts={k: s[k] for k in ("A", "B", "loop", "limit", "stopped", "games")},
+                    steps=_to_array(steps), captures=_to_array(caps), records=run_records(run_dir))
     plan = O.load_plan(run_dir)
     want = None if shards is None else set(shards)
     counts = dict.fromkeys(("A", "B", "loop", "limit", "stopped", "games"), 0)

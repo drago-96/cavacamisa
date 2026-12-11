@@ -6,7 +6,9 @@
        [--known-only] [--long N] [--artifact [--url URL]]
                                                    only known_cycles.txt (+ N long games); for a claude.ai artifact
   ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
-  ./viz.py hist [--dir runs/full] [--out figures]  game lengths (steps, captures): PNGs + summary
+  ./viz.py hist [--dir results/full] [--out figures]
+                                                   game lengths (steps, captures): PNGs + summary; --dir is a
+                                                   merged run (tracked) or a run folder such as runs/full
   ./viz.py wins [--dir runs/random] [--by 1] [--out figures]
                                                    P(A wins) by A's court cards, from cvc_sample: PNGs + table
   ./viz.py nearmiss [--runs runs/full] [--sample runs/random] [--controls 10] [--no-search]
@@ -306,6 +308,7 @@ def hist_figure(run, name):
     n = np.arange(len(h))
     S = A.survival(h) / N
     fit_cov = A.fit_longest(fit, N)
+    done = run["fraction"] >= 1  # the whole space: no "so far", one level line
     x_end = max(st["max"], A.fit_longest(fit, space)) * 1.04
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.6), dpi=150)
@@ -338,12 +341,14 @@ def hist_figure(run, name):
     xs = np.linspace(fit["lo"], x_end, 300)
     ax2.semilogy(xs, np.exp(fit["a"] - fit["decay"] * xs), color=C["ink2"], lw=1.1, ls=(0, (5, 3)),
                  label=f"exponential fit (n = {fit['lo']:,}–{fit['hi']:,}): halves every {fit['halving']:.1f} {L['unit']}")
-    for y, text, k, va in ((1 / N, f"1 game in the part covered so far ({sci(N)})", 1.6, "bottom"),
-                           (1 / space, f"1 game in the whole space ({sci(space)} deals)", 1 / 1.6, "top")):
+    levels = [(1 / space, f"1 game in the whole space ({sci(space)} deals)", 1 / 1.6, "top")]
+    if not done:
+        levels.insert(0, (1 / N, f"1 game in the part covered so far ({sci(N)})", 1.6, "bottom"))
+    for y, text, k, va in levels:
         ax2.axhline(y, color=C["axis"], lw=0.8, ls=":")
         ax2.text(x_end * 0.01, y * k, text, fontsize=7.5, color=C["ink2"], va=va)
     ax2.plot([st["max"]], [1 / N], "o", ms=4.5, color=C["ink"])
-    ax2.annotate(f"longest so far: {st['max']:,}", (st["max"], 1 / N), xytext=(-6, -14), textcoords="offset points",
+    ax2.annotate(f"longest: {st['max']:,}" if done else f"longest so far: {st['max']:,}", (st["max"], 1 / N), xytext=(-6, -14), textcoords="offset points",
                  ha="right", fontsize=7.5, color=C["ink"])
     ax2.set_ylim(1 / space / 40, 1.6)
     ax2.set_title(f"Share of games lasting at least n {L['unit']}", loc="left", fontsize=9.5, color=C["ink"])
@@ -353,11 +358,12 @@ def hist_figure(run, name):
 
     counts = run["counts"]
     fig.text(0.06, 0.965, L["title"], fontsize=11.5, fontweight="bold", color=C["ink"], va="top")
-    fig.text(0.06, 0.905, f"{N:,} finished games so far: {run['fraction']:.1%} of the masks ({counts['loop']} infinite deals "
-             "not counted). This part is the start of the colex mask order, a biased sample.",
-             fontsize=8.5, color=C["ink2"], va="top")
+    about = (f"All {N:,} finished games of the exhaustive search ({counts['loop']} infinite deals not counted)."
+             if done else f"{N:,} finished games so far: {run['fraction']:.1%} of the masks ({counts['loop']} infinite "
+             "deals not counted). This part is the start of the colex mask order, a biased sample.")
+    fig.text(0.06, 0.905, about, fontsize=8.5, color=C["ink2"], va="top")
     fig.text(0.06, 0.86, f"P(length ≥ n) falls by half every {fit['halving']:.1f} {L['unit']}. Further out the "
-             f"observed tail bends lower: the fit expects the longest covered game near {fit_cov:,.0f} {L['unit']}, "
+             f"observed tail bends lower: the fit expects the longest {'' if done else 'covered '}game near {fit_cov:,.0f} {L['unit']}, "
              f"the longest is {st['max']:,}.", fontsize=8.5, color=C["ink2"], va="top")
     return fig, st, fit
 
@@ -378,7 +384,8 @@ def cmd_hist(a):
         print(path)
         rows[name] = dict(st, halving=fit["halving"], fit=f"{fit['lo']}-{fit['hi']}",
                           naive=A.fit_longest(fit, run["space"]))
-    print(f"\n{run['shards']} shards, {run['fraction']:.2%} of the masks (biased: colex order), "
+    biased = "" if run["fraction"] >= 1 else " (biased: colex order)"
+    print(f"\n{run['shards']} shards, {run['fraction']:.2%} of the masks{biased}, "
           f"{run['counts']['games']:,} deals of {run['space']:,}")
     fmt = dict(games="{:,}", mean="{:.2f}", median="{:,}", p99="{:,}", p999="{:,}", max="{:,}",
                halving="{:.1f}", fit="{}", naive="{:,.0f}")
@@ -765,7 +772,8 @@ def main():
     p.add_argument("--no-search", action="store_true", help="only the cycles of known_cycles.txt and the run")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
     p = sub.add_parser("hist")
-    p.add_argument("--dir", default=os.path.join(HERE, "runs", "full"), help="run folder")
+    p.add_argument("--dir", default=os.path.join(HERE, "results", "full"),
+                   help="merged run (orchestrate.py merge) or run folder")
     p.add_argument("--out", default=os.path.join(HERE, "figures"))
     a = ap.parse_args()
     {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins,

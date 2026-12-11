@@ -6,7 +6,7 @@
   ./orchestrate.py run    --dir runs/full [--threads 10] [--hours 8]
   ./orchestrate.py run    --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
   ./orchestrate.py status --dir runs/full
-  ./orchestrate.py merge  --dir runs/full                      # totals + infinite deals by cycle
+  ./orchestrate.py merge  --dir runs/full                      # totals, records + infinite deals by cycle
   ./orchestrate.py check  --dir runs/full                      # consistency + infinite deals vs basins
 
 The space is the 5,586,853,480 court-card masks (x 34,650 value patterns each).
@@ -147,13 +147,14 @@ def cmd_merge(a):
 
     plan = load_plan(a.dir)
     counts, steps, caps = Counter(), Counter(), Counter()
-    loops, longest, masks = [], [], 0
+    loops, longest, records, masks, shards = [], [], [], 0, 0
     for i, sh in enumerate(plan["shards"]):
         s, done, _ = shard_state(a.dir, i, sh)
         if s is None:
             continue
         masks += done
-        for k in ("A", "B", "loop", "stopped"):
+        shards += 1
+        for k in ("A", "B", "loop", "limit", "stopped"):
             counts[k] += s[k]
         d = shard_dir(a.dir, i)
         for name, hist in (("steps_hist.csv", steps), ("captures_hist.csv", caps)):
@@ -162,6 +163,9 @@ def cmd_merge(a):
                 hist[int(x)] += int(c)
         for line in open(os.path.join(d, "records.txt")):
             idx, deal, outcome, st, cp = line.split()
+            if int(idx) >= s["next_rank"] * NPAT:  # past the checkpoint
+                continue
+            records.append((int(idx), line))
             if outcome == "loop":
                 loops.append(deal)
             else:
@@ -177,6 +181,14 @@ def cmd_merge(a):
             f.write(name.split("_")[0] + ",count\n")
             for x in sorted(hist):
                 f.write(f"{x},{hist[x]}\n")
+    # summary.txt and records.txt in the shards' format, so analysis.load_run reads this folder as a run
+    all_masks = sum(sh["count"] for sh in plan["shards"])
+    with open(os.path.join(out, "summary.txt"), "w") as f:
+        f.write(f"rule {plan['rule']}\nshards {shards}\nof_shards {len(plan['shards'])}\nmasks {masks}\n"
+                f"all_masks {all_masks}\ngames {games}\n")
+        f.write("".join(f"{k} {counts[k]}\n" for k in ("A", "B", "loop", "limit", "stopped")))
+    with open(os.path.join(out, "records.txt"), "w") as f:
+        f.write("".join(line for _, line in sorted(records)))
 
     by_cycle = {}
     for deal in loops:
@@ -199,7 +211,9 @@ def cmd_merge(a):
         print("longest finite games:")
         for st, deal, outcome, cp in sorted(longest, reverse=True)[:5]:
             print(f"  {deal} {outcome} steps={st} captures={cp}")
-    print(f"infinite deals: {len(loops)} in {len(by_cycle)} cycles -> {out}/infinite.txt")
+    print(f"infinite deals: {len(loops)} in {len(by_cycle)} cycles -> {out}/infinite.txt (numbered by cycle id, "
+          "not as in infinite/known_cycles.txt)")
+    print(f"totals, histograms and records -> {out}/ (analysis.load_run reads it)")
 
 
 def check_shard(d, sh, s, plan, bad):
