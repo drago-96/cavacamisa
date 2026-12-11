@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Writes reference.py results as JSON lines, for test_engine.mjs.
 
-  python3 web/tests/make_fixture.py [--random N] [--seed S] [--runs runs/full] > fixture.txt
+  python3 web/tests/make_fixture.py [--random N] [--seed S] [--runs results/full] > fixture.txt
 
 Deals: N random deals, every deal of infinite/known_cycles.txt and, if a run
-folder is given and exists, its infinite deals and long games (records.txt).
+folder (orchestrate.py's, or its merged results) is given and exists, its infinite deals and
+long games (records.txt).
 Each deal is played under both rules.
 """
 import argparse
@@ -33,7 +34,8 @@ def main():
         if line.strip() and not line.startswith("#"):
             deals.append(line.split()[0])
     if a.runs and os.path.isdir(a.runs):
-        for path in sorted(glob.glob(os.path.join(a.runs, "shard_*", "records.txt"))):
+        paths = sorted(glob.glob(os.path.join(a.runs, "shard_*", "records.txt"))) or glob.glob(os.path.join(a.runs, "records.txt"))
+        for path in paths:
             deals += [line.split()[1] for line in open(path)]
 
     for deal in dict.fromkeys(deals):  # unique, in order

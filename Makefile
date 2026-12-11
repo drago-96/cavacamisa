@@ -54,7 +54,7 @@ vendor: web/vendor/d3.min.js
 
 # Cross-check the web pages' engine (web/cvc.js) against reference.py; needs node.
 test-web: cvc_check
-	python3 web/tests/make_fixture.py --random 10000 --runs runs/full > .test_web.txt
+	python3 web/tests/make_fixture.py --random 10000 --runs results/full > .test_web.txt
 	node web/tests/test_engine.mjs .test_web.txt
 	rm -f .test_web.txt
 	.venv/bin/python viz.py site --out .test_site > /dev/null
@@ -62,7 +62,7 @@ test-web: cvc_check
 	node web/tests/test_nav.mjs .test_site
 	node web/tests/test_nearmiss.mjs .test_site
 	node web/tests/test_stats.mjs .test_site
-	node web/tests/test_eval.mjs .test_site runs/position/formula_density.json
+	node web/tests/test_eval.mjs .test_site results/position/formula_density.json
 	node web/tests/test_i18n.mjs .test_site
 	rm -rf .test_site
 

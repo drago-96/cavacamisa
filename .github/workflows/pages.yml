@@ -1,0 +1,50 @@
+# The website on GitHub Pages: on every push to master, build it from the tracked results
+# (./viz.py site reads results/full, results/random, results/position), check it with
+# make test-web, and publish it. Needs Settings > Pages > Source: GitHub Actions.
+name: Website
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Python environment (the site needs only numpy)
+        run: python -m venv .venv && .venv/bin/pip install numpy
+      - name: Test the pages (engine, basins, links, near-misses, statistics, languages)
+        run: make test-web
+      - name: Build the site
+        run: .venv/bin/python viz.py site --out _site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

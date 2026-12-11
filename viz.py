@@ -185,7 +185,7 @@ def cmd_site(a):
     shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
     long_games = a.long if a.long is not None else 0 if a.known_only else 3
-    data, basins = site_data(a.runs, a.known_only, long_games, a.sample, os.path.join(HERE, "runs", "position"))
+    data, basins = site_data(a.runs, a.known_only, long_games, a.sample, a.position)
     if a.artifact:
         # index.html routes the other pages by #hash (web/nav.js); D3 comes from the CDN only.
         data["artifact"] = True
@@ -770,8 +770,11 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("site")
     p.add_argument("--out", default=os.path.join(HERE, "site"))
-    p.add_argument("--runs", default=os.path.join(HERE, "runs", "full"), help="run folder for new cycles and long games")
-    p.add_argument("--sample", default=os.path.join(HERE, "runs", "random"), help="cvc_sample output, for random deals")
+    # by default the tracked results/ (copies of runs/full/merged, runs/random, runs/position): GitHub builds from them
+    p.add_argument("--runs", default=os.path.join(HERE, "results", "full"), help="run folder (or its merge) for new cycles and long games")
+    p.add_argument("--sample", default=os.path.join(HERE, "results", "random"), help="cvc_sample output, for random deals")
+    p.add_argument("--position", default=os.path.join(HERE, "results", "position"),
+                   help="./position.py formula output (formula_density.json), for the density evaluation")
     p.add_argument("--known-only", action="store_true", help="only the cycles of infinite/known_cycles.txt, no run data")
     p.add_argument("--long", type=int, help="how many of the run's longest finite games to offer (default 3, 0 with --known-only)")
     p.add_argument("--artifact", action="store_true", help="build for a claude.ai artifact (hash routing, D3 from the CDN)")

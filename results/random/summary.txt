@@ -1,0 +1,9 @@
+rule empty
+seed 2026
+games 1000000000
+A 496921089
+B 503078911
+loop 0
+over 0
+threads 10
+seconds 80.6

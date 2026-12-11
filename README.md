@@ -175,7 +175,11 @@ infinite deal and every finite game with at least 4096 steps or 1024 captures.
 files, plus `infinite.txt` (the infinite deals grouped by cycle). `results/full/`
 holds the merged output of the full search (148 KB). `analysis.load_run` reads a
 merged folder like a run folder; the 4096 shards themselves (180 MB) are not in
-the repository.
+the repository. The website's other inputs are here too: `results/random/` (the 10⁹
+random deals of `./cvc_sample --games=1e9 --seed=2026`) and
+`results/position/formula_density.json` (`./position.py formula`), so `./viz.py site`
+builds it from the repository alone, as GitHub does on every push to master
+(`.github/workflows/pages.yml`).
 
 ## How it works
 
