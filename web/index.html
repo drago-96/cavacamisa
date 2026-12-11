@@ -27,14 +27,21 @@
   .hero .lead { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 1rem; }
   .hero p { margin: 0 0 0.7rem; }
   .hero .legend { margin-bottom: 0.5rem; }
-  .deal-demo { display: flex; flex-wrap: wrap; gap: 2px; margin: 0.9rem 0 0.2rem; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .rules { margin: 0 0 0.7rem; }
+  .rules summary { cursor: pointer; font-weight: 600; width: max-content; }
+  .rules[open] summary { margin-bottom: 0.45rem; }
+  /* the 2017 deal: A's hand above B's, 20 tiles each, narrower on phones */
+  .deal-demo { display: flex; flex-direction: column; gap: 5px; margin: 0.9rem 0 0.5rem; }
+  .demo-hand { display: grid; grid-template-columns: 1.1rem repeat(20, minmax(0, 20px)); gap: 3px; align-items: center; }
+  .demo-hand b { font-size: 0.85rem; font-weight: 650; color: var(--ink-2); }
+  .demo-hand .tile { width: 100%; height: auto; aspect-ratio: 20 / 28; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
   .grid h2, section > h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
   .grid p { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.92rem; }
   .links { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.92rem; }
   .glance h2, .story h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
   .glance .tiles { margin-bottom: 1.5rem; }
-  .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+  .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
   .timeline { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
   .timeline li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-top: 1px solid var(--hairline); }
   .timeline li:first-child { border-top: 0; padding-top: 0; }
@@ -57,19 +64,19 @@
 <header class="topbar">
   <a class="brand" href="index.html" aria-current="page">cavacamisa</a>
   <nav><a href="game.html" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
-  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span data-t="nav.github"></span></a>
 </header>
 
 <div class="wrap">
   <div class="hero">
     <h1>Cavacamisa</h1>
     <p class="lead" data-t="home.lead"></p>
-    <p id="project"></p>
+    <div id="project"></div>
     <div class="deal-demo" id="demo" aria-hidden="true"></div>
     <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i><span data-t="home.ace"></span></span>
       <span><i class="swatch v2"></i><span data-t="home.two"></span></span><span><i class="swatch v3"></i><span data-t="home.three"></span></span></div>
     <p><a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a></p>
-    <p data-t="home.rules"></p>
+    <details class="rules"><summary data-t="home.rules.h"></summary><div data-t="home.rules"></div></details>
   </div>
 
   <section class="glance" id="glance" hidden>
@@ -187,8 +194,8 @@
   });
 
   const deal = "0030202030310000031000100200002000000010";
-  document.getElementById("demo").innerHTML = [...deal].map((v, i) =>
-    (i === 20 ? '<span style="width:10px"></span>' : "") + `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
+  document.getElementById("demo").innerHTML = ["A", "B"].map((p, k) => `<div class="demo-hand"><b>${p}</b>`
+    + [...deal.slice(20 * k, 20 * k + 20)].map((v) => `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("") + "</div>").join("");
   render();
 
   // The parts of the page that come from the data.

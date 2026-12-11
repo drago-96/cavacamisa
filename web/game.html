@@ -67,13 +67,15 @@
   .player .turn { visibility: hidden; font-size: 0.72rem; font-weight: 600; color: var(--surface); background: var(--ink);
                   border-radius: 4px; padding: 0.05rem 0.4rem; }
   .player.to-play .turn { visibility: visible; }
-  .hand { display: flex; gap: 2px; min-height: var(--th); margin: 0.35rem 0; }
+  /* --rows (game.js): 1 where 40 tiles fit in a row, more on phones, so the table keeps its height as hands grow */
+  .hand { --rg: 3px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--rg) 2px; min-height: calc(var(--rows, 1) * (var(--th) + var(--rg)) - var(--rg)); margin: 0.35rem 0; }
+  body.compare .hand { --rg: 11px; }  /* room for the dot over a moved card */
   .felt { position: relative; display: flex; align-items: center; justify-content: center; min-height: calc(var(--th) * 2.4);
           margin: 0.9rem 0; border: 1.5px dashed var(--hairline); border-radius: 12px; background: var(--page); }
   .felt .empty { position: absolute; color: var(--ink-2); font-size: 0.85rem; }
   .felt .owed { position: absolute; right: 0.7rem; bottom: 0.45rem; font-size: 0.78rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .felt .owed b { color: var(--ink); }
-  .pile { display: flex; align-items: center; padding: 0.5rem 1rem; }
+  .pile { display: flex; flex-wrap: wrap; row-gap: 0.3rem; align-items: center; padding: 0.5rem 1rem; }
   .pile .tile + .tile { margin-left: calc(var(--tw) * -0.28); }
   .table .tile { position: relative; flex: none; width: var(--tw); height: var(--th); border-radius: calc(var(--tw) * 0.18);
                  font-size: calc(var(--tw) * 0.58); box-shadow: 0 0 0 1px var(--surface); will-change: transform; }
@@ -83,10 +85,10 @@
   .table .tile.won { animation: won 0.9s ease-out; }
   @keyframes won { 0%, 40% { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3px var(--ink); } 100% { box-shadow: 0 0 0 1px var(--surface); } }
   .table-note { font-size: 0.78rem; color: var(--ink-2); margin: 0.5rem 0 0; }
-  .narration { min-height: 2.8em; margin: 0.2rem 0 0; font-size: 0.98rem; }
+  .narration { min-height: 3em; margin: 0.2rem 0 0; font-size: 0.98rem; }  /* two lines: the buttons below stay put */
 
   /* ---- transport */
-  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.7rem; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
               border: 1px solid var(--border); background: var(--surface); border-radius: 8px; cursor: pointer; padding: 0; color: var(--ink); }
   .icon-btn:hover { border-color: var(--axis); }
@@ -117,6 +119,29 @@
   .caption { font-size: 0.78rem; color: var(--ink-2); margin: 0.6rem 0.25rem 0 0; }
 
   @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } }
+  /* ---- phones: the choice of a game on top (presets; a random game and copy link side by side), then the game
+     (the table, then its buttons, above the text that changes length), the summary, the deal box with the rule,
+     the tricks overview. The form, .layout and .main step aside (display: contents) so their parts can be ordered. */
+  @media (max-width: 640px) {
+    .wrap { display: flex; flex-wrap: wrap; gap: 1rem 0.5rem; }
+    .layout, .main, .controls { display: contents; }
+    .wrap > *, .layout > *, .main > *, .controls > * { flex: 1 1 100%; min-width: 0; }
+    .controls select { order: 0; max-width: none; }
+    #random, #copy { order: 1; flex: 1 1 0; margin-top: -0.5rem; }
+    .compare-bar { order: 2; }
+    .table { order: 3; }
+    .play-card { order: 4; display: flex; flex-direction: column; }
+    .summary { order: 5; }
+    .controls #deal { order: 6; flex: 1 1 0; }
+    .controls .btn.primary { order: 6; flex: none; }
+    .error { order: 6; margin: -0.5rem 0 0; }
+    .controls .seg { order: 7; height: auto; margin-top: -0.5rem; }
+    .controls .seg label { flex: 1; justify-content: center; text-align: center; padding: 0.4rem 0.6rem; line-height: 1.25; }
+    .side { order: 8; }
+    .play-card .transport { order: -1; margin-top: 0; }
+    .keys { display: none; }
+  }
+
   /* ---- compare mode (?vs=): two games, the table shows one */
   body.compare .layout { grid-template-columns: minmax(0, 1fr) 640px; }
   @media (max-width: 1180px) { body.compare .layout { grid-template-columns: minmax(0, 1fr); } }
@@ -142,13 +167,24 @@
   body.has-eval .table > :not(.evalbar) { grid-column: 2; }
   .evalbar { grid-column: 1; grid-row: 1 / 6; position: relative; display: flex; flex-direction: column; min-height: 8rem;
              border-radius: 6px; overflow: hidden; background: var(--win-b); cursor: help; }
-  .evalbar .ev-a { flex: none; height: 50%; background: var(--win-a); transition: height 0.35s ease-out; }
+  .evalbar .ev-a { flex: none; height: calc(var(--ev, 0.5) * 100%); background: var(--win-a); transition: height 0.35s ease-out, width 0.35s ease-out; }
   .evalbar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--surface); opacity: 0.75; }
   .evalbar .ev-num { position: absolute; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 700;
                      color: var(--surface); font-variant-numeric: tabular-nums; }
   .evalbar .ev-num.top { top: 5px; }
   .evalbar .ev-num.bottom { bottom: 5px; }
   @media (prefers-reduced-motion: reduce) { .evalbar .ev-a { transition: none; } }
+  /* phones: the bar lies under the cards, A's share from the left, so the hands get the whole width */
+  @media (max-width: 640px) {
+    body.has-eval .table { grid-template-columns: minmax(0, 1fr); }
+    body.has-eval .table > :not(.evalbar) { grid-column: 1; }
+    .evalbar { grid-row: 6; flex-direction: row; min-height: 0; height: 18px; margin: 0.5rem 0 0.2rem; }
+    .evalbar .ev-a { height: auto; width: calc(var(--ev, 0.5) * 100%); }
+    .evalbar::after { top: 0; bottom: 0; left: 50%; right: auto; width: 1px; height: auto; }
+    .evalbar .ev-num { top: 0; bottom: 0; left: auto; right: auto; line-height: 18px; }
+    .evalbar .ev-num.top { top: 0; left: 6px; }
+    .evalbar .ev-num.bottom { bottom: 0; right: 6px; }
+  }
   .eval-model { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: 0.55rem;
     font-size: 0.8rem; color: var(--ink-2); }
   .eval-model .seg { height: 28px; }
@@ -160,7 +196,7 @@
 <header class="topbar">
   <a class="brand" href="index.html">cavacamisa</a>
   <nav><a href="game.html" aria-current="page" data-t="nav.game"></a><a href="stats.html" data-t="nav.stats"></a><a href="basin.html" data-t="nav.basin"></a><a href="nearmiss.html" data-t="nav.nearmiss"></a></nav>
-  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener" data-t="nav.github"></a>
+  <a class="repo" href="https://github.com/drago-96/cavacamisa" target="_blank" rel="noopener"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span data-t="nav.github"></span></a>
 </header>
 
 <div class="wrap">
@@ -217,12 +253,12 @@
         </div>
       </section>
 
-      <section class="card">
+      <section class="card play-card">
         <p class="narration" id="narration"></p>
         <input class="scrub" type="range" id="scrub" min="0" value="0" data-t-attr="aria-label=game.scrub.aria">
         <div class="status-row"><div class="status" id="status"></div>
           <div class="keys" data-t="game.keys"></div></div>
-        <div class="transport" style="margin-top: 0.7rem">
+        <div class="transport">
           <button class="icon-btn" id="b-start" data-t-attr="title=game.b.start"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
           <button class="icon-btn" id="b-ptrick" data-t-attr="title=game.b.ptrick"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
           <button class="icon-btn" id="b-pcard" data-t-attr="title=game.b.pcard"><svg viewBox="0 0 16 16"><path d="M11 2v12L4 8z"/></svg></button>

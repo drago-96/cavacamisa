@@ -18,28 +18,38 @@ const CVC_STRINGS = {
 
   // index.html
   "home.lead": {
-    en: "A card game with no choices. Some deals never end.",
-    it: "Un gioco di carte senza scelte. Alcune partite durano all’infinito.",
+    en: "A card game with no choices. Yet some games never end.",
+    it: "Un gioco di carte senza scelte. Eppure alcune partite non finiscono mai.",
   },
   "home.project": {
-    en: (a, f) => `Cavacamisa is the Italian beggar-my-neighbour: the deal decides everything.
-      Counting cards by value, there are <b>193,584,473,082,000</b> possible deals. ${a.done
-        ? `<b>We played every one of them.</b> Just ${f.num(a.inf)} never end.`
-        : "The goal: play every one, find all the infinite games and measure how long the rest last."}`,
-    it: (a, f) => `Cavacamisa è la versione italiana di <i lang="en">beggar-my-neighbour</i>: decide tutto la mescolata.
-      Contando le carte per valore, le mescolate possibili sono <b>193.584.473.082.000</b>. ${a.done
-        ? `<b>Le abbiamo giocate tutte.</b> Solo ${f.num(a.inf)} non finiscono mai.`
-        : "L’obiettivo: giocarle tutte, trovare ogni partita infinita e misurare quanto durano le altre."}`,
+    en: (a, f) => `<p>Cavacamisa, also known as <i lang="it">straccia camicia</i>, is the Italian beggar-my-neighbour: a card game
+      in which everything depends on how the cards are dealt.</p>
+      <p>Counting only the aces, twos and threes, since all the other cards are alike, there are
+      <b>193,584,473,082,000</b> possible deals.</p>
+      <p>${a.done ? `<b>We analysed them all.</b> Only ${f.num(a.inf)} lead to games that never end.`
+        : "The goal: play every one, find all the infinite games and measure how long the rest last."}</p>`,
+    it: (a, f) => `<p>Cavacamisa, noto anche come straccia camicia, è un gioco di carte in cui tutto dipende dalla distribuzione
+      iniziale.</p>
+      <p>Se consideriamo solo assi, due e tre, perché le altre carte sono tutte equivalenti, esistono
+      <b>193.584.473.082.000</b> configurazioni iniziali possibili.</p>
+      <p>${a.done ? `<b>Le abbiamo analizzate tutte.</b> Solo ${f.num(a.inf)} generano partite infinite.`
+        : "L’obiettivo: giocarle tutte, trovare ogni partita infinita e misurare quanto durano le altre."}</p>`,
   },
+  "home.rules.h": { en: "How to play", it: "Come si gioca" },
   "home.rules": {
-    en: `<b>How to play.</b> 20 cards each, A goes first. Players take turns turning over the top card of their stack.
-      An ace, two or three demands payment: the opponent must turn over 1, 2 or 3 cards. If one of those is an ace, two or three,
-      the tables turn. If not, whoever demanded payment takes the pile, adds it under their stack in the order played and leads again.
-      Run out of cards and you lose.`,
-    it: `<b>Come si gioca.</b> 20 carte a testa, comincia A. A turno, ognuno gira la prima carta del proprio mazzetto.
-      Un asso, un due o un tre chiede un pagamento: l’avversario deve girare 1, 2 o 3 carte. Se tra queste esce un asso, un due o un tre,
-      le parti si invertono. Altrimenti chi ha chiesto il pagamento prende le carte in tavola, le mette sotto il mazzetto nell’ordine
-      in cui sono uscite e riparte. Chi resta senza carte perde.`,
+    en: `<p>Each player is dealt 20 cards, and A goes first. Taking turns, each player turns over the top card of their stack.</p>
+      <p>When an ace, a two or a three is played, the opponent must answer by playing one, two or three cards respectively.
+      If another ace, two or three turns up among them, the roles are reversed.</p>
+      <p>Otherwise, whoever played the last ace, two or three collects all the cards on the table, puts them under their
+      stack in the order they were played, and starts again.</p>
+      <p>Whoever runs out of cards loses.</p>`,
+    it: `<p>Si distribuiscono 20 carte a ciascun giocatore. Inizia il giocatore A. A turno, ciascun giocatore scopre la prima
+      carta del proprio mazzetto.</p>
+      <p>Quando viene giocato un asso, un due o un tre, l’avversario deve rispondere giocando rispettivamente una, due o tre carte.
+      Se tra queste compare un altro asso, due o tre, i ruoli si invertono.</p>
+      <p>In caso contrario, chi ha giocato l’ultima carta speciale raccoglie tutte le carte sul tavolo, le mette in fondo al
+      proprio mazzetto nell’ordine in cui sono state giocate e riprende il gioco.</p>
+      <p>Chi rimane senza carte perde.</p>`,
   },
   "home.other": { en: "0 · other cards", it: "0 · altre carte" },
   "home.ace": { en: "1 · ace", it: "1 · asso" },
@@ -49,19 +59,19 @@ const CVC_STRINGS = {
   // results at a glance
   "home.glance.h": { en: "The results at a glance", it: "I risultati in breve" },
   "home.g.deals.v": { en: (a, f) => `${f.num(a.n / 1e12, 1)} trillion`, it: (a, f) => `${f.num(a.n / 1e12, 1)} mila miliardi` },
-  "home.g.deals.k": { en: "deals, every one played to the end", it: "mescolate, tutte giocate fino in fondo" },
+  "home.g.deals.k": { en: "deals, every one played", it: "mescolate, giocate tutte" },
   "home.g.deals.s": { en: "About 19 hours on a single GPU.", it: "Circa 19 ore su una sola GPU." },
-  "home.g.inf.k": { en: "deals never end", it: "mescolate non finiscono mai" },
+  "home.g.inf.k": { en: "deals never end", it: "partite non finiscono mai" },
   "home.g.inf.s": {
     en: (a, f) => `They fall into ${f.pl(a.k, "orbit", "orbits")}: about one deal in ${f.num(a.tr, 1)} trillion.`,
     it: (a, f) => `Ricadono in ${f.pl(a.k, "orbita", "orbite")}: circa una mescolata su ${f.num(a.tr, 1)} mila miliardi.`,
   },
-  "home.g.won.k": { en: "of deals won by A, who plays first", it: "delle mescolate vinte da A, che gioca per primo" },
+  "home.g.won.k": { en: "of deals won by A, who plays first", it: "delle partite vinte da A, che gioca per primo" },
   "home.g.won.s": {
     en: (a, f) => `B wins ${f.num(a.pB, 2)}%: going first is a slight handicap.`,
     it: (a, f) => `B vince ${f.art("il", f.num(a.pB, 2))}%: iniziare è un piccolo svantaggio.`,
   },
-  "home.g.long.k": { en: "cards in the longest game", it: "carte nella partita più lunga" },
+  "home.g.long.k": { en: "cards played in the longest game", it: "carte giocate nella partita più lunga" },
   "home.g.long.s": {
     en: (a, f) => `${f.pl(a.tricks, "trick", "tricks")}, and ${a.p} wins. Watch it →`,
     it: (a, f) => `${f.pl(a.tricks, "presa", "prese")}, e vince ${a.p}. Guardala →`,
@@ -75,7 +85,7 @@ const CVC_STRINGS = {
     en: (a, f) => `${a.run ? `The longest game${a.done ? "" : " so far"}` : "A very long game"} (${f.pl(a.steps, "card", "cards")}, ${a.outcome} wins) →`,
     it: (a, f) => `${a.run ? `La partita più lunga${a.done ? "" : " finora"}` : "Una partita molto lunga"} (${f.pl(a.steps, "carta", "carte")}, vince ${a.outcome}) →`,
   },
-  "home.random": { en: "A random deal →", it: "Una mescolata a caso →" },
+  "home.random": { en: "A random deal →", it: "Una partita a caso →" },
   "home.stats": {
     en: "Does going first help? How long can a game go on? Which games last longest? What is an ace worth?",
     it: "Conviene iniziare? Quanto può durare una partita? Quali sono le più lunghe? Quanto vale un asso?",
@@ -128,7 +138,7 @@ const CVC_STRINGS = {
   "home.tl.2025.w": { en: "Dec 2025", it: "dic 2025" },
   "home.tl.2025": {
     en: "A first GPU program plays 4.8 trillion random deals and finds five more infinite games. With the 2017 one, they fall into 3 orbits.",
-    it: "Un primo programma per GPU gioca 4,8 mila miliardi di mescolate a caso e trova altre cinque partite infinite. Con quella del 2017 ricadono in 3 orbite.",
+    it: "Un primo programma per GPU gioca 4,8 mila miliardi di partite a caso e trova altre cinque partite infinite. Con quella del 2017 ricadono in 3 orbite.",
   },
   "home.tl.2026a.w": { en: "Feb 2026", it: "feb 2026" },
   "home.tl.2026a": {
@@ -182,7 +192,7 @@ const CVC_STRINGS = {
   "game.deal.aria": { en: "A deal as 40 digits. A's 20 cards first, then B's. Enter each hand from top to bottom.", it: "Una mescolata in 40 cifre. Prima le 20 carte di A, poi quelle di B. Per ogni mano, dalla cima del mazzetto al fondo." },
   "game.deal.ph": { en: "A’s 20 cards | B’s 20 cards (0–3, top first)", it: "20 carte di A | 20 carte di B (0–3, dalla cima)" },
   "game.watch": { en: "Load deal", it: "Carica" },
-  "game.random": { en: "Random deal", it: "Mescolata a caso" },
+  "game.random": { en: "Random deal", it: "Partita a caso" },
   "game.presets.aria": { en: "Example deals", it: "Partite di esempio" },
   "game.presets.head": { en: "Example deals…", it: "Partite di esempio…" },
   "game.preset": {
@@ -676,7 +686,7 @@ const CVC_STRINGS = {
   "nm.foot.wins": { en: (a, f) => `${a.p} wins (${f.num(a.n)})`, it: (a, f) => `vince ${a.p} (${f.num(a.n)})` },
   "nm.foot.part": { en: "first different card", it: "prima carta diversa" },
   "nm.foot.len": { en: "cards played (log)", it: "carte giocate (scala log.)" },
-  "nm.foot.median": { en: (a, f) => `▼ random deals: median ${f.num(a.m)}`, it: (a, f) => `▼ mescolate a caso: mediana ${f.num(a.m)}` },
+  "nm.foot.median": { en: (a, f) => `▼ random deals: median ${f.num(a.m)}`, it: (a, f) => `▼ partite a caso: mediana ${f.num(a.m)}` },
   "nm.side.inf.h": { en: (a) => `Infinite deal${a.n ? ` · orbit ${a.n}` : ""}`, it: (a) => `Mescolata infinita${a.n ? ` · orbita ${a.n}` : ""}` },
   "nm.side.inf": {
     en: (a, f) => `${a.mu ? `After ${f.pl(a.mu, "trick", "tricks")}, play repeats` : "Play repeats from the start"} every ${f.pl(a.period, "card", "cards")}${
@@ -768,7 +778,7 @@ const CVC_STRINGS = {
   "st.nodata": {
     en: "No data: this page needs the random-deal sample (<code>./cvc_sample … --out=runs/random</code>), then "
       + "<code>./viz.py site</code> (not with <code>--known-only</code>).",
-    it: "Nessun dato: questa pagina ha bisogno del campione di mescolate a caso (<code>./cvc_sample … --out=runs/random</code>), poi "
+    it: "Nessun dato: questa pagina ha bisogno del campione di partite a caso (<code>./cvc_sample … --out=runs/random</code>), poi "
       + "<code>./viz.py site</code> (non con <code>--known-only</code>).",
   },
   "st.hand": {
@@ -806,9 +816,9 @@ const CVC_STRINGS = {
       ? `, che finora ha esaminato ${f.num(a.games)} mescolate (${f.dec(a.pct, 2)}% del totale)` : ` su tutte le ${f.num(a.games)} mescolate`}.`,
   },
   "st.intro.done": {
-    en: (a, f) => `We played all <b>${f.num(a.games)}</b> deals to the end, so we now know every infinite game and exactly how long
+    en: (a, f) => `We played all <b>${f.num(a.games)}</b> deals, so we now know every infinite game and exactly how long
       all the rest last. In every game here, you lose when you run out of cards.`,
-    it: (a, f) => `Abbiamo giocato fino in fondo tutte le <b>${f.num(a.games)}</b> mescolate: ora conosciamo ogni partita infinita e
+    it: (a, f) => `Abbiamo giocato tutte le <b>${f.num(a.games)}</b> mescolate: ora conosciamo ogni partita infinita e
       la durata esatta di tutte le altre. In tutte queste partite, chi resta senza carte perde.`,
   },
   "st.fn": {
@@ -861,7 +871,7 @@ const CVC_STRINGS = {
     it: (a, f) => `Un asso vale circa ${f.num(a.v2, 1)} volte un due o ${f.num(a.v3, 1)} volte un tre.`,
   },
   "st.t.inf.k": { en: "infinite games in the random sample", it: "partite infinite nel campione casuale" },
-  "st.t.inf.all": { en: "deals never end", it: "mescolate non finiscono mai" },
+  "st.t.inf.all": { en: "deals never end", it: "partite non finiscono mai" },
   "st.t.inf.alls": {
     en: (a, f) => `In ${f.pl(a.k, "orbit", "orbits")}: about one deal in ${f.num(a.tr, 1)} trillion.`,
     it: (a, f) => `In ${f.pl(a.k, "orbita", "orbite")}: circa una mescolata su ${f.num(a.tr, 1)} mila miliardi.`,

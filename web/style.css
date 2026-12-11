@@ -70,7 +70,8 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .topbar { flex-wrap: wrap; row-gap: 0.4rem; }
 .topbar nav { flex-wrap: wrap; row-gap: 0.2rem; }
 /* the code on GitHub, then the EN/IT switch (i18n.js), at the right of the top bar */
-.topbar .repo { margin-left: auto; font-size: 0.85rem; color: var(--ink-2); }
+.topbar .repo { margin-left: auto; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--ink-2); }
+.topbar .repo .gh { width: 15px; height: 15px; fill: currentColor; flex: none; }
 .topbar .repo:hover { color: var(--ink); }
 .topbar .repo + .lang-switch { margin-left: 0; }
 .lang-switch { margin-left: auto; align-self: center; display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; }
@@ -81,6 +82,22 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .lang-switch button + button { border-left: 1px solid var(--axis); }
 .lang-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); cursor: default; }
 .lang-switch button:not([aria-pressed="true"]):hover { color: var(--ink); background: var(--hairline); }
+/* phones: the name, GitHub and EN/IT on the first row, the pages on a row of their own, with larger touch targets */
+@media (max-width: 760px) {
+  .topbar { align-items: center; gap: 0.25rem 1rem; padding-top: 0.75rem; }
+  .topbar nav { order: 1; flex-basis: 100%; gap: 0 1.1rem; }
+  .topbar nav a { padding: 0.45rem 0; }
+  /* the GitHub mark alone (its words stay for screen readers) */
+  .topbar .repo { padding: 0.35rem; }
+  .topbar .repo .gh { width: 22px; height: 22px; }
+  .topbar .repo span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lang-switch button { padding: 0.5rem 0.65rem; }
+}
+/* small phones (360px): the four pages in two columns */
+@media (max-width: 400px) {
+  .topbar nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+  .topbar nav a { padding: 0.3rem 0; }
+}
 
 /* keep room for the scrollbar, so pages with and without one line up */
 html { scrollbar-gutter: stable; }
@@ -130,7 +147,7 @@ select, input[type="text"] {
 .swatch.v2 { background: var(--v2); } .swatch.v3 { background: var(--v3); }
 
 /* Key numbers (home and statistics): value, label, one line of detail. A linked tile is a link as a whole. */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
 .tile-stat { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
              box-shadow: var(--shadow); padding: 0.7rem 0.9rem; color: var(--ink); }
 a.tile-stat:hover { text-decoration: none; border-color: var(--axis); }

@@ -89,6 +89,7 @@
     for (const box of ["cards-a", "cards-p", "cards-b"]) $(box).replaceChildren();
     renderSummary();
     renderCompare();
+    sizeTiles();
     $("scrub").max = maxT();
     $("b-end").title = endTitle();
     drawStrip();
@@ -286,11 +287,18 @@
     return true;
   }
 
+  // 40 tiles to a row while they are 12 px or wider; narrower hands (phones) wrap onto rows of 18 px tiles,
+  // and each hand keeps room for the largest hand of the game(s), so the table keeps its height.
+  // (A hand is largest at the start of a trick: the trick rows hold every one, and the end.)
   function sizeTiles() {
     const w = $("cards-a").clientWidth;
-    const tw = Math.max(11, Math.min(28, Math.floor((w + 2) / 40) - 2));
+    const perRow = Math.floor((w + 2) / 40) - 2 >= 12 ? 40 : Math.max(10, Math.floor((w + 2) / 20));
+    const tw = Math.max(11, Math.min(28, Math.floor((w + 2) / perRow) - 2));
+    let most = 0;
+    for (const G of games) for (const r of G.rows) most = Math.max(most, r.a.length, r.b.length);
     $("table").style.setProperty("--tw", tw + "px");
     $("table").style.setProperty("--th", Math.round(tw * 1.42) + "px");
+    $("table").style.setProperty("--rows", Math.ceil((most || 40) / perRow));
   }
 
   function tileFor(id) {
@@ -398,13 +406,14 @@
   }
 
   // The bar beside the table: the evaluation at the start of the current trick (the result once the
-  // game is over), A's share from the top (A's side of the table), B's from the bottom.
+  // game is over), A's share from the top (A's side of the table), B's from the bottom (on phones the
+  // bar lies under the table: A's share from the left).
   function renderEval() {
     const bar = $("evalbar");
     bar.hidden = !EVAL;
     if (!EVAL) return;
     const p = pOf(games[shown].rows[currentRow()]), over = cur.state.over;
-    $("ev-a").style.height = `${(100 * p).toFixed(2)}%`;
+    bar.style.setProperty("--ev", p.toFixed(4));
     const num = $("ev-num");
     num.textContent = Math.round(100 * Math.max(p, 1 - p));
     num.className = "ev-num " + (p >= 0.5 ? "top" : "bottom");

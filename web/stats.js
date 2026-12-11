@@ -90,6 +90,8 @@ if (typeof module !== "undefined" && module.exports) {
     const fix = (x, d = 1) => CVCI18n.num(x, d);
     const pct = (p) => (p === 0 ? "0" : p === 1 ? "100" : fix(100 * p, 1));  // as viz.pct
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // phones: the drawings shrink to about half and their labels grow (stats.html), so wider margins and fewer ticks
+    const PHONE = window.matchMedia("(max-width: 640px)").matches;
     const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     const list = (name) => css(name).split(",").map((s) => s.trim());
     const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
@@ -214,7 +216,7 @@ if (typeof module !== "undefined" && module.exports) {
       const RV = ALL.slice(0, ENDINGS_SHOWN), all = ALL.flat(), games = RV.flat(), maxN = d3.max(RV, (f) => f.length);
       const within = d3.max(ALL.flatMap((f, i) => f.map((g, k) => g[2] - reach[i][k]))), shortest = d3.min(all, (g) => g[2]);
       // as wide as its card (at least 640), so the text keeps its size and the branches get the room
-      const P = 38, m = { l: 50, r: 62, t: 24, b: 44 }, W = Math.max(640, $("ends-chart").clientWidth || 820), Hh = m.t + RV.length * P + m.b;
+      const P = 38, m = PHONE ? { l: 66, r: 72, t: 26, b: 54 } : { l: 50, r: 62, t: 24, b: 44 }, W = Math.max(640, $("ends-chart").clientWidth || 820), Hh = m.t + RV.length * P + m.b;
       const hi = Math.ceil((d3.max(games, (g) => g[2]) + 20) / 100) * 100;
       const lo = Math.floor((d3.min(RV.flatMap((f, i) => reach[i])) - 1) / 50) * 50;
       const x = d3.scaleLinear([hi, lo], [m.l, W - m.r]);
@@ -245,7 +247,7 @@ if (typeof module !== "undefined" && module.exports) {
       const ticks = [lo, ...d3.range(Math.ceil((lo + 1) / 100) * 100, hi + 1, 100)];
       svg.append("g").attr("class", "grid").attr("transform", `translate(0,${Hh - m.b})`)
         .call(d3.axisBottom(x).tickValues(ticks).tickSize(-(Hh - m.t - m.b)).tickFormat(""));
-      svg.append("g").attr("class", "axis").attr("transform", `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat(fmt));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0,${Hh - m.b})`).call(d3.axisBottom(x).tickValues(ticks).tickFormat((v) => (PHONE && v % 100 ? "" : fmt(v))));
       svg.append("text").attr("class", "axis-title").attr("x", (m.l + W - m.r) / 2).attr("y", Hh - 8).attr("text-anchor", "middle")
         .text(t("st.ends.x", { lo }));
       svg.append("text").attr("class", "label rl").attr("x", W - m.r + 10).attr("y", m.t - 8).text(t("st.ends.deals"));
@@ -259,8 +261,8 @@ if (typeof module !== "undefined" && module.exports) {
         G.forEach((b, k) => { if (k && b.xs !== b.xe) g.append("path").attr("class", "branch").attr("d", line(curve(b, b.xs, b.xe))); });
         G.forEach((b, k) => { if (k) g.append("circle").attr("class", "start").attr("cx", b.xs).attr("cy", b.y0).attr("r", 1.7); });
         g.append("circle").attr("class", "src").attr("cx", G[0].xs).attr("cy", y).attr("r", 3.2);
-        g.append("text").attr("class", "label rl").attr("x", G[0].xs - 7).attr("y", y + 4).attr("text-anchor", "end").text(fmt(f[0][2]));
-        g.append("text").attr("class", "label").attr("x", W - m.r + 10).attr("y", y + 4).text(fmt(f.length));
+        g.append("text").attr("class", "label rl").attr("x", G[0].xs - 7).attr("y", y).attr("dy", "0.35em").attr("text-anchor", "end").text(fmt(f[0][2]));
+        g.append("text").attr("class", "label").attr("x", W - m.r + 10).attr("y", y).attr("dy", "0.35em").text(fmt(f.length));
       });
 
       $("ends-note").innerHTML = t("st.ends.note", { min: shortest, within, k: ALL.length, shown: RV.length });
@@ -388,7 +390,7 @@ if (typeof module !== "undefined" && module.exports) {
 
     // ------------------------------------------------------------ card worth
 
-    const WW = 640, WH = 380, wm = { l: 52, r: 16, t: 14, b: 46 };
+    const WW = 640, WH = 380, wm = { l: PHONE ? 70 : 52, r: 16, t: 14, b: PHONE ? 54 : 46 };
     const wy = d3.scaleLinear([0, 1], [WH - wm.b, wm.t]);
     let wx = null, delaunay = null;
     const wsvg = d3.select("#worth-svg").attr("viewBox", [0, 0, WW, WH]);
@@ -477,7 +479,7 @@ if (typeof module !== "undefined" && module.exports) {
 
     // ------------------------------------------------------------ lengths
 
-    const LW = 600, LH = 330, lm = { l: 60, r: 18, t: 16, b: 42 };
+    const LW = 600, LH = 330, lm = { l: 60, r: 18, t: 16, b: PHONE ? 52 : 42 };
 
     function renderDist() {
       const unit = state.unit, hist = LEN.lengths[unit], s = M.summary(hist), N = s.games;
@@ -496,7 +498,7 @@ if (typeof module !== "undefined" && module.exports) {
         .call(d3.axisLeft(y).ticks(5).tickSize(-(LW - lm.l - lm.r)).tickFormat(""));
       svg.append("g").attr("class", "axis").attr("transform", `translate(${lm.l},0)`)
         .call(d3.axisLeft(y).ticks(5).tickFormat((v) => `${CVCI18n.dec(100 * v, 2)}%`));
-      svg.append("g").attr("class", "axis").attr("transform", `translate(0,${LH - lm.b})`).call(d3.axisBottom(x).ticks(8).tickFormat(fmt));
+      svg.append("g").attr("class", "axis").attr("transform", `translate(0,${LH - lm.b})`).call(d3.axisBottom(x).ticks(PHONE ? 5 : 8).tickFormat(fmt));
       svg.append("text").attr("class", "axis-title").attr("x", lm.l + (LW - lm.l - lm.r) / 2).attr("y", LH - 6).attr("text-anchor", "middle")
         .text(t("st.dist.x", { unit, to }));
       const line = d3.line().x((p) => x(p[0])).y((p) => y(p[1]));
