@@ -50,12 +50,19 @@ if (typeof module !== "undefined" && module.exports) {
     const VB = 1000;            // chart coordinates: the viewBox is -VB/2 .. VB/2, centre at 0
     const RMAX = VB / 2 - 16;
 
-    // The catalog of every orbit, above the drawing (it needs only data/summary.js); cur = the orbit drawn.
+    // What needs only data/summary.js (drawn even without D3): the intro, the two key numbers, the orbit picker
+    // and the catalog of every orbit (folded at the bottom); cur = the orbit drawn.
     function renderCatalog(cur) {
       const D = window.CVC_DATA, C = D && D.cycles;
       $("catalog-card").hidden = !C;
       if (!C) return;
-      const run = D.run, done = !!run && run.fraction === 1;
+      const run = D.run, done = !!run && run.fraction === 1, inf = C.reduce((s, c) => s + c.deals, 0);
+      $("intro").innerHTML = t("basin.intro", { done, inf, all: done ? run.games : 0, k: C.length });
+      $("duo").innerHTML = [[inf, t("basin.g.inf"), "loop"], [C.length, t("basin.g.orbits"), ""]].map(([v, k, cls]) =>
+        `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
+      $("pick").innerHTML = C.map((c) => `<button type="button" data-n="${c.n}" aria-pressed="${c.n === cur}">
+        <b>${t("basin.orbit", { n: c.n })}</b><span>${t("basin.tricks", { n: c.period_tricks })}${
+          c.known ? "" : ` <span class="new">${t("basin.cat.new")}</span>`}</span></button>`).join("");
       const rows = C.map((c) => {
         const p = D.presets.find((x) => x.kind === "cycle" && x.n === c.n);
         return `<tr data-n="${c.n}"${c.n === cur ? ' class="on" aria-current="true"' : ""}>
@@ -72,14 +79,15 @@ if (typeof module !== "undefined" && module.exports) {
           <th>${t("basin.cat.th.swap")}</th><th class="num">${t("basin.cat.th.deals")}</th><th class="num">${t("basin.cat.th.states")}</th>
           <th class="num">${t("basin.cat.th.far")}</th><th></th></tr></thead>
         <tbody>${rows}</tbody></table>`;
-      let note = t("basin.cat.note", { deals: C.reduce((s, c) => s + c.deals, 0), cycles: C.length, done });
+      let note = t("basin.cat.note", { deals: inf, cycles: C.length, done });
       if (run && !done) note += t("basin.cat.noterun", { pct: 100 * run.fraction });
       $("catalog-note").textContent = note;
     }
     renderCatalog(+(CVCNav.params().get("cycle") || 1));
+    $("catalog-card").open = !window.matchMedia("(max-width: 640px)").matches;
 
     if (!d3 || !BASINS) {
-      $("about").innerHTML = !d3 ? t("basin.nod3") : t("basin.nodata");
+      $("orbit-note").innerHTML = !d3 ? t("basin.nod3") : t("basin.nodata");
       return;
     }
 
@@ -96,7 +104,30 @@ if (typeof module !== "undefined" && module.exports) {
       if (e.transform.k !== k) { k = e.transform.k; resizeMarks(); }
       hideTip();
     });
+    zoom.filter((e) => !e.type.startsWith("touch") && (!e.ctrlKey || e.type === "wheel") && !e.button);
     svg.call(zoom).on("dblclick.zoom", null);
+    // Two fingers: the drawing follows them, the point under their middle stays under it, the scale follows their
+    // distance. One finger is left to the page (it scrolls), and a tap still selects (click).
+    let pinch = null;
+    const two = (e) => {
+      const [a, b] = [e.touches[0], e.touches[1]].map((p) => d3.pointer(p, svg.node()));
+      return { m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+    };
+    svg.on("touchstart.pinch", (e) => {
+      if (e.touches.length !== 2) { pinch = null; return; }
+      e.preventDefault();
+      const p = two(e), t0 = d3.zoomTransform(svg.node());
+      pinch = { c: t0.invert(p.m), d: p.d, k: t0.k };
+      hideTip();
+    }, { passive: false });
+    svg.on("touchmove.pinch", (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const p = two(e), [lo, hi] = zoom.scaleExtent(), kk = Math.max(lo, Math.min(hi, (pinch.k * p.d) / pinch.d));
+      svg.call(zoom.transform, d3.zoomIdentity.translate(p.m[0] - pinch.c[0] * kk, p.m[1] - pinch.c[1] * kk).scale(kk));
+    }, { passive: false });
+    svg.on("touchend.pinch touchcancel.pinch", (e) => { if (e.touches.length < 2) pinch = null; });
+    const zoomBy = (f) => svg.transition().duration(reduced.matches ? 0 : 250).call(zoom.scaleBy, f);
 
     // ------------------------------------------------------------ layout and drawing
 
@@ -188,36 +219,30 @@ if (typeof module !== "undefined" && module.exports) {
       return cards;
     }
 
+    // The picked orbit: its heading, four numbers, one line; the basin card: how many of its positions games reach.
     function renderAbout() {
       const c = (window.CVC_DATA && window.CVC_DATA.cycles || []).find((x) => x.n === B.n);
       const deals = M.S.filter((s) => s.deal).length;
-      const reached = M.S.filter((s) => s.reached).length;
-      $("title").innerHTML = t("basin.title", { n: B.n, known: B.known });
+      const reached = M.S.filter((s) => s.reached).length, total = M.S.length;
       document.title = t("basin.doctitle", { n: B.n });
-      $("about").innerHTML = `
-        <h2>${t("basin.orbit", { n: B.n })}</h2>
-        <p>${t("basin.about.p1", { tricks: B.period_tricks, cards: B.period_steps, swapped: B.swapped })}</p>
-        <div class="stats">
-          <div class="stat"><div class="v">${fmt(M.S.length)}</div><div class="k">${t("basin.st.states")}</div></div>
-          <div class="stat"><div class="v">${fmt(deals)}</div><div class="k">${t("basin.st.deals")}</div></div>
-          <div class="stat"><div class="v">${fmt(M.P)}</div><div class="k">${t("basin.st.onorbit")}</div></div>
-          <div class="stat"><div class="v">${t("basin.tricks", { n: M.maxDist })}</div><div class="k">${t("basin.st.far")}</div></div>
-        </div>
-        <p>${t("basin.about.p2")}</p>
-        <p>${t("basin.about.p3")}</p>
-        <p>${t("basin.about.p4", { reached, total: M.S.length, pct: Math.round((100 * reached) / M.S.length) })}
-          <a href="#" id="only-link">${$("only").checked ? t("basin.showall") : t("basin.showonly")}</a>.</p>
-        ${B.known ? "" : `<p>${t("basin.about.new", { swaps: B.found === "swaps" })}</p>`}
-        ${c && c.deals !== deals ? `<p>${t("basin.about.warn", { n: c.deals })}</p>` : ""}`;
-      $("only-link").addEventListener("click", (e) => { e.preventDefault(); setOnly(!$("only").checked); });
+      $("orbit-h").innerHTML = t("basin.orbit", { n: B.n }) + (B.known ? "" : `<span class="new">${t("basin.cat.new")}</span>`);
+      $("stats").innerHTML = [[B.period_tricks, t("basin.s.tricks")], [B.period_steps, t("basin.s.cards")], [deals, t("basin.s.deals")],
+        [reached, t("basin.s.reached")]].map(([v, k]) => `<div class="stat"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
+      $("orbit-note").innerHTML = (B.swapped ? t("basin.o.swap") : t("basin.o.same"))
+        + (B.known ? "" : " " + t("basin.about.new", { swaps: B.found === "swaps" }))
+        + (c && c.deals !== deals ? " " + t("basin.about.warn", { n: c.deals }) : "");
+      const pct = (100 * reached) / total;
+      $("basin-num").innerHTML = `<div class="bnum"><div><div class="v">${fmt(reached)}</div><div class="k">${t("basin.s.reached")}</div></div>
+          <span class="pct">${CVCI18n.num(pct, 1)}%</span></div>
+        <div class="bbar"><i style="width:${pct.toFixed(2)}%"></i></div>
+        <div class="bkey"><span><i class="on"></i>${t("basin.b.on", { n: reached })}</span><span><i></i>${t("basin.b.off", { n: total - reached })}</span></div>
+        <p>${t("basin.b.text", { total, P: M.P, reached })}</p>`;
     }
 
     // Fade the positions that no game reaches.
     function setOnly(on) {
       $("only").checked = on;
       $("chart").classList.toggle("only-reached", on);
-      const a = $("only-link");
-      if (a) a.textContent = on ? t("basin.showall") : t("basin.showonly");
       if (B) updateURL();
     }
 
@@ -268,7 +293,6 @@ if (typeof module !== "undefined" && module.exports) {
       renderDeals();
       renderSel();
       renderCatalog(B.n);
-      $("cycle").value = String(B.n);
       svg.call(zoom.transform, d3.zoomIdentity);
     }
 
@@ -353,16 +377,30 @@ if (typeof module !== "undefined" && module.exports) {
     }
 
     function init() {
-      $("cycle").innerHTML = BASINS.map((b) => `<option value="${b.n}">${t("basin.option",
-        { n: b.n, known: b.known, tricks: b.period_tricks, deals: b.states.filter((s) => s[0].length === 20).length })}</option>`).join("");
-      $("cycle").addEventListener("change", () => { message(null); show(+$("cycle").value); updateURL(); });
+      const pick = (n) => { if (n !== B.n) { message(null); show(n); updateURL(); } };
+      $("pick").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) pick(+b.dataset.n); });
+      // a row of the catalog (at the bottom) draws its orbit above, and brings it into view
       $("catalog").addEventListener("click", (e) => {
         const row = !e.target.closest("a") && e.target.closest("tr[data-n]");
-        if (row && +row.dataset.n !== B.n) { message(null); show(+row.dataset.n); updateURL(); }
+        if (row) { pick(+row.dataset.n); $("explore").scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth" }); }
       });
       $("find").addEventListener("submit", (e) => { e.preventDefault(); find($("deal").value); });
       $("only").addEventListener("change", () => setOnly($("only").checked));
       $("reset").addEventListener("click", () => svg.transition().duration(reduced.matches ? 0 : 500).call(zoom.transform, d3.zoomIdentity));
+      $("zoom-in").addEventListener("click", () => zoomBy(1.6));
+      $("zoom-out").addEventListener("click", () => zoomBy(1 / 1.6));
+      const coarse = window.matchMedia("(pointer: coarse)");
+      const hint = () => { $("hint").textContent = coarse.matches ? t("basin.zoom.touch") : t("basin.zoom.mouse"); };
+      hint();
+      coarse.addEventListener("change", hint);
+      // one column (up to 1100px): the selected position right under the drawing; else at the top of the side column
+      const narrow = window.matchMedia("(max-width: 1100px)");
+      const placeSel = () => {
+        if (narrow.matches) $("sel-slot").appendChild($("sel"));
+        else $("side").insertBefore($("sel"), $("side").firstChild);
+      };
+      placeSel();
+      narrow.addEventListener("change", placeSel);
       $("deals").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(+b.dataset.i, true); });
       svg.on("pointermove", (e) => {
         if (e.buttons) return;

@@ -400,10 +400,57 @@ const CVC_STRINGS = {
   "game.tip.eval": { en: (a) => `eval ${a.e}`, it: (a) => `val. ${a.e}` },
   "game.tip.lap": { en: (a) => `orbit, lap ${a.n}`, it: (a) => `orbita, giro ${a.n}` },
   // basin.html, basin.js: Constellations
-  "basin.h": { en: "Constellation", it: "Costellazione" },
+  "basin.intro": {
+    en: (a, f) => {
+      const k = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][a.k] || f.num(a.k);
+      return (a.done
+        ? `<p>Only <b>${f.num(a.inf)}</b> of the ${f.num(a.all)} deals give infinite games. All of them lead into one of ${k} periodic orbits.</p>`
+        : `<p>So far the search has found <b>${f.num(a.inf)}</b> deals that give infinite games, leading into ${k} periodic orbits.</p>`)
+        + `<p>An orbit is a sequence of positions that repeats forever. The positions that lead into an orbit form its
+          <b>basin of attraction</b>, drawn here as a constellation.</p><p>Pick an orbit and explore the ways into it.</p>`;
+    },
+    it: (a, f) => {
+      const k = ["zero", "una", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci"][a.k] || f.num(a.k);
+      return (a.done
+        ? `<p>Solo <b>${f.num(a.inf)}</b> delle ${f.num(a.all)} configurazioni iniziali generano partite infinite. Tutte conducono a una delle ${k} orbite periodiche.</p>`
+        : `<p>Finora la ricerca ha trovato <b>${f.num(a.inf)}</b> configurazioni iniziali che generano partite infinite, in ${k} orbite periodiche.</p>`)
+        + `<p>Ogni orbita è una sequenza di posizioni che si ripete all’infinito. L’insieme delle posizioni che conducono a un’orbita forma
+          il suo <b>bacino di attrazione</b>, qui rappresentato come una costellazione.</p><p>Scegli un’orbita ed esplora i percorsi che vi conducono.</p>`;
+    },
+  },
+  "basin.g.inf": { en: "Infinite games", it: "Partite infinite" },
+  "basin.g.orbits": { en: "Distinct orbits", it: "Orbite distinte" },
+  "basin.pick.h": { en: "Explore the orbits", it: "Esplora le orbite" },
+  "basin.s.tricks": { en: "Tricks per lap", it: "Prese per giro" },
+  "basin.s.cards": { en: "Cards played per lap", it: "Carte giocate per giro" },
+  "basin.s.deals": { en: "Starting deals", it: "Configurazioni iniziali" },
+  "basin.s.reached": { en: "Reachable positions", it: "Posizioni raggiungibili" },
+  "basin.o.swap": {
+    en: "A and B swap roles every lap, so the same position comes back after two laps.",
+    it: "A e B si scambiano i ruoli a ogni giro: la stessa posizione torna dopo due giri.",
+  },
+  "basin.o.same": { en: "Every lap ends in exactly the position it started from.", it: "Ogni giro torna esattamente alla posizione di partenza." },
+  "basin.how.h": { en: "How to read the constellation", it: "Come leggere la costellazione" },
+  "basin.zoom.mouse": { en: "Scroll to zoom, drag to move.", it: "Rotella per lo zoom, trascina per spostarti." },
+  "basin.zoom.touch": { en: "Use two fingers to move and zoom.", it: "Usa due dita per spostare e ingrandire." },
+  "basin.zoom.in": { en: "Zoom in", it: "Ingrandisci" },
+  "basin.zoom.out": { en: "Zoom out", it: "Riduci" },
+  "basin.b.h": { en: "The basin of attraction", it: "Il bacino di attrazione" },
+  "basin.b.on": { en: (a, f) => `${f.num(a.n)} reachable`, it: (a, f) => `${f.num(a.n)} raggiungibili` },
+  "basin.b.off": { en: (a, f) => `${f.num(a.n)} unreachable`, it: (a, f) => `${f.num(a.n)} non raggiungibili` },
+  "basin.b.text": {
+    en: (a, f) => `The basin holds ${f.pl(a.total, "position", "positions")}, ${f.num(a.P)} of them on the orbit. Only these ${f.num(a.reached)}
+      happen in real games: the others lead into the orbit too, but no deal ever reaches them.`,
+    it: (a, f) => `Il bacino conta ${f.pl(a.total, "posizione", "posizioni")}, di cui ${f.num(a.P)} sull’orbita. Solo queste ${f.num(a.reached)}
+      compaiono in partite vere: anche le altre portano all’orbita, ma nessuna configurazione iniziale ci arriva.`,
+  },
+  "basin.only.note": {
+    en: "Shows only the positions a game can reach from a starting deal of 20 cards each.",
+    it: "Mostra soltanto le posizioni che una partita può raggiungere partendo da 20 carte a testa.",
+  },
   "basin.cat.h": {
-    en: (a, f) => (a.k === 1 ? "The orbit" : `All ${f.num(a.k)} orbits`),
-    it: (a, f) => (a.k === 1 ? "L’orbita" : `Tutte le ${f.num(a.k)} orbite`),
+    en: (a, f) => (a.k === 1 ? "The orbit" : `Compare the ${f.num(a.k)} orbits`),
+    it: (a, f) => (a.k === 1 ? "L’orbita" : `Confronta le ${f.num(a.k)} orbite`),
   },
   "basin.cat.th.orbit": { en: "Orbit", it: "Orbita" },
   "basin.cat.th.pcards": { en: "Period (cards)", it: "Periodo (carte)" },
@@ -421,13 +468,13 @@ const CVC_STRINGS = {
     en: (a, f) => (a.done
       ? `That’s all of them: the search played every deal and found exactly these ${f.pl(a.deals, "deal", "deals")}
       in ${f.pl(a.cycles, "orbit", "orbits")}. Playing backward from each orbit finds the same deals, and they loop under the other
-      end rule too. Pick an orbit to draw its constellation.`
+      end rule too. Click a row to draw its constellation.`
       : `${f.pl(a.deals, "infinite deal", "infinite deals")} in ${f.pl(a.cycles, "orbit", "orbits")} so far. Each orbit’s count is exact:
       playing backward from it finds every deal that reaches it.`),
     it: (a, f) => (a.done
       ? `Sono tutte: la ricerca ha giocato ogni configurazione e ha trovato esattamente queste ${f.pl(a.deals, "configurazione", "configurazioni")}
       in ${f.pl(a.cycles, "orbita", "orbite")}. Giocando all’indietro da ogni orbita si ritrovano le stesse, e sono infinite anche
-      con l’altra regola di fine partita. Scegli un’orbita per disegnarne la costellazione.`
+      con l’altra regola di fine partita. Scegli una riga per disegnarne la costellazione.`
       : `${f.pl(a.deals, "configurazione infinita", "configurazioni infinite")} in ${f.pl(a.cycles, "orbita", "orbite")} finora. Il totale di ogni
       orbita è esatto: giocando all’indietro si trovano tutte le configurazioni che la raggiungono.`),
   },
@@ -435,7 +482,6 @@ const CVC_STRINGS = {
     en: (a, f) => ` The search has covered ${f.dec(a.pct, 2)}% of all deals; more orbits may turn up.`,
     it: (a, f) => ` La ricerca ha coperto ${f.art("il", f.dec(a.pct, 2))}% delle configurazioni: potrebbero emergere altre orbite.`,
   },
-  "basin.select.aria": { en: "Orbit", it: "Orbita" },
   "basin.find.ph": { en: "Find a deal: A's 20 cards | B's 20 cards", it: "Cerca una configurazione: 20 carte di A | 20 carte di B" },
   "basin.find.aria": { en: "Find a deal", it: "Cerca una configurazione" },
   "basin.find": { en: "Find", it: "Cerca" },
@@ -447,8 +493,7 @@ const CVC_STRINGS = {
   "basin.key.deal": { en: "starting deal (20 each)", it: "configurazione iniziale (20 a testa)" },
   "basin.key.orbit": { en: "orbit · clockwise", it: "orbita · senso orario" },
   "basin.only": { en: "Only reachable positions", it: "Solo posizioni raggiungibili" },
-  "basin.zoom": { en: "Scroll to zoom. Drag to move.", it: "Usa la rotella per lo zoom. Trascina per spostarti." },
-  "basin.reset": { en: "Reset view", it: "Ripristina" },
+  "basin.reset": { en: "Reset view", it: "Ripristina la vista" },
   "basin.deals.h": { en: "Starting deals that reach this orbit", it: "Configurazioni che portano a quest’orbita" },
   "basin.nod3": {
     en: "<p>D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.</p>",
@@ -457,14 +502,6 @@ const CVC_STRINGS = {
   "basin.nodata": {
     en: "<p>No data: run <code>./viz.py site</code> and open the generated <code>site/basin.html</code>.</p>",
     it: "<p>Nessun dato: esegui <code>./viz.py site</code> e apri il file generato <code>site/basin.html</code>.</p>",
-  },
-  "basin.option": {
-    en: (a, f) => `Orbit ${a.n}${a.known ? "" : " (new)"} · ${f.pl(a.tricks, "trick", "tricks")}, ${f.pl(a.deals, "deal", "deals")}`,
-    it: (a, f) => `Orbita ${a.n}${a.known ? "" : " (nuova)"} · ${f.pl(a.tricks, "presa", "prese")}, ${f.pl(a.deals, "configurazione", "configurazioni")}`,
-  },
-  "basin.title": {
-    en: (a) => `Constellation of orbit ${a.n}${a.known ? "" : '<span class="new">new</span>'}`,
-    it: (a) => `Costellazione dell'orbita ${a.n}${a.known ? "" : '<span class="new">nuova</span>'}`,
   },
   "basin.doctitle": { en: (a) => `Constellation of orbit ${a.n} · cavacamisa`, it: (a) => `Costellazione dell'orbita ${a.n} · cavacamisa` },
   "basin.orbit": { en: (a) => `Orbit ${a.n}`, it: (a) => `Orbita ${a.n}` },
@@ -475,16 +512,6 @@ const CVC_STRINGS = {
   },
   "basin.center.swap": { en: "A ↔ B each lap", it: "A ↔ B a ogni giro" },
   "basin.center.forever": { en: "↻ forever", it: "↻ per sempre" },
-  "basin.about.p1": {
-    en: (a, f) => `This orbit repeats every <b>${f.pl(a.tricks, "trick", "tricks")} (${f.pl(a.cards, "card", "cards")})</b>.${a.swapped
-      ? " A and B swap roles each lap." : ""} Its constellation is every position that leads into it: its <b>basin of attraction</b>.`,
-    it: (a, f) => `Quest’orbita si ripete ogni <b>${f.pl(a.tricks, "presa", "prese")} (${f.pl(a.cards, "carta", "carte")})</b>.${a.swapped
-      ? " A e B si scambiano i ruoli a ogni giro." : ""} La sua costellazione è l’insieme delle posizioni che vi portano: il suo <b>bacino di attrazione</b>.`,
-  },
-  "basin.st.states": { en: "positions in the constellation", it: "posizioni nella costellazione" },
-  "basin.st.deals": { en: "infinite deals", it: "configurazioni infinite" },
-  "basin.st.onorbit": { en: "positions on the orbit", it: "posizioni sull'orbita" },
-  "basin.st.far": { en: "maximum distance to the orbit", it: "distanza massima dall’orbita" },
   "basin.about.p2": {
     en: `Each dot is a position at the start of a trick: both hands, in order. Each step inward plays one trick.
       On the ring, play goes clockwise forever.`,
@@ -497,14 +524,6 @@ const CVC_STRINGS = {
     it: `I punti con il bordo sono <b>configurazioni iniziali</b>, 20 carte a testa. Il colore indica quante carte ha chi è di mano.
       Seleziona un punto per seguirne il percorso fino all’orbita.`,
   },
-  "basin.about.p4": {
-    en: (a, f) => `Only <b>${f.num(a.reached)} of ${f.num(a.total)} positions</b> (${f.num(a.pct)}%) happen in real games.
-      The rest lead into the orbit too, but no deal ever reaches them.`,
-    it: (a, f) => `Solo <b>${f.num(a.reached)} posizioni su ${f.num(a.total)}</b> (${f.num(a.pct)}%) compaiono in partite vere.
-      Anche le altre portano all’orbita, ma nessuna configurazione ci arriva.`,
-  },
-  "basin.showall": { en: "Show all positions", it: "Mostra tutte le posizioni" },
-  "basin.showonly": { en: "Show only reachable positions", it: "Mostra solo le posizioni raggiungibili" },
   "basin.about.new": {
     en: (a) => `<b>New orbit.</b> ${a.swaps ? "A swap of two cards in a known infinite deal led to this orbit."
       : "The exhaustive search found this orbit."} Its number is provisional.`,

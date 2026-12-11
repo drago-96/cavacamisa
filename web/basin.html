@@ -27,13 +27,52 @@
 
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
-  .head h2 { font-size: 1.15rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
   .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px;
          padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
 
-  /* ---- catalog of the orbits: a row draws its constellation below */
-  .catalog { margin-bottom: 1rem; }
-  .catalog h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
+  .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 0.8rem; }
+  .intro p { margin: 0 0 0.5rem; }
+  .intro b { color: var(--ink); font-weight: 600; }
+  /* the two key numbers, as on the statistics page */
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; max-width: 26rem; margin: 0 0 1rem; }
+  .duo .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); padding: 0.55rem 0.8rem; }
+  .duo .box .v { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .duo .box .k { font-size: 0.8rem; color: var(--ink-2); }
+  .duo .box.loop .v { color: var(--loop); }
+  /* ---- the orbit picker: 3 by 3 on phones, one row on wide screens */
+  .explore h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+  .orbit-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+  @media (min-width: 760px) { .orbit-pick { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+  .orbit-pick button { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.45rem 0.2rem; min-height: 44px;
+                       border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+  .orbit-pick button:hover { border-color: var(--axis); }
+  .orbit-pick button b { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+  .orbit-pick button span { font-size: 0.74rem; color: var(--ink-2); white-space: nowrap; }
+  .orbit-pick button[aria-pressed="true"] { border-color: var(--loop); box-shadow: inset 0 0 0 1px var(--loop); }
+  .orbit-pick button[aria-pressed="true"] b { color: var(--loop); }
+  .orbit-pick .new { margin: 0; }
+  hr.split { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
+  .explore .orbit-h { font-size: 1.15rem; margin: 0 0 0.5rem; }
+  .explore .note { font-size: 0.86rem; color: var(--ink-2); margin: 0.5rem 0 0.7rem; }
+  .explore .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+  @media (max-width: 640px) { .explore .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .explore .stat { padding: 0.45rem 0.7rem; }
+  .explore .stat .v { font-size: 1.3rem; }
+  .explore .stat .k { font-size: 0.78rem; }
+  /* folds: a chevron on the right */
+  details.fold > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin-right: 0.3rem;
+                                  border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: translateY(-0.15rem) rotate(45deg); }
+  details.fold[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+  .explore details.fold { margin-top: 0.6rem; border-top: 1px solid var(--hairline); padding-top: 0.5rem; font-size: 0.86rem; color: var(--ink-2); }
+  .explore details.fold > summary { color: var(--ink); font-weight: 600; padding: 0.2rem 0; }
+  .explore details.fold p { margin: 0.4rem 0; max-width: 52rem; }
+  .explore details.fold p b { color: var(--ink); font-weight: 600; }
+  /* ---- catalog of the orbits, folded at the bottom: a row draws its constellation above */
+  .catalog { margin-top: 1rem; }
+  .catalog > summary h2 { font-size: 1.05rem; margin: 0; }
+  .catalog[open] > summary { margin-bottom: 0.6rem; }
   .catalog .scroll { overflow-x: auto; }
   .catalog table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
   .catalog th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 0.78rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--axis); }
@@ -44,9 +83,9 @@
   .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
   .catalog .pick { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
   .catalog .note { font-size: 0.84rem; color: var(--ink-2); margin: 0.6rem 0 0; max-width: 60rem; }
-  .find { display: flex; gap: 0.4rem; flex: 0 1 30rem; }
+  .find { display: flex; gap: 0.4rem; margin: 0 0 0.6rem; }
   .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
-  .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
+  .msg { font-size: 0.86rem; margin: 0 0 0.7rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--page);
          border: 1px solid var(--border); }
 
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
@@ -54,10 +93,9 @@
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 
   /* ---- chart */
-  .chart-card { padding: 0.6rem; }
-  .chart { position: relative; }
+  .chart { position: relative; margin: 0 -0.4rem; }
   .chart svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 11rem); aspect-ratio: 1; margin: 0 auto;
-               cursor: grab; touch-action: none; }
+               cursor: grab; touch-action: pan-x pan-y; }
   .chart svg:active { cursor: grabbing; }
   .chart .link { fill: none; stroke: var(--axis); stroke-width: 0.9; vector-effect: non-scaling-stroke; }
   .chart .ring { fill: none; stroke: var(--loop); stroke-width: 2.5; vector-effect: non-scaling-stroke; opacity: 0.55; }
@@ -84,13 +122,20 @@
   .hand-row .cards { display: flex; flex-wrap: wrap; gap: 1px; }
   .mini { display: inline-block; width: 6px; height: 10px; border-radius: 1.5px; background: var(--v0); }
   .mini.v1 { background: var(--v1); } .mini.v2 { background: var(--v2); } .mini.v3 { background: var(--v3); }
-  .chart-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; padding: 0.5rem 0.4rem 0.1rem;
+  .chart-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; padding: 0.5rem 0 0.1rem;
                 font-size: 0.78rem; color: var(--ink-2); }
+  .chart-foot .hint { margin-left: auto; }
+  @media (max-width: 640px) { .chart-foot .hint { margin-left: 0; flex-basis: 100%; } }
+  /* zoom buttons over the drawing's bottom right corner */
+  .zoom-btns { position: absolute; right: 0.6rem; bottom: 0.6rem; display: flex; gap: 0.35rem; }
+  .zoom-btns button { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0;
+                      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .zoom-btns button:hover { border-color: var(--axis); }
+  .zoom-btns svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .ramp { display: inline-flex; align-items: center; gap: 0.35rem; }
   .ramp i { display: inline-block; width: 84px; height: 9px; border-radius: 2px;
             background: linear-gradient(90deg, var(--seq-lo), var(--seq-hi)); }
   .key { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .chart-foot .btn { height: 28px; font-size: 0.8rem; margin-left: auto; }
   .switch { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--ink); cursor: pointer; }
   .switch input { margin: 0; accent-color: var(--ink); cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .chart .link, .chart .node { transition: none; } }
@@ -100,6 +145,18 @@
   .side p { font-size: 0.86rem; color: var(--ink-2); margin: 0.4rem 0; }
   .side p b { color: var(--ink); font-weight: 600; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.6rem 0; }
+  #sel-slot .sel { box-shadow: none; background: var(--page); margin-top: 0.6rem; }
+  /* the basin: how many of its positions games reach, as a bar */
+  .bnum { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .bnum .v { font-size: 1.5rem; font-weight: 650; color: var(--loop); font-variant-numeric: tabular-nums; }
+  .bnum .k { font-size: 0.8rem; color: var(--ink-2); }
+  .bnum .pct { font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .bbar { height: 10px; border-radius: 5px; background: var(--hairline); overflow: hidden; margin: 0.4rem 0 0.35rem; }
+  .bbar i { display: block; height: 100%; background: var(--loop); border-radius: 5px; }
+  .bkey { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.76rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .bkey i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); margin-right: 0.3rem; }
+  .bkey i.on { background: var(--loop); }
+  #basin-card hr.split { margin: 0.8rem 0; }
   .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.6rem; }
   .stat .v { font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
   .stat .k { font-size: 0.72rem; color: var(--ink-2); }
@@ -133,48 +190,66 @@
 
 <div class="wrap">
   <div class="head"><h1 data-t="nav.basin"></h1></div>
-  <section class="card catalog" id="catalog-card">
-    <h2 id="catalog-h"></h2>
-    <div class="scroll" id="catalog"></div>
-    <p class="note" id="catalog-note"></p>
-  </section>
-
-  <div class="head">
-    <h2 id="title" data-t="basin.h"></h2>
-    <select id="cycle" data-t-attr="aria-label=basin.select.aria"></select>
-    <form class="find" id="find" autocomplete="off">
-      <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">
-      <button class="btn" type="submit" data-t="basin.find"></button>
-    </form>
-  </div>
-  <div class="msg" id="msg" hidden></div>
+  <div class="intro" id="intro"></div>
+  <div class="duo" id="duo"></div>
 
   <div class="layout">
-    <section class="card chart-card">
+    <!-- the orbits to pick from, the picked one's numbers and its constellation -->
+    <section class="card explore" id="explore">
+      <h2 data-t="basin.pick.h"></h2>
+      <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
+      <hr class="split">
+      <h2 class="orbit-h" id="orbit-h"></h2>
+      <div class="stats" id="stats"></div>
+      <p class="note" id="orbit-note"></p>
       <div class="chart" id="chart">
         <svg id="svg" role="img" data-t-attr="aria-label=basin.svg.aria"></svg>
+        <div class="zoom-btns">
+          <button type="button" id="zoom-out" data-t-attr="aria-label=basin.zoom.out;title=basin.zoom.out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+          <button type="button" id="zoom-in" data-t-attr="aria-label=basin.zoom.in;title=basin.zoom.in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+          <button type="button" id="reset" data-t-attr="aria-label=basin.reset;title=basin.reset"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 6.2A5.2 5.2 0 1 1 3 9.6M3 2.6v3.8h3.8"/></svg></button>
+        </div>
         <div class="tip" id="tip"></div>
       </div>
+      <!-- one column (phones, narrow windows): the selected position comes here, right under the drawing (basin.js) -->
+      <div id="sel-slot"></div>
       <div class="chart-foot">
         <span class="ramp" data-t="basin.ramp"></span>
         <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="var(--seq-lo)" stroke="var(--ink)" stroke-width="1.6"/></svg><span data-t="basin.key.deal"></span></span>
         <span class="key"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--loop)" stroke-width="2.5" opacity="0.55"/></svg><span data-t="basin.key.orbit"></span></span>
-        <label class="switch"><input type="checkbox" id="only" checked> <span data-t="basin.only"></span></label>
-        <span data-t="basin.zoom"></span>
-        <button class="btn" type="button" id="reset" data-t="basin.reset"></button>
+        <span class="hint" id="hint"></span>
       </div>
+      <details class="fold"><summary data-t="basin.how.h"></summary><p data-t="basin.about.p2"></p><p data-t="basin.about.p3"></p></details>
     </section>
 
-    <aside class="side">
-      <section class="card" id="about"></section>
+    <aside class="side" id="side">
       <section class="card sel" id="sel" hidden></section>
+      <section class="card" id="basin-card">
+        <h2 data-t="basin.b.h"></h2>
+        <div id="basin-num"></div>
+        <hr class="split">
+        <label class="switch"><input type="checkbox" id="only" checked> <span data-t="basin.only"></span></label>
+        <p data-t="basin.only.note"></p>
+      </section>
       <section class="card">
         <h2 data-t="basin.deals.h"></h2>
+        <form class="find" id="find" autocomplete="off">
+          <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">
+          <button class="btn" type="submit" data-t="basin.find"></button>
+        </form>
+        <div class="msg" id="msg" hidden></div>
         <div class="bars" id="bars"></div>
         <div class="deal-list" id="deals"></div>
       </section>
     </aside>
   </div>
+
+  <!-- every orbit side by side: open on wide screens, folded on phones (basin.js) -->
+  <details class="card catalog fold" id="catalog-card">
+    <summary><h2 id="catalog-h"></h2></summary>
+    <div class="scroll" id="catalog"></div>
+    <p class="note" id="catalog-note"></p>
+  </details>
 </div>
 
 <!-- D3 7.9.2 from jsDelivr, pinned by hash (as in the Makefile); offline, the copy of make vendor -->
