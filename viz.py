@@ -80,6 +80,10 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
         c = r["counts"]
         out["run"] = dict(masks=r["masks"], fraction=r["fraction"], space=r["space"],
                           games=c["games"], A=c["A"], B=c["B"], loop=c["loop"])
+        if r["fraction"] == 1:  # the mean length of a finite game, in cards played (home page; exact only when complete)
+            import numpy as np
+            h = A.load_run(run_dir)["steps"]
+            out["run"]["mean"] = round(float((np.arange(len(h)) * h).sum() / h.sum()), 2)
     if sample_dir and os.path.exists(os.path.join(sample_dir, "summary.txt")) and not known_only:
         import numpy as np
         smp = A.load_sample(sample_dir)

@@ -24,13 +24,13 @@ const CVC_STRINGS = {
   "home.project": {
     en: (a, f) => `<p>Cavacamisa, also known as <i lang="it">straccia camicia</i>, is the Italian beggar-my-neighbour: a card game
       in which everything depends on how the cards are dealt.</p>
-      <p>Counting only the aces, twos and threes, since all the other cards are alike, there are
+      <p>With a 40-card deck, telling apart only the aces, twos and threes and treating all the other cards as alike, there are
       <b>193,584,473,082,000</b> possible deals.</p>
       <p>${a.done ? `<b>We analysed them all.</b> Only ${f.num(a.inf)} lead to games that never end.`
         : "The goal: play every one, find all the infinite games and measure how long the rest last."}</p>`,
     it: (a, f) => `<p>Cavacamisa, noto anche come straccia camicia, è un gioco di carte in cui tutto dipende dalla distribuzione
       iniziale.</p>
-      <p>Se consideriamo solo assi, due e tre, perché le altre carte sono tutte equivalenti, esistono
+      <p>Con un mazzo di 40 carte, distinguendo soltanto assi, due e tre e trattando le altre carte come equivalenti, si ottengono
       <b>193.584.473.082.000</b> configurazioni iniziali possibili.</p>
       <p>${a.done ? `<b>Le abbiamo analizzate tutte.</b> Solo ${f.num(a.inf)} generano partite infinite.`
         : "L’obiettivo: giocarle tutte, trovare ogni partita infinita e misurare quanto durano le altre."}</p>`,
@@ -59,23 +59,12 @@ const CVC_STRINGS = {
   // results at a glance
   "home.glance.h": { en: "The results at a glance", it: "I risultati in breve" },
   "home.g.deals.v": { en: (a, f) => `${f.num(a.n / 1e12, 1)} trillion`, it: (a, f) => `${f.num(a.n / 1e12, 1)} mila miliardi` },
-  "home.g.deals.k": { en: "deals, every one played", it: "mescolate, giocate tutte" },
+  "home.g.deals.k": { en: "deals analysed", it: "configurazioni analizzate" },
   "home.g.deals.s": { en: "About 19 hours on a single GPU.", it: "Circa 19 ore su una sola GPU." },
-  "home.g.inf.k": { en: "deals never end", it: "partite non finiscono mai" },
-  "home.g.inf.s": {
-    en: (a, f) => `They fall into ${f.pl(a.k, "orbit", "orbits")}: about one deal in ${f.num(a.tr, 1)} trillion.`,
-    it: (a, f) => `Ricadono in ${f.pl(a.k, "orbita", "orbite")}: circa una mescolata su ${f.num(a.tr, 1)} mila miliardi.`,
-  },
-  "home.g.won.k": { en: "of deals won by A, who plays first", it: "delle partite vinte da A, che gioca per primo" },
-  "home.g.won.s": {
-    en: (a, f) => `B wins ${f.num(a.pB, 2)}%: going first is a slight handicap.`,
-    it: (a, f) => `B vince ${f.art("il", f.num(a.pB, 2))}%: iniziare è un piccolo svantaggio.`,
-  },
-  "home.g.long.k": { en: "cards played in the longest game", it: "carte giocate nella partita più lunga" },
-  "home.g.long.s": {
-    en: (a, f) => `${f.pl(a.tricks, "trick", "tricks")}, and ${a.p} wins. Watch it →`,
-    it: (a, f) => `${f.pl(a.tricks, "presa", "prese")}, e vince ${a.p}. Guardala →`,
-  },
+  "home.g.inf.k": { en: "infinite games", it: "partite infinite" },
+  "home.g.orbits.k": { en: "distinct orbits", it: "orbite distinte" },
+  "home.g.long.k": { en: "cards played in the longest finite game", it: "carte giocate nella partita finita più lunga" },
+  "home.g.mean.k": { en: "cards played on average in a finite game", it: "carte giocate in media nelle partite finite" },
   // the four pages
   "home.game": {
     en: "Replay any deal, card by card. If it never ends, jump straight to the loop.",

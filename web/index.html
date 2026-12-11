@@ -40,7 +40,11 @@
   .grid p { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.92rem; }
   .links { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.92rem; }
   .glance h2, .story h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
-  .glance .tiles { margin-bottom: 1.5rem; }
+  /* the results at a glance: the search on a wide box, then four numbers (2 by 2 on phones, in one row on wide screens) */
+  .glance .tiles { margin-bottom: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glance .tile-stat.big { grid-column: span 2; }
+  .glance .tile-stat.loop .v { color: var(--loop); }
+  @media (min-width: 1100px) { .glance .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
   .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
   .timeline { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
   .timeline li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-top: 1px solid var(--hairline); }
@@ -209,14 +213,16 @@
     // the results at a glance, once the search has played every deal
     $("glance").hidden = !(done && longest);
     if (done && longest) {
+      // [link, number, label, detail, class]: the search, then one number per box
       const tiles = [
-        ["stats.html", t("home.g.deals.v", { n: run.games }), t("home.g.deals.k"), t("home.g.deals.s")],
-        ["basin.html", num(run.loop), t("home.g.inf.k"), t("home.g.inf.s", { k: orbits, tr: run.games / run.loop / 1e12 })],
-        ["stats.html", `${num((100 * run.A) / run.games, 2)}%`, t("home.g.won.k"), t("home.g.won.s", { pB: (100 * run.B) / run.games })],
-        [`game.html?deal=${longest.deal}`, num(longest.steps), t("home.g.long.k"), t("home.g.long.s", { tricks: longest.tricks, p: longest.outcome })],
+        ["stats.html", t("home.g.deals.v", { n: run.games }), t("home.g.deals.k"), t("home.g.deals.s"), "big"],
+        ["basin.html", num(run.loop), t("home.g.inf.k"), "", "loop"],
+        ["basin.html", num(orbits), t("home.g.orbits.k"), ""],
+        [`game.html?deal=${longest.deal}`, num(longest.steps), t("home.g.long.k"), ""],
       ];
-      $("tiles").innerHTML = tiles.map(([href, v, k, s]) =>
-        `<a class="tile-stat" href="${href}"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></a>`).join("");
+      if (run.mean) tiles.push(["stats.html", num(run.mean), t("home.g.mean.k"), ""]);
+      $("tiles").innerHTML = tiles.map(([href, v, k, s, cls]) => `<a class="tile-stat${cls ? ` ${cls}` : ""}" href="${href}">`
+        + `<div class="v">${v}</div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</a>`).join("");
     }
 
     // how we got here, with what others did ("other"); the last step only once the search is complete
