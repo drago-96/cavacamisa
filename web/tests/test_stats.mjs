@@ -73,6 +73,28 @@ if (R) {
     if (unit === "cards") close("search longest cards = its record", s.max, R.longest.cards.n);
     close(`search extrapolated longest ${unit}`, M.longest(R.tail[unit], D.all_deals), C[`run_longest_${unit}`]);
   }
+  // the longest games, replayed in cvc.js; where they reach the deal they merge into (trick boundaries, 20 cards each)
+  if (R.top) {
+    const CVC = require("../cvc.js");
+    const str = (h) => (Array.isArray(h) ? h.join("") : String(h));
+    close("longest games sorted", R.top.every((r, i) => !i || r[2] <= R.top[i - 1][2]) ? 1 : 0, 1);
+    close("longest game first", R.top[0][2], R.longest.cards.n);
+    for (const [deal, winner, cards, tricks, before] of R.top) {
+      const g = CVC.play(CVC.parseDeal(deal));
+      close(`${deal} winner`, g.outcome === winner ? 1 : 0, 1);
+      close(`${deal} cards`, g.steps, cards);
+      close(`${deal} tricks`, g.captures, tricks);
+      if (R.merge) {
+        const b = g.boundary.slice(1).find((s) => str(s.leader).length === 20 && str(s.leader) + str(s.follower) === R.merge.deal);
+        close(`${deal} reaches the merge deal after`, b ? b.steps : -1, before === null ? -1 : before);
+      }
+    }
+    if (R.merge) {
+      close("merge deal cards", CVC.play(CVC.parseDeal(R.merge.deal)).steps, R.merge.steps);
+      close("merge games", R.top.filter((r) => r[4] !== null).length, R.merge.games);
+      close("merge within", Math.max(...R.top.map((r) => r[4] || 0)), R.merge.within);
+    }
+  }
 } else {
   console.log("no full search in the data: its length charts not checked");
 }

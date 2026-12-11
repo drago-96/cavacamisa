@@ -133,13 +133,13 @@ for (const [f, src] of Object.entries(scripts)) {
 const lx = literals("a = `x ${b ? `in ${c}` : {d: 1}.d} y` / 2; r = /\"[`]/g; s = 'p\\'q'; // \"not\"\n t = \"u v\"");
 check(JSON.stringify(lx) === JSON.stringify(["in  ", "x   y", "p'q", "u v"]), `literals(): ${JSON.stringify(lx)}`);
 
-// 5. The home page drawn in Italian, with the site's data.
+// 5. The home page and the orbit catalog (basin.html, drawn without D3) in Italian, with the site's data.
 function page(file, { hash = "", search = "" } = {}) {
   const document = makeDocument();
   const ctx = {
     document, console, URLSearchParams, URL, Math, JSON, Date, Number, String, Array, Object, Map, Set, setTimeout, clearTimeout,
     location: { hash, search, href: `file:///site/${file}${search}${hash}` }, history: { replaceState() {} },
-    navigator: { languages: ["en-US"] }, name: "",
+    navigator: { languages: ["en-US"] }, name: "", matchMedia: () => ({ matches: false, addEventListener() {} }),
   };
   ctx.window = ctx;
   ctx.parent = ctx;
@@ -160,9 +160,19 @@ function page(file, { hash = "", search = "" } = {}) {
   check(ctx.document.documentElement.getAttribute("lang") === "it", "index.html#it: <html lang> not it");
   const m = visible(text).match(ENGLISH);
   check(!m, `index.html in Italian: English word "${m && m[0]}"`);
-  check(/Orbita 1/.test(text) && /mescolate infinite in \d+ orbite/.test(text), "index.html in Italian: no orbit table or note");
+  const run = ctx.window.CVC_DATA && ctx.window.CVC_DATA.run, done = !!run && run.fraction === 1;
+  check(/ott 2016/.test(text) && (!done || /mila miliardi/.test(text) && /dic 2026/.test(text)), "index.html in Italian: no timeline or results");
   const en = page("index.html").text;
-  check(/Orbit 1/.test(en) && /infinite deals in \d+ orbits/.test(en), "index.html in English: no orbit table or note");
+  check(/Oct 2016/.test(en) && (!done || /trillion/.test(en) && /Dec 2026/.test(en)), "index.html in English: no timeline or results");
+}
+{
+  const { ctx, text } = page("basin.html", { hash: "#basin-1-it" });
+  check(ctx.I.lang === "it", `basin.html#basin-1-it: language ${ctx.I.lang}`);
+  const m = visible(text).match(ENGLISH);
+  check(!m, `basin.html catalog in Italian: English word "${m && m[0]}"`);
+  check(/Orbita 1/.test(text) && /\d+ mescolate( infinite)?\s+in \d+ orbite/.test(text), "basin.html in Italian: no orbit table or note");
+  const en = page("basin.html").text;
+  check(/Orbit 1/.test(en) && /\d+ (infinite )?deals\s+in \d+ orbits/.test(en), "basin.html in English: no orbit table or note");
 }
 
 // 6. Which language a page picks, and what links carry.

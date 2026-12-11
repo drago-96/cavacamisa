@@ -144,29 +144,64 @@ if (typeof module !== "undefined" && module.exports) {
 
     function renderTop() {
       const sumC = M.summary(LEN.lengths.cards), sumT = M.summary(LEN.lengths.tricks);
-      const ci = M.wilson(S.A, S.games), [leadMax, leadAt] = M.lead(H);
+      const ci = M.wilson(S.A, S.games);
       const inf = DATA && DATA.cycles ? DATA.cycles.reduce((s, c) => s + c.deals, 0) : null;
       const sample = t("st.intro.sample", { games: S.games, all: D.all_deals, pm: 50 * (ci[1] - ci[0]) });
-      $("intro").innerHTML = R
-        ? t("st.intro.run", { sample, partial, pct: 100 * R.fraction, games: R.games })
-        : t("st.intro.all", { sample });
+      // once the search is complete, who wins, the lengths and the infinite deals are exact; the sample
+      // (its own part of the page) gives the starting hands and card worth, and is checked against the search
+      const exact = !!R && !partial;
+      $("intro").innerHTML = exact ? t("st.intro.done", { games: R.games })
+        : R ? t("st.intro.run", { sample, partial, pct: 100 * R.fraction, games: R.games })
+          : t("st.intro.all", { sample });
+      document.querySelector(".part").hidden = $("sample-intro").hidden = !exact;
+      if (exact) {
+        $("sample-intro").innerHTML = t("st.intro.part", { games: S.games, pS: (100 * S.A) / S.games, pR: (100 * R.A) / R.games,
+          lo: 100 * ci[0], hi: 100 * ci[1] });
+      }
       const far = roundTo10(M.longest(LEN.tail.cards, D.all_deals));
       const watch = (g) => `<a href="game.html?deal=${g.deal}">${t("st.watch")}</a>`;
+      const top = R && R.top && R.top[0];
       const tiles = [
-        [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k"), t("st.t.won.s", { lo: 100 * ci[0], hi: 100 * ci[1], lead: leadMax, at: leadAt })],
+        exact
+          ? [`${fix(100 * R.A / R.games, 4)}%`, t("st.t.won.k", { exact }), t("st.t.won.exact", { pB: 100 * R.B / R.games })]
+          : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k", { exact }), t("st.t.won.s", { lo: 100 * ci[0], hi: 100 * ci[1] })],
         [t("st.cards", { n: sumC.median }), t("st.t.median.k", { partial }),
          t("st.t.median.s", { tricks: sumT.median, meanC: sumC.mean, meanT: sumT.mean, partial, sample: M.summary(D.lengths.cards).median })],
         R
           ? [t("st.cards", { n: R.longest.cards.n }), t("st.t.longest.k", { partial }),
-             t("st.t.longest.s", { p: R.longest.cards.outcome, watch: watch(R.longest.cards) })]
+             t("st.t.longest.s", { p: R.longest.cards.outcome, tricks: top ? top[3] : 0, watch: watch(R.longest.cards) })]
           : [t("st.cards", { n: sumC.max }), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far })],
-        [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k"), t("st.t.worth.s")],
-        [`${fmt(S.loop)}`, t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : ""],
+        exact
+          ? [`${fmt(R.loop)}`, t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0, tr: R.games / R.loop / 1e12 })]
+          : [`${fmt(S.loop)}`, t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : ""],
+        [`1 : ${fix(fitV.rel[1], 2)} : ${fix(fitV.rel[2], 2)}`, t("st.t.worth.k"), t("st.t.worth.s", { v2: 1 / fitV.rel[1], v3: 1 / fitV.rel[2] })],
       ];
       $("tiles").innerHTML = tiles.map(([v, k, s]) => `<div class="tile-stat"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></div>`).join("");
+      renderLongest();
       $("footer").textContent = t("st.footer", { games: S.games, seed: S.seed, rule: S.rule })
         + (R ? t("st.footer.run", { shards: R.shards, of: R.of, pct: 100 * R.fraction }) : "")
         + (DATA && DATA.generated ? " " + t("home.footer", { date: DATA.generated }) : "");
+    }
+
+    // ------------------------------------------------------------ the longest games (full search)
+
+    const mini = (deal) => `<span class="minideal" role="img" aria-label="${deal}">${[...deal].map((v, i) =>
+      (i === 20 ? '<i class="gap"></i>' : "") + `<i class="v${v}"></i>`).join("")}</span>`;
+
+    // R.top: [deal, winner, cards, tricks, cards before it reaches R.merge.deal (or null)]
+    function renderLongest() {
+      const T = R && R.top, J = R && R.merge;
+      $("top-card").hidden = !(T && T.length);
+      if (!(T && T.length)) return;
+      const rows = T.map(([deal, p, cards, tricks, before], i) => `<tr>
+        <td class="num muted">${i + 1}</td><td class="num">${fmt(cards)}</td><td class="num">${fmt(tricks)}</td><td>${p}</td>
+        <td>${mini(deal)}</td>${J ? `<td class="num">${before === null ? "" : t("st.top.after", { n: before })}</td>` : ""}
+        <td><a href="game.html?deal=${deal}">${t("st.top.watch")}</a></td></tr>`).join("");
+      $("top").innerHTML = `<table class="top"><thead><tr><th class="num">#</th><th class="num">${t("st.top.cards")}</th>
+        <th class="num">${t("st.top.tricks")}</th><th>${t("st.top.winner")}</th><th>${t("st.top.deal")}</th>
+        ${J ? `<th class="num">${t("st.top.joins", { n: J.steps })}</th>` : ""}<th></th></tr></thead><tbody>${rows}</tbody></table>`;
+      $("top-note").innerHTML = t("st.top.note", { k: T.length, partial })
+        + (J ? " " + t("st.top.merge", { games: J.games, within: J.within, steps: J.steps, href: `game.html?deal=${J.deal}` }) : "");
     }
 
     // ------------------------------------------------------------ heatmaps
@@ -446,7 +481,7 @@ if (typeof module !== "undefined" && module.exports) {
       });
       svg.on("pointerleave", () => { cross.style("display", "none"); hide($("tail-tip")); });
       let note = t("st.len.note", { median: s.median, unit, p99: s.p99, lo: tl.lo, hi: tl.hi, h: tl.halving });
-      note += done ? t("st.len.done", { max: s.max, unit }) : t("st.len.far", { far: roundTo10(far), unit, run: !!R, max: s.max });
+      note += done ? t("st.len.done", { max: s.max, unit, far: roundTo10(far), min: M.summary(LEN.lengths.cards).min, zero: LEN.lengths.tricks[0] }) : t("st.len.far", { far: roundTo10(far), unit, run: !!R, max: s.max });
       // the longest games against the line: under an exponential tail, 5 or more expected for each one seen has odds below 1%
       const expAt = N * M.fitAt(tl, s.max), obsAt = Math.round(surv[s.max] * N);
       if (!done && expAt >= 5 * obsAt) {

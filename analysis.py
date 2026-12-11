@@ -157,7 +157,7 @@ def load_run(run_dir, shards=None):
         steps, caps = {}, {}
         _read_hist(os.path.join(run_dir, "steps_hist.csv"), steps)
         _read_hist(os.path.join(run_dir, "captures_hist.csv"), caps)
-        return dict(plan=None, shards=s["shards"], masks=s["masks"], fraction=s["masks"] / s["all_masks"],
+        return dict(plan=None, shards=s["shards"], of=s["of_shards"], masks=s["masks"], fraction=s["masks"] / s["all_masks"],
                     space=s["all_masks"] * O.NPAT,
                     counts={k: s[k] for k in ("A", "B", "loop", "limit", "stopped", "games")},
                     steps=_to_array(steps), captures=_to_array(caps), records=run_records(run_dir))
@@ -180,9 +180,31 @@ def load_run(run_dir, shards=None):
         _read_hist(os.path.join(d, "steps_hist.csv"), steps)
         _read_hist(os.path.join(d, "captures_hist.csv"), caps)
     all_masks = sum(sh["count"] for sh in plan["shards"])
-    return dict(plan=plan, shards=nshards, masks=masks, fraction=masks / all_masks, space=all_masks * O.NPAT,
-                counts=counts, steps=_to_array(steps), captures=_to_array(caps),
+    return dict(plan=plan, shards=nshards, of=len(plan["shards"]), masks=masks, fraction=masks / all_masks,
+                space=all_masks * O.NPAT, counts=counts, steps=_to_array(steps), captures=_to_array(caps),
                 records=run_records(run_dir, shards))
+
+
+def run_totals(run_dir):
+    """The totals of a run (or merged folder) without its histograms: shards, of, masks,
+    fraction, space and counts {A, B, loop, limit, stopped, games}, as in load_run."""
+    if is_merged(run_dir):
+        r = load_run(run_dir)
+        return {k: r[k] for k in ("shards", "of", "masks", "fraction", "space", "counts")}
+    plan = O.load_plan(run_dir)
+    counts = dict.fromkeys(("A", "B", "loop", "limit", "stopped", "games"), 0)
+    nshards = masks = 0
+    for i, sh in enumerate(plan["shards"]):
+        s, done, _ = O.shard_state(run_dir, i, sh)
+        if s is None:
+            continue
+        nshards += 1
+        masks += done
+        for k in counts:
+            counts[k] += s[k]
+    all_masks = sum(sh["count"] for sh in plan["shards"])
+    return dict(shards=nshards, of=len(plan["shards"]), masks=masks, fraction=masks / all_masks,
+                space=all_masks * O.NPAT, counts=counts)
 
 
 # ---------------------------------------------------------------- game lengths
@@ -273,6 +295,22 @@ def replay(deal, rule="empty"):
             break
     assert (winner, steps, captures) == (g["outcome"], g["steps"], g["captures"])
     return dict(starts=starts, end=(tuple(hands[0]), tuple(hands[1])))
+
+
+def joins(deals, others, rule="empty"):
+    """Where games run into other deals: for each deal, every deal of `others` whose starting
+    position its game reaches later (a trick start with 20 cards each, the leader's hand first:
+    from there it plays that deal's game card for card), as [(other deal, cards played before)]."""
+    others = set(others)
+    out = {}
+    for d in deals:
+        hits = []
+        for a, b, lead, steps in replay(d, rule)["starts"][1:]:
+            L, F = (a, b) if lead == 0 else (b, a)
+            if len(L) == 20 and R.deal_str(L + F) in others:
+                hits.append((R.deal_str(L + F), steps))
+        out[d] = hits
+    return out
 
 
 def game(deal, rule="empty"):

@@ -50,6 +50,34 @@ if (typeof module !== "undefined" && module.exports) {
     const VB = 1000;            // chart coordinates: the viewBox is -VB/2 .. VB/2, centre at 0
     const RMAX = VB / 2 - 16;
 
+    // The catalog of every orbit, above the drawing (it needs only data/summary.js); cur = the orbit drawn.
+    function renderCatalog(cur) {
+      const D = window.CVC_DATA, C = D && D.cycles;
+      $("catalog-card").hidden = !C;
+      if (!C) return;
+      const run = D.run, done = !!run && run.fraction === 1;
+      const rows = C.map((c) => {
+        const p = D.presets.find((x) => x.kind === "cycle" && x.n === c.n);
+        return `<tr data-n="${c.n}"${c.n === cur ? ' class="on" aria-current="true"' : ""}>
+          <td><button type="button" class="pick" data-n="${c.n}" title="${t("basin.cat.pick")}">${t("basin.orbit", { n: c.n })}</button>${
+            c.known ? "" : `<span class="new">${t("basin.cat.new")}</span>`}</td>
+          <td class="num">${fmt(c.period_steps)}</td><td class="num">${fmt(c.period_tricks)}</td>
+          <td>${c.swapped ? t("basin.cat.yes") : t("basin.cat.no")}</td><td class="num">${fmt(c.deals)}</td><td class="num">${fmt(c.states)}</td>
+          <td class="num">${c.max_dist === undefined ? "" : fmt(c.max_dist)}</td>
+          <td>${p ? `<a href="game.html?deal=${p.deal}">${t("basin.cat.watch")}</a>` : ""}</td></tr>`;
+      }).join("");
+      $("catalog-h").textContent = t("basin.cat.h", { k: C.length });
+      $("catalog").innerHTML = `<table>
+        <thead><tr><th>${t("basin.cat.th.orbit")}</th><th class="num">${t("basin.cat.th.pcards")}</th><th class="num">${t("basin.cat.th.ptricks")}</th>
+          <th>${t("basin.cat.th.swap")}</th><th class="num">${t("basin.cat.th.deals")}</th><th class="num">${t("basin.cat.th.states")}</th>
+          <th class="num">${t("basin.cat.th.far")}</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table>`;
+      let note = t("basin.cat.note", { deals: C.reduce((s, c) => s + c.deals, 0), cycles: C.length, done });
+      if (run && !done) note += t("basin.cat.noterun", { pct: 100 * run.fraction });
+      $("catalog-note").textContent = note;
+    }
+    renderCatalog(+(CVCNav.params().get("cycle") || 1));
+
     if (!d3 || !BASINS) {
       $("about").innerHTML = !d3 ? t("basin.nod3") : t("basin.nodata");
       return;
@@ -239,6 +267,7 @@ if (typeof module !== "undefined" && module.exports) {
       renderAbout();
       renderDeals();
       renderSel();
+      renderCatalog(B.n);
       $("cycle").value = String(B.n);
       svg.call(zoom.transform, d3.zoomIdentity);
     }
@@ -327,6 +356,10 @@ if (typeof module !== "undefined" && module.exports) {
       $("cycle").innerHTML = BASINS.map((b) => `<option value="${b.n}">${t("basin.option",
         { n: b.n, known: b.known, tricks: b.period_tricks, deals: b.states.filter((s) => s[0].length === 20).length })}</option>`).join("");
       $("cycle").addEventListener("change", () => { message(null); show(+$("cycle").value); updateURL(); });
+      $("catalog").addEventListener("click", (e) => {
+        const row = !e.target.closest("a") && e.target.closest("tr[data-n]");
+        if (row && +row.dataset.n !== B.n) { message(null); show(+row.dataset.n); updateURL(); }
+      });
       $("find").addEventListener("submit", (e) => { e.preventDefault(); find($("deal").value); });
       $("only").addEventListener("change", () => setOnly($("only").checked));
       $("reset").addEventListener("click", () => svg.transition().duration(reduced.matches ? 0 : 500).call(zoom.transform, d3.zoomIdentity));

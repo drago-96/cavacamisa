@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
-<meta name="claude:search" content="Explore infinite games of cavacamisa, the Italian version of beggar-my-neighbour. Replay deals card by card, trace them into repeating orbits, or swap two cards to see how the game changes.">
+<meta name="claude:search" content="Cavacamisa, the Italian beggar-my-neighbour: every one of its 193,584,473,082,000 deals played to the end. 162 never end, in 9 orbits. Replay any deal, explore the infinite games, swap cards, read the statistics.">
 <link rel="stylesheet" href="style.css">
 <style>
   .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
@@ -17,13 +17,17 @@
   .grid h2, section > h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
   .grid p { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.92rem; }
   .links { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.92rem; }
-  .soon { opacity: 0.7; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 0.8rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--axis); }
-  td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
-  td.num, th.num { text-align: right; }
-  .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.35rem; }
-  .note { font-size: 0.82rem; color: var(--ink-2); margin: 0.7rem 0 0; }
+  .glance h2, .story h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+  .glance .tiles { margin-bottom: 1.5rem; }
+  .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+  .timeline { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+  .timeline li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-top: 1px solid var(--hairline); }
+  .timeline li:first-child { border-top: 0; padding-top: 0; }
+  .timeline .when { color: var(--ink-2); font-size: 0.82rem; font-variant-numeric: tabular-nums; padding-top: 0.1rem; }
+  .timeline li.now .when { color: var(--ink); font-weight: 600; }
+  .how { margin: 0; padding: 0 0 0 1.1rem; font-size: 0.9rem; }
+  .how li { margin: 0 0 0.55rem; }
+  .how li:last-child { margin-bottom: 0; }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 2rem; }
   /* artifact build: the other pages are shown in a frame over this one (see nav.js) */
   .view { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--page); }
@@ -41,13 +45,18 @@
   <div class="hero">
     <h1>Cavacamisa</h1>
     <p class="lead" data-t="home.lead"></p>
-    <p data-t="home.project"></p>
+    <p id="project"></p>
     <div class="deal-demo" id="demo" aria-hidden="true"></div>
     <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i><span data-t="home.ace"></span></span>
       <span><i class="swatch v2"></i><span data-t="home.two"></span></span><span><i class="swatch v3"></i><span data-t="home.three"></span></span></div>
     <p><a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a></p>
     <p data-t="home.rules"></p>
   </div>
+
+  <section class="glance" id="glance" hidden>
+    <h2 data-t="home.glance.h"></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
 
   <div class="grid">
     <section class="card">
@@ -67,8 +76,8 @@
       <h2 data-t="nav.basin"></h2>
       <p data-t="home.basin"></p>
       <div class="links">
+        <a href="basin.html" id="catalog-link"></a>
         <a href="basin.html?cycle=1" data-t="home.basin2017"></a>
-        <a href="#cycles-card" data-t="home.table"></a>
       </div>
     </section>
     <section class="card">
@@ -81,11 +90,16 @@
     </section>
   </div>
 
-  <section class="card" id="cycles-card">
-    <h2 data-t="home.cycles"></h2>
-    <div id="cycles"></div>
-    <p class="note" id="cycles-note"></p>
-  </section>
+  <div class="story">
+    <section class="card">
+      <h2 data-t="home.tl.h"></h2>
+      <ol class="timeline" id="timeline"></ol>
+    </section>
+    <section class="card" id="how-card" hidden>
+      <h2 data-t="home.how.h"></h2>
+      <ul class="how" id="how"></ul>
+    </section>
+  </div>
 
   <footer id="footer"></footer>
 </div>
@@ -160,38 +174,55 @@
 
   // The parts of the page that come from the data.
   function render() {
+    const $ = (id) => document.getElementById(id);
+    const run = DATA && DATA.run, done = !!run && run.fraction === 1 && run.games !== undefined;
+    const longest = DATA && DATA.presets.find((p) => p.kind === "long");
+    const orbits = DATA ? DATA.cycles.length : 0;
+    $("project").innerHTML = t("home.project", { done: done && !!longest, inf: done ? run.loop : 0 });
+
+    // the results at a glance, once the search has played every deal
+    $("glance").hidden = !(done && longest);
+    if (done && longest) {
+      const tiles = [
+        ["stats.html", t("home.g.deals.v", { n: run.games }), t("home.g.deals.k"), t("home.g.deals.s")],
+        ["basin.html", num(run.loop), t("home.g.inf.k"), t("home.g.inf.s", { k: orbits, tr: run.games / run.loop / 1e12 })],
+        ["stats.html", `${num((100 * run.A) / run.games, 2)}%`, t("home.g.won.k"), t("home.g.won.s", { pB: (100 * run.B) / run.games })],
+        [`game.html?deal=${longest.deal}`, num(longest.steps), t("home.g.long.k"), t("home.g.long.s", { tricks: longest.tricks, p: longest.outcome })],
+      ];
+      $("tiles").innerHTML = tiles.map(([href, v, k, s]) =>
+        `<a class="tile-stat" href="${href}"><div class="v">${v}</div><div class="k">${k}</div><div class="s">${s}</div></a>`).join("");
+    }
+
+    // how we got here; the last step only once the search is complete
+    const when = (w, what, now) => `<li${now ? ' class="now"' : ""}><span class="when">${w}</span><span>${what}</span></li>`;
+    const steps = [
+      when(t("home.tl.2016.w"), t("home.tl.2016")),
+      when(t("home.tl.2017.w"), t("home.tl.2017")),
+      when(t("home.tl.2024.w"), t("home.tl.2024")),
+      when(t("home.tl.2025.w"), t("home.tl.2025")),
+      when(t("home.tl.2026a.w"), t("home.tl.2026a")),
+      when(t("home.tl.2026b.w"), t("home.tl.2026b")),
+    ];
+    if (done) steps.push(when(t("home.tl.2026c.w"), t("home.tl.2026c", { inf: run.loop, k: orbits, new: orbits - 3 }), true));
+    $("timeline").innerHTML = steps.join("");
+    $("how-card").hidden = !run;
+    if (run) {
+      $("how").innerHTML = [t("home.how.value"), t("home.how.engine"), t("home.how.gpu"), t("home.how.loops"),
+        t("home.how.back", { inf: done ? run.loop : 0 })].map((x) => `<li>${x}</li>`).join("");
+    }
+
     if (!DATA) {
-      document.getElementById("cycles").innerHTML = `<p class="muted">${t("home.nodata")}</p>`;
+      $("footer").innerHTML = t("home.nodata");
       return;
     }
-    const rows = DATA.cycles.map((c) => {
-      const p = DATA.presets.find((x) => x.kind === "cycle" && x.n === c.n);
-      return `<tr><td>${t("home.cycle", { n: c.n })}${c.known ? "" : `<span class="new">${t("home.new")}</span>`}</td>
-        <td class="num">${num(c.period_steps)}</td><td class="num">${num(c.period_tricks)}</td>
-        <td>${c.swapped ? t("home.yes") : t("home.no")}</td><td class="num">${num(c.deals)}</td><td class="num">${num(c.states)}</td>
-        <td class="num">${c.max_dist === undefined ? "" : num(c.max_dist)}</td>
-        <td><a href="basin.html?cycle=${c.n}">${t("home.tobasin")}</a></td>
-        <td>${p ? `<a href="game.html?deal=${p.deal}">${t("home.watch")}</a>` : ""}</td></tr>`;
-    }).join("");
-    const total = DATA.cycles.reduce((s, c) => s + c.deals, 0);
-    document.getElementById("cycles").innerHTML = `<table>
-      <thead><tr><th>${t("home.th.cycle")}</th><th class="num">${t("home.th.pcards")}</th><th class="num">${t("home.th.ptricks")}</th>
-        <th>${t("home.th.swap")}</th><th class="num">${t("home.th.deals")}</th><th class="num">${t("home.th.states")}</th>
-        <th class="num">${t("home.th.far")}</th><th></th><th></th></tr></thead>
-      <tbody>${rows}</tbody></table>`;
-    let note = t("home.note", { deals: total, cycles: DATA.cycles.length });
-    const run = DATA.run, done = !!run && run.fraction === 1;
-    if (run) note += t("home.noterun", { done, pct: 100 * run.fraction });
-    document.getElementById("cycles-note").textContent = note;
-
-    const longest = DATA.presets.find((p) => p.kind === "long");
+    $("catalog-link").textContent = t("home.catalog", { k: orbits });
     if (longest) {
-      const a = document.getElementById("longest");
+      const a = $("longest");
       a.href = `game.html?deal=${longest.deal}`;
       a.textContent = t("home.longest", { run: !!run, done, steps: longest.steps, outcome: longest.outcome });
       a.hidden = false;
     }
-    document.getElementById("footer").textContent = t("home.footer", { date: DATA.generated });
+    $("footer").textContent = t("home.footer", { date: DATA.generated });
   }
 })();
 </script>

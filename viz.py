@@ -66,8 +66,8 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
         presets.append(dict(deal=c["deals"][0], kind="cycle", n=c["n"], known=c["known"], period=c["period_steps"]))
     if have_run and long_games:
         longest = sorted((r for r in A.run_records(run_dir) if r[2] != "loop"), key=lambda r: -r[3])[:long_games]
-        for _, deal, outcome, steps, _ in longest:
-            presets.append(dict(deal=deal, kind="long", steps=steps, outcome=outcome))
+        for _, deal, outcome, steps, tricks in longest:
+            presets.append(dict(deal=deal, kind="long", steps=steps, tricks=tricks, outcome=outcome))
     cycles = [dict(n=c["n"], id=c["id"], known=c["known"], found=c["found"], period_steps=c["period_steps"],
                    period_tricks=c["period_tricks"], swapped=c["swapped"], states=c["states"],
                    deals=len(c["deals"]), max_dist=max(st[3] for st in graphs[c["n"]])) for c in cyc]
@@ -76,10 +76,10 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
                    states=graphs[c["n"]]) for c in cyc]
     out = dict(generated=datetime.date.today().isoformat(), cycles=cycles, presets=presets)
     if have_run and not known_only:
-        plan = A.O.load_plan(run_dir)
-        done = sum(A.O.shard_state(run_dir, i, sh)[1] for i, sh in enumerate(plan["shards"]))
-        all_masks = sum(sh["count"] for sh in plan["shards"])
-        out["run"] = dict(masks=done, fraction=done / all_masks, space=all_masks * A.O.NPAT)
+        r = A.run_totals(run_dir)
+        c = r["counts"]
+        out["run"] = dict(masks=r["masks"], fraction=r["fraction"], space=r["space"],
+                          games=c["games"], A=c["A"], B=c["B"], loop=c["loop"])
     if sample_dir and os.path.exists(os.path.join(sample_dir, "summary.txt")) and not known_only:
         import numpy as np
         smp = A.load_sample(sample_dir)
@@ -132,12 +132,12 @@ def stats_data(sample_dir, run_dir=None):
     out = dict(sample={k: S[k] for k in ("rule", "seed", "games", "A", "B", "loop")}, hands=hands, fit=fits,
                lengths=lengths, tail=tails, all_deals=ALL_DEALS, check=check)
     # game lengths of the full search (exhaustive; while unfinished, its colex prefix is a biased sample)
-    if run_dir and os.path.isfile(os.path.join(run_dir, "plan.json")):
+    if run_dir and (os.path.isfile(os.path.join(run_dir, "plan.json")) or A.is_merged(run_dir)):
         r = A.load_run(run_dir)
         c = r["counts"]
         rec = [x for x in r["records"] if x[2] != "loop"]
         if c["games"] and rec:
-            run = dict(fraction=r["fraction"], shards=r["shards"], of=len(r["plan"]["shards"]),
+            run = dict(fraction=r["fraction"], shards=r["shards"], of=r["of"],
                        games=c["games"], A=c["A"], B=c["B"], loop=c["loop"], lengths={}, tail={}, longest={})
             for key, hist, col in (("cards", r["steps"], 3), ("tricks", r["captures"], 4)):
                 run["lengths"][key] = [int(x) for x in hist]
@@ -147,6 +147,24 @@ def stats_data(sample_dir, run_dir=None):
                 s = A.length_summary(hist)
                 check[f"run_length_{key}"] = [s["median"], s["mean"], s["max"]]
                 check[f"run_longest_{key}"] = float(A.fit_longest(run["tail"][key], ALL_DEALS))
+            # the longest games by cards (records.txt has every game of 4096 cards or more), and the deal
+            # most of them run into (the earliest such meeting point): from there they are one game
+            fin = sorted(rec, key=lambda x: (-x[3], -x[4], x[1]))
+            top = fin[:10]
+            by = {x[1]: x for x in fin}
+            hits = A.joins([x[1] for x in top], by)
+            meet = {}
+            for d in hits:
+                for other, before in hits[d]:
+                    meet.setdefault(other, []).append(before)
+            m = max(meet, key=lambda d: (len(meet[d]), by[d][3])) if meet else None
+            if m and len(meet[m]) < 2:
+                m = None
+            if m:
+                run["merge"] = dict(deal=m, steps=by[m][3], tricks=by[m][4], outcome=by[m][2],
+                                    games=len(meet[m]), within=max(meet[m]))
+            # [deal, winner, cards, tricks, cards played before reaching the merge deal or None]
+            run["top"] = [[d, o, s, k, dict(hits[d]).get(m)] for _, d, o, s, k in top]
             out["run"] = run
     return out
 

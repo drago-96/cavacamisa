@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Statistics · cavacamisa</title>
-<meta name="claude:search" content="Statistics of cavacamisa, the Italian beggar-my-neighbour, from a billion random deals: heatmaps of who wins by the court cards each player starts with, what each court card is worth, and how long games last, with the exponential tail of the longest games.">
+<meta name="claude:search" content="Statistics of cavacamisa, the Italian beggar-my-neighbour, from all 193,584,473,082,000 deals: who wins, how long games last, the longest games and how they merge. Card worth and win rates by starting hand from a billion random deals.">
 <link rel="stylesheet" href="style.css">
 <style>
   /* P(A wins): B more (plum) <- 50% (neutral) -> A more (green), viz.DIVERGING; dark: its own steps.
@@ -26,12 +26,6 @@
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0.6rem 0 0.3rem; }
   .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 1rem; }
   .intro b { color: var(--ink); font-weight: 600; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
-  .tile-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
-               padding: 0.7rem 0.9rem; }
-  .tile-stat .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .tile-stat .k { font-size: 0.85rem; }
-  .tile-stat .s { font-size: 0.78rem; color: var(--ink-2); margin-top: 0.15rem; }
   section.card { margin-bottom: 1rem; }
   .sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
   .sec-head h2 { font-size: 1.1rem; margin: 0 auto 0 0; }
@@ -97,6 +91,14 @@
   @media (max-width: 1000px) { .two { grid-template-columns: minmax(0, 1fr); } }
   .two h3 { font-size: 0.95rem; margin: 0.4rem 0 0.2rem; }
   .two .sub { font-size: 0.82rem; color: var(--ink-2); margin: 0 0 0.3rem; }
+  /* longest games */
+  .scroll { overflow-x: auto; }
+  .top { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .top th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 0.78rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--axis); }
+  .top td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .top .num { text-align: right; }
+  .top .muted { color: var(--ink-2); }
+  .part { font-size: 1.15rem; letter-spacing: -0.01em; margin: 1.6rem 0 0.2rem; }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
 </style>
 </head>
@@ -110,6 +112,41 @@
   <div class="head"><h1 data-t="st.h"></h1></div>
   <p class="intro" id="intro"></p>
   <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2 data-t="st.len.h"></h2>
+      <div class="controls">
+        <span data-t="st.count"></span>
+        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.unit.aria">
+          <label><input type="radio" name="unit" value="cards" checked><span data-t="st.unit.cards"></span></label>
+          <label><input type="radio" name="unit" value="tricks"><span data-t="st.unit.tricks"></span></label>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="len-note"></p>
+    <div class="two">
+      <div>
+        <h3 data-t="st.dist.h"></h3>
+        <p class="sub" data-t="st.dist.sub"></p>
+        <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" data-t-attr="aria-label=st.dist.aria"></svg><div class="tip" id="dist-tip"></div></div>
+      </div>
+      <div>
+        <h3 data-t="st.tail.h"></h3>
+        <p class="sub" data-t="st.tail.sub"></p>
+        <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" data-t-attr="aria-label=st.tail.aria"></svg><div class="tip" id="tail-tip"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="top-card" hidden>
+    <div class="sec-head"><h2 data-t="st.top.h"></h2></div>
+    <p class="note" id="top-note"></p>
+    <div class="scroll" id="top"></div>
+  </section>
+
+  <h2 class="part" data-t="st.part.sample"></h2>
+  <p class="intro" id="sample-intro"></p>
 
   <section class="card">
     <div class="sec-head">
@@ -155,32 +192,6 @@
       <div class="values" id="values"></div>
     </div>
     <div class="legend-row" id="worth-legend"></div>
-  </section>
-
-  <section class="card">
-    <div class="sec-head">
-      <h2 data-t="st.len.h"></h2>
-      <div class="controls">
-        <span data-t="st.count"></span>
-        <div class="seg" role="radiogroup" data-t-attr="aria-label=st.unit.aria">
-          <label><input type="radio" name="unit" value="cards" checked><span data-t="st.unit.cards"></span></label>
-          <label><input type="radio" name="unit" value="tricks"><span data-t="st.unit.tricks"></span></label>
-        </div>
-      </div>
-    </div>
-    <p class="note" id="len-note"></p>
-    <div class="two">
-      <div>
-        <h3 data-t="st.dist.h"></h3>
-        <p class="sub" data-t="st.dist.sub"></p>
-        <div class="chart" id="dist-chart"><svg id="dist-svg" role="img" data-t-attr="aria-label=st.dist.aria"></svg><div class="tip" id="dist-tip"></div></div>
-      </div>
-      <div>
-        <h3 data-t="st.tail.h"></h3>
-        <p class="sub" data-t="st.tail.sub"></p>
-        <div class="chart" id="tail-chart"><svg id="tail-svg" role="img" data-t-attr="aria-label=st.tail.aria"></svg><div class="tip" id="tail-tip"></div></div>
-      </div>
-    </div>
   </section>
 
   <footer id="footer"></footer>

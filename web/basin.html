@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Basins · cavacamisa</title>
-<meta name="claude:search" content="Radial diagrams of every position that leads into each infinite cycle of cavacamisa, the Italian beggar-my-neighbour: the cycle as a ring, earlier positions on outer rings, the starting deals outlined. Hover, zoom, select a deal to see its path into the cycle, or find any deal.">
+<title>Infinite games · cavacamisa</title>
+<meta name="claude:search" content="Every infinite game of cavacamisa, the Italian beggar-my-neighbour: the 9 orbits, and for each a radial diagram of every position that leads into it. Select a deal to see its path into the cycle, or find any deal.">
 <link rel="stylesheet" href="style.css">
 <style>
   :root { --seq-lo: #b3a4f2; --seq-hi: #341a8c; }          /* leader's cards, few -> many (validated ramp) */
@@ -13,8 +13,23 @@
 
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
   .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
-  .head h1 .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px;
-                  padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
+  .head h2 { font-size: 1.15rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
+  .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px;
+         padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
+
+  /* ---- catalog of the orbits: a row draws its constellation below */
+  .catalog { margin-bottom: 1rem; }
+  .catalog h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
+  .catalog .scroll { overflow-x: auto; }
+  .catalog table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .catalog th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 0.78rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--axis); }
+  .catalog td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .catalog .num { text-align: right; }
+  .catalog tbody tr { cursor: pointer; }
+  .catalog tbody tr:hover { background: var(--page); }
+  .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .catalog .pick { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .catalog .note { font-size: 0.84rem; color: var(--ink-2); margin: 0.6rem 0 0; max-width: 60rem; }
   .find { display: flex; gap: 0.4rem; flex: 0 1 30rem; }
   .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
   .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
@@ -102,8 +117,15 @@
 </header>
 
 <div class="wrap">
+  <div class="head"><h1 data-t="nav.basin"></h1></div>
+  <section class="card catalog" id="catalog-card">
+    <h2 id="catalog-h"></h2>
+    <div class="scroll" id="catalog"></div>
+    <p class="note" id="catalog-note"></p>
+  </section>
+
   <div class="head">
-    <h1 id="title" data-t="basin.h"></h1>
+    <h2 id="title" data-t="basin.h"></h2>
     <select id="cycle" data-t-attr="aria-label=basin.select.aria"></select>
     <form class="find" id="find" autocomplete="off">
       <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=basin.find.ph;aria-label=basin.find.aria">

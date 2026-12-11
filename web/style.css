@@ -123,6 +123,22 @@ select, input[type="text"] {
 .swatch.v0 { background: var(--v0); } .swatch.v1 { background: var(--v1); }
 .swatch.v2 { background: var(--v2); } .swatch.v3 { background: var(--v3); }
 
+/* Key numbers (home and statistics): value, label, one line of detail. A linked tile is a link as a whole. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+.tile-stat { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+             box-shadow: var(--shadow); padding: 0.7rem 0.9rem; color: var(--ink); }
+a.tile-stat:hover { text-decoration: none; border-color: var(--axis); }
+a.tile-stat:focus-visible { outline: 2px solid var(--v1); outline-offset: 1px; }
+.tile-stat .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile-stat .k { font-size: 0.85rem; }
+.tile-stat .s { font-size: 0.78rem; color: var(--ink-2); margin-top: 0.15rem; }
+
+/* A deal in 40 small tiles (tables). */
+.minideal { display: inline-flex; gap: 1px; vertical-align: middle; }
+.minideal i { display: inline-block; width: 6px; height: 11px; border-radius: 1.5px; background: var(--v0); }
+.minideal i.v1 { background: var(--v1); } .minideal i.v2 { background: var(--v2); } .minideal i.v3 { background: var(--v3); }
+.minideal .gap { width: 5px; background: none; }
+
 .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.82rem; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 
