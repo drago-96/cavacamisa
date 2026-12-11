@@ -23,41 +23,47 @@
 <link rel="stylesheet" href="style.css">
 <style>
 
-  /* ---- controls row */
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 1rem; }
-  .controls #deal { flex: 1 1 26rem; min-width: 0; font-family: var(--mono); letter-spacing: 0.04em; }
-  .controls select { max-width: 22rem; }
+  /* ---- the choice of a game (presets, a random one, copy link), then what the game on the table does */
+  .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 0.45rem; }
+  .pick select { flex: 0 1 24rem; min-width: 0; }
+  .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .ident { margin: 0 0 1rem; min-height: 1.5em; font-size: 0.95rem; color: var(--ink-2); }
+  .ident b { color: var(--ink); font-weight: 600; }
+  .ident .loop { color: var(--loop); font-weight: 600; }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; }
   .seg label { display: flex; align-items: center; padding: 0 0.7rem; cursor: pointer; font-size: 0.88rem; color: var(--ink-2); background: var(--surface); }
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
   .seg input:checked + span { color: var(--ink); font-weight: 600; }
   .seg label:has(input:checked) { background: var(--page); }
   .seg label:has(input:focus-visible) { outline: 2px solid var(--v1); outline-offset: -2px; }
-  .error { color: var(--critical); font-size: 0.88rem; margin: -0.5rem 0 0.8rem; }
+  .error { color: var(--critical); font-size: 0.88rem; margin: 0.2rem 0 0; }
   .error::before { content: "⚠ "; }
 
-  /* ---- layout: the table in the middle, the tricks overview on the right */
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 1.25rem; align-items: start; }
-  .main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
-  .side { position: sticky; top: 0.75rem; }
+  /* ---- layout: the game, and under it the sections, on the left; the tricks overview on the right, beside both.
+     In one column: the game, the overview, the sections. */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 470px; grid-template-rows: auto 1fr; gap: 1rem 1.25rem; align-items: start; }
+  .main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .more { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .side { grid-column: 2; grid-row: 1 / 3; position: sticky; top: 0.75rem; }
   @media (max-width: 1180px) {
-    .layout { grid-template-columns: minmax(0, 1fr); }
+    .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+    .main, .more, .side { grid-column: auto; grid-row: auto; }
     .side { position: static; }
   }
 
-  /* ---- summary */
-  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; }
+  /* ---- summary: the outcome, its numbers as boxes (2 by 2 on phones), a line of text, links */
+  .summary { display: flex; flex-direction: column; gap: 0.75rem; }
   .outcome { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.01em; }
   .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 0.5rem;
            border-radius: 999px; font-size: 1rem; font-weight: 700; border: 1.5px solid var(--ink); }
   .badge.loop { border-color: var(--loop); color: var(--loop); font-size: 1.25rem; }
-  .stats { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .stat { background: var(--page); border-radius: 8px; padding: 0.3rem 0.65rem; }
-  .stat .v { font-size: 1.05rem; font-weight: 650; }
-  .stat .k { font-size: 0.74rem; color: var(--ink-2); }
-  .explain { flex-basis: 100%; font-size: 0.9rem; color: var(--ink-2); margin: 0; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; }
+  .stat { background: var(--page); border-radius: 8px; padding: 0.55rem 0.75rem 0.6rem; }
+  .stat .v { font-size: 1.35rem; font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 0.8rem; color: var(--ink-2); line-height: 1.35; }
+  .explain { font-size: 0.9rem; color: var(--ink-2); margin: 0; }
   .explain b { color: var(--ink); font-weight: 600; }
-  .explain .links { display: flex; flex-wrap: wrap; gap: 0.2rem 1.4rem; margin-top: 0.45rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0; font-size: 0.92rem; }
 
   /* ---- the table */
   .table { --tw: 20px; --th: 29px; padding: 1rem 1.2rem 0.9rem; }
@@ -84,11 +90,18 @@
   .table .tile.fresh { box-shadow: 0 0 0 1px var(--surface), 0 3px 8px rgba(0, 0, 0, 0.25); }
   .table .tile.won { animation: won 0.9s ease-out; }
   @keyframes won { 0%, 40% { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3px var(--ink); } 100% { box-shadow: 0 0 0 1px var(--surface); } }
-  .table-note { font-size: 0.78rem; color: var(--ink-2); margin: 0.5rem 0 0; }
-  .narration { min-height: 3em; margin: 0.2rem 0 0; font-size: 0.98rem; }  /* two lines: the buttons below stay put */
+  /* how to read the table (and the model's estimate): one line, the text on demand */
+  .info-row { display: flex; margin-top: 0.55rem; }
+  .info-btn { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0;
+              background: none; border: 0; color: var(--ink-2); font-size: 0.85rem; text-align: left; cursor: pointer; }
+  .info-btn:hover, .info-btn[aria-expanded="true"] { color: var(--ink); }
+  .info-btn .ico { width: 18px; height: 18px; }
+  .info { font-size: 0.82rem; color: var(--ink-2); }
+  .info p { margin: 0.35rem 0 0; }
+  body:not(.has-eval) .info-row { display: none; }
 
-  /* ---- transport */
-  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.7rem; }
+  /* ---- playing: the buttons first, so the text below them can change length without moving them */
+  .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
               border: 1px solid var(--border); background: var(--surface); border-radius: 8px; cursor: pointer; padding: 0; color: var(--ink); }
   .icon-btn:hover { border-color: var(--axis); }
@@ -97,18 +110,47 @@
   .speed { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.8rem; color: var(--ink-2); }
   .speed input { width: 110px; margin: 0; }
   #speed-v { min-width: 3.2em; font-variant-numeric: tabular-nums; }
-  .scrub { display: block; width: 100%; margin: 0.8rem 0 0.15rem; }
+  .scrub { display: block; width: 100%; margin: 0.8rem 0 0.2rem; }
   .scrub, .speed input { cursor: pointer; accent-color: var(--ink); }
+  .narration { min-height: 3em; margin: 0.25rem 0 0; font-size: 0.98rem; }  /* two lines */
   .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
   .status { font-size: 0.82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .keys { font-size: 0.76rem; color: var(--ink-2); }
   kbd { font: 0.72rem var(--mono); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 0.25rem; }
 
+  /* ---- sections that fold (details.sec): a title with a chevron */
+  .sec > summary { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; list-style: none; font-weight: 600; font-size: 0.98rem; }
+  .sec > summary::-webkit-details-marker { display: none; }
+  .sec > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: auto; border: solid var(--ink-2);
+                          border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.15s; }
+  .sec[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+  .sec[open] > summary { margin-bottom: 0.75rem; }
+  .sec > summary:focus-visible { outline: 2px solid var(--v1); outline-offset: 3px; border-radius: 4px; }
+  .sec h3 { font-size: 0.9rem; margin: 1.2rem 0 0.45rem; }
+  .deal-form { display: grid; gap: 0.3rem; max-width: 32rem; }
+  .deal-form label { font-size: 0.82rem; color: var(--ink-2); }
+  .deal-form input { width: 100%; height: 40px; font-family: var(--mono); letter-spacing: 0.06em; }
+  .deal-form input + label { margin-top: 0.4rem; }
+  .deal-legend { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--ink-2); }
+  .deal-form .btn { justify-self: start; height: 38px; padding: 0 1.2rem; margin-top: 0.45rem; }
+  .rule-seg { display: flex; max-width: 32rem; height: auto; }
+  .rule-seg label { flex: 1; justify-content: center; text-align: center; padding: 0.5rem 0.6rem; line-height: 1.25; }
+  .rule-note { margin: 0.45rem 0 0; max-width: 32rem; font-size: 0.8rem; color: var(--ink-2); }
+  .rules-text { max-width: 46rem; font-size: 0.92rem; }
+  .rules-text p { margin: 0 0 0.6rem; }
+  .rules-text p:last-child { margin-bottom: 0; }
+  .rules-text > div + div { margin-top: 0.6rem; }
+  .model-text { max-width: 46rem; font-size: 0.9rem; color: var(--ink-2); }
+  .model-text p { margin: 0 0 0.6rem; }
+  .model-text b { color: var(--ink); font-weight: 600; }
+
   /* ---- tricks overview (strip) */
   .strip-card { padding: 0.85rem 0.6rem 0.7rem 0.85rem; }
-  .strip-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 0.8rem; align-items: baseline; margin: 0 0.25rem 0.5rem 0; }
-  .strip-head h2 { font-size: 0.98rem; margin: 0; }
-  .strip-head .legend { gap: 0.25rem 0.7rem; font-size: 0.76rem; }
+  .strip-head { flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: baseline; margin-right: 0.25rem; }
+  .sec[open] > .strip-head { margin-bottom: 0.5rem; }
+  .strip-head h2 { font-size: 0.98rem; margin: 0 auto 0 0; }
+  .strip-head .legend { gap: 0.25rem 0.7rem; font-size: 0.76rem; font-weight: 400; }
+  .sec > .strip-head::after { margin-left: 0; align-self: center; }
   .strip-wrap { position: relative; overflow: auto; max-height: calc(100vh - 10.5rem); overscroll-behavior: contain; }
   @media (max-width: 1180px) { .strip-wrap { max-height: 75vh; } }
   .strip-wrap canvas { display: block; }
@@ -118,27 +160,18 @@
          font-variant-numeric: tabular-nums; z-index: 2; }
   .caption { font-size: 0.78rem; color: var(--ink-2); margin: 0.6rem 0.25rem 0 0; }
 
-  @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } }
-  /* ---- phones: the choice of a game on top (presets; a random game and copy link side by side), then the game
-     (the table, then its buttons, above the text that changes length), the summary, the deal box with the rule,
-     the tricks overview. The form, .layout and .main step aside (display: contents) so their parts can be ordered. */
+  @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } .sec > summary::after { transition: none; } }
+  /* ---- phones: icons alone beside the presets, larger play buttons sharing the width, the speed on its own row */
   @media (max-width: 640px) {
-    .wrap { display: flex; flex-wrap: wrap; gap: 1rem 0.5rem; }
-    .layout, .main, .controls { display: contents; }
-    .wrap > *, .layout > *, .main > *, .controls > * { flex: 1 1 100%; min-width: 0; }
-    .controls select { order: 0; max-width: none; }
-    #random, #copy { order: 1; flex: 1 1 0; margin-top: -0.5rem; }
-    .compare-bar { order: 2; }
-    .table { order: 3; }
-    .play-card { order: 4; display: flex; flex-direction: column; }
-    .summary { order: 5; }
-    .controls #deal { order: 6; flex: 1 1 0; }
-    .controls .btn.primary { order: 6; flex: none; }
-    .error { order: 6; margin: -0.5rem 0 0; }
-    .controls .seg { order: 7; height: auto; margin-top: -0.5rem; }
-    .controls .seg label { flex: 1; justify-content: center; text-align: center; padding: 0.4rem 0.6rem; line-height: 1.25; }
-    .side { order: 8; }
-    .play-card .transport { order: -1; margin-top: 0; }
+    .pick select { flex: 1 1 0; height: 44px; }
+    .pick .btn { width: 44px; height: 44px; padding: 0; }
+    .pick .btn .ico { width: 18px; height: 18px; }
+    .pick .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .transport { gap: 0.25rem; }
+    .transport .icon-btn { flex: 1 1 0; min-width: 0; width: auto; height: 44px; }
+    .transport .icon-btn.play { flex-grow: 1.5; }
+    .speed { flex-basis: 100%; margin: 0.55rem 0 0; }
+    .speed input { flex: 1; width: auto; }
     .keys { display: none; }
   }
 
@@ -171,6 +204,7 @@
   .evalbar::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--surface); opacity: 0.75; }
   .evalbar .ev-num { position: absolute; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 700;
                      color: var(--surface); font-variant-numeric: tabular-nums; }
+  .evalbar .ev-num i { display: none; font-style: normal; }  /* "A " and "%": only on the bar under the table */
   .evalbar .ev-num.top { top: 5px; }
   .evalbar .ev-num.bottom { bottom: 5px; }
   @media (prefers-reduced-motion: reduce) { .evalbar .ev-a { transition: none; } }
@@ -181,12 +215,12 @@
     .evalbar { grid-row: 6; flex-direction: row; min-height: 0; height: 18px; margin: 0.5rem 0 0.2rem; }
     .evalbar .ev-a { height: auto; width: calc(var(--ev, 0.5) * 100%); }
     .evalbar::after { top: 0; bottom: 0; left: 50%; right: auto; width: 1px; height: auto; }
-    .evalbar .ev-num { top: 0; bottom: 0; left: auto; right: auto; line-height: 18px; }
+    .evalbar .ev-num { top: 0; bottom: 0; left: auto; right: auto; line-height: 18px; font-size: 11px; }
+    .evalbar .ev-num i { display: inline; }
     .evalbar .ev-num.top { top: 0; left: 6px; }
     .evalbar .ev-num.bottom { bottom: 0; right: 6px; }
   }
-  .eval-model { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: 0.55rem;
-    font-size: 0.8rem; color: var(--ink-2); }
+  .eval-model { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.82rem; color: var(--ink-2); }
   .eval-model .seg { height: 28px; }
   .eval-model .seg label { padding: 0 0.6rem; font-size: 0.8rem; }
   .eval-model .evm-note { flex: 1 1 16rem; }
@@ -200,20 +234,12 @@
 </header>
 
 <div class="wrap">
-  <form class="controls" id="form" autocomplete="off">
-    <input type="text" id="deal" spellcheck="false" data-t-attr="aria-label=game.deal.aria;placeholder=game.deal.ph">
-    <button class="btn primary" type="submit" data-t="game.watch"></button>
-    <button class="btn" type="button" id="random" data-t="game.random"></button>
+  <div class="pick">
     <select id="presets" data-t-attr="aria-label=game.presets.aria"></select>
-    <div class="seg" role="radiogroup" data-t-attr="aria-label=game.rule.aria">
-      <label data-t-attr="title=game.rule.empty.title">
-        <input type="radio" name="rule" value="empty" checked><span data-t="game.rule.empty"></span></label>
-      <label data-t-attr="title=game.rule.must.title">
-        <input type="radio" name="rule" value="must"><span data-t="game.rule.must"></span></label>
-    </div>
-    <button class="btn" type="button" id="copy" data-t-attr="title=game.copy.title" data-t="game.copy"></button>
-  </form>
-  <div class="error" id="error" hidden></div>
+    <button class="btn" type="button" id="random"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h2.2c2.1 0 3 1.2 3.8 3.5s1.7 3.5 3.8 3.5H14M2 11.5h2.2c1 0 1.7-.3 2.3-.9M9.5 5.4c.6-.6 1.3-.9 2.3-.9H14M12.2 2.6 14 4.5l-1.8 1.9M12.2 9.6l1.8 1.9-1.8 1.9"/></svg><span data-t="game.random"></span></button>
+    <button class="btn" type="button" id="copy" data-t-attr="title=game.copy.title"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4l2.8-2.8M7.3 4.6l1.1-1.1a2.6 2.6 0 0 1 3.7 3.7l-1.1 1.1M8.7 11.4l-1.1 1.1a2.6 2.6 0 0 1-3.7-3.7l1.1-1.1"/></svg><span data-t="game.copy"></span></button>
+  </div>
+  <p class="ident" id="ident" aria-live="polite"></p>
 
   <div class="layout">
     <div class="main">
@@ -225,14 +251,9 @@
         <button class="btn" type="button" id="compare-close" data-t-attr="title=game.cmp.close.title" data-t="game.cmp.close"></button>
         <p id="compare-text"></p>
       </section>
-      <section class="card summary" aria-live="polite">
-        <div class="outcome"><span class="badge" id="badge"></span><span id="outcome"></span></div>
-        <div class="stats" id="stats"></div>
-        <p class="explain" id="explain"></p>
-      </section>
 
       <section class="card table" id="table" data-t-attr="aria-label=game.table.aria">
-        <div class="evalbar" id="evalbar" role="img" hidden><div class="ev-a" id="ev-a"></div><span class="ev-num" id="ev-num"></span></div>
+        <div class="evalbar" id="evalbar" role="img" hidden><div class="ev-a" id="ev-a"></div><span class="ev-num top" id="ev-na"></span><span class="ev-num bottom" id="ev-nb"></span></div>
         <div class="player" id="player-a"><span class="name">A</span><span class="count" id="count-a"></span><span class="turn" data-t="game.toplay"></span></div>
         <div class="hand" id="cards-a"></div>
         <div class="felt">
@@ -242,22 +263,14 @@
         </div>
         <div class="hand" id="cards-b"></div>
         <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn" data-t="game.toplay"></span></div>
-        <p class="table-note" data-t="game.table.note"></p>
-        <div class="eval-model" id="eval-model" hidden>
-          <span data-t="game.evm.h"></span>
-          <div class="seg" role="radiogroup" data-t-attr="aria-label=game.evm.aria">
-            <label><input type="radio" name="evm" value="0" checked><span data-t="game.evm.cards"></span></label>
-            <label><input type="radio" name="evm" value="1"><span data-t="game.evm.density"></span></label>
-          </div>
-          <span class="evm-note" data-t="game.evm.note"></span>
+        <div class="info-row">
+          <button type="button" class="info-btn" id="info-btn" aria-expanded="false" aria-controls="info">
+            <span data-t="game.info.eval"></span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.3v4.1M8 4.7v.1"/></svg></button>
         </div>
+        <div class="info" id="info" hidden data-t="game.info.text"></div>
       </section>
 
       <section class="card play-card">
-        <p class="narration" id="narration"></p>
-        <input class="scrub" type="range" id="scrub" min="0" value="0" data-t-attr="aria-label=game.scrub.aria">
-        <div class="status-row"><div class="status" id="status"></div>
-          <div class="keys" data-t="game.keys"></div></div>
         <div class="transport">
           <button class="icon-btn" id="b-start" data-t-attr="title=game.b.start"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
           <button class="icon-btn" id="b-ptrick" data-t-attr="title=game.b.ptrick"><svg viewBox="0 0 16 16"><path d="M8 2v12L1 8zM15 2v12L8 8z"/></svg></button>
@@ -269,29 +282,79 @@
           <div class="speed"><label for="speed" data-t="game.speed"></label>
             <input type="range" id="speed" min="0" max="11" step="1" value="3"><span id="speed-v">5/s</span></div>
         </div>
+        <input class="scrub" type="range" id="scrub" min="0" value="0" data-t-attr="aria-label=game.scrub.aria">
+        <p class="narration" id="narration"></p>
+        <div class="status-row"><div class="status" id="status"></div>
+          <div class="keys" data-t="game.keys"></div></div>
       </section>
+
+      <section class="card summary" aria-live="polite">
+        <div class="outcome"><span class="badge" id="badge"></span><span id="outcome"></span></div>
+        <div class="stats" id="stats"></div>
+        <p class="explain" id="explain"></p>
+        <p class="links" id="links"></p>
+      </section>
+
     </div>
 
     <aside class="side">
-      <section class="card strip-card" data-t-attr="aria-label=game.strip.aria">
-        <div class="strip-head">
+      <details class="card strip-card sec" id="sec-strip" data-wide-open data-t-attr="aria-label=game.strip.aria">
+        <summary class="strip-head">
           <h2 data-t="game.strip.h"></h2>
-          <div class="legend">
+          <span class="legend">
             <span><i class="swatch v0"></i>0</span><span><i class="swatch v1"></i>1</span>
             <span><i class="swatch v2"></i>2</span><span><i class="swatch v3"></i>3</span>
             <span><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="2.5" fill="currentColor"/></svg><span data-t="game.leg.leads"></span></span>
             <span><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--loop)" stroke-width="2" stroke-dasharray="3 2"/></svg><span data-t="game.leg.orbit"></span></span>
             <span class="compare-only"><svg width="16" height="8" aria-hidden="true"><line x1="0" y1="4" x2="16" y2="4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg><span data-t="game.leg.part"></span></span>
-          </div>
-        </div>
+          </span>
+        </summary>
         <div class="strip-wrap" id="strip-wrap">
           <canvas id="strip"></canvas>
           <canvas id="overlay"></canvas>
           <div class="tip" id="tip"></div>
         </div>
         <p class="caption" data-t="game.caption"></p>
-      </section>
+      </details>
     </aside>
+
+    <div class="more">
+      <!-- sections that fold: those with data-wide-open start open on wide screens, all start closed on phones (game.js);
+           how to play is last -->
+      <details class="card sec" id="sec-model" data-wide-open hidden>
+        <summary data-t="game.sec.model"></summary>
+        <div class="model-text" id="model-text"></div>
+        <div class="eval-model" id="eval-model" hidden>
+          <div class="seg" role="radiogroup" data-t-attr="aria-label=game.evm.aria">
+            <label><input type="radio" name="evm" value="0" checked><span data-t="game.evm.cards"></span></label>
+            <label><input type="radio" name="evm" value="1"><span data-t="game.evm.density"></span></label>
+          </div>
+          <span class="evm-note" data-t="game.evm.note"></span>
+        </div>
+      </details>
+      <details class="card sec" id="sec-deal" data-wide-open>
+        <summary data-t="game.sec.deal"></summary>
+        <form class="deal-form" id="form" autocomplete="off">
+          <label for="deal-a" data-t="game.deal.a"></label>
+          <input type="text" id="deal-a" spellcheck="false" inputmode="numeric">
+          <label for="deal-b" data-t="game.deal.b"></label>
+          <input type="text" id="deal-b" spellcheck="false" inputmode="numeric">
+          <p class="deal-legend" data-t="game.deal.legend"></p>
+          <div class="error" id="error" hidden></div>
+          <button class="btn primary" type="submit" data-t="game.watch"></button>
+        </form>
+        <h3 id="rule-h" data-t="game.rule.h"></h3>
+        <div class="seg rule-seg" role="radiogroup" aria-labelledby="rule-h">
+          <label><input type="radio" name="rule" value="empty" checked><span data-t="game.rule.empty"></span></label>
+          <label><input type="radio" name="rule" value="must"><span data-t="game.rule.must"></span></label>
+        </div>
+        <p class="rule-note" data-t="game.rule.note"></p>
+      </details>
+      <details class="card sec" id="sec-rules">
+        <summary data-t="home.rules.h"></summary>
+        <div class="rules-text"><div data-t="home.rules"></div><div data-t="game.rules.table"></div></div>
+      </details>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast"></div>

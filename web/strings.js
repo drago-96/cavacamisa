@@ -189,8 +189,13 @@ const CVC_STRINGS = {
   },
   "home.footer": { en: (a, f) => `Data generated ${f.date(a.date)}.`, it: (a, f) => `Dati generati ${f.art("il", f.date(a.date))}.` },
   // game.html, game.js: Replay
-  "game.deal.aria": { en: "A deal as 40 digits. A's 20 cards first, then B's. Enter each hand from top to bottom.", it: "Una mescolata in 40 cifre. Prima le 20 carte di A, poi quelle di B. Per ogni mano, dalla cima del mazzetto al fondo." },
-  "game.deal.ph": { en: "A’s 20 cards | B’s 20 cards (0–3, top first)", it: "20 carte di A | 20 carte di B (0–3, dalla cima)" },
+  "game.sec.deal": { en: "Starting deal", it: "Configurazione iniziale" },
+  "game.deal.a": { en: "A’s 20 cards, from the top of the stack", it: "Le 20 carte di A, dalla cima del mazzetto" },
+  "game.deal.b": { en: "B’s 20 cards, from the top of the stack", it: "Le 20 carte di B, dalla cima del mazzetto" },
+  "game.deal.legend": {
+    en: "0 = other cards · 1 = ace · 2 = two · 3 = three. You can also paste all 40 digits into the first box.",
+    it: "0 = altre carte · 1 = asso · 2 = due · 3 = tre. Puoi anche incollare tutte le 40 cifre nel primo riquadro.",
+  },
   "game.watch": { en: "Load deal", it: "Carica" },
   "game.random": { en: "Random deal", it: "Partita a caso" },
   "game.presets.aria": { en: "Example deals", it: "Partite di esempio" },
@@ -201,14 +206,13 @@ const CVC_STRINGS = {
     it: (p, f) => (p.kind === "cycle" ? `Orbita ${p.n}${p.known ? "" : " (nuova)"}: si ripete ogni ${f.pl(p.period, "carta", "carte")}`
       : p.kind === "long" ? `${f.pl(p.steps, "carta", "carte")} · vince ${p.outcome}` : "La partita infinita del 2017"),
   },
-  "game.rule.aria": { en: "End rule", it: "Regola di fine partita" },
-  "game.rule.empty": { en: "Empty hand loses", it: "Perde chi resta senza carte" },
-  "game.rule.empty.title": {
-    en: "You lose as soon as you run out of cards. The search uses this rule.",
-    it: "Perdi appena resti senza carte. La ricerca usa questa regola.",
+  "game.rule.h": { en: "Who loses", it: "Condizione di sconfitta" },
+  "game.rule.empty": { en: "Out of cards", it: "Resta senza carte" },
+  "game.rule.must": { en: "Can’t play", it: "Non può giocare" },
+  "game.rule.note": {
+    en: "The search uses the first rule: you lose as soon as your hand is empty. With the second, you lose only when you must play a card and have none.",
+    it: "La ricerca usa la prima regola: perdi appena resti senza carte. Con la seconda, perdi solo quando devi giocare una carta e non ne hai.",
   },
-  "game.rule.must": { en: "Can't play loses", it: "Perde chi non può giocare" },
-  "game.rule.must.title": { en: "You lose only when you must play and have no cards", it: "Perdi solo quando devi giocare e non hai carte" },
   "game.copy": { en: "Copy link", it: "Copia link" },
   "game.copy.title": { en: "Copy a link to this game", it: "Copia un link a questa partita" },
   "game.copied": { en: "Link copied", it: "Link copiato" },
@@ -254,43 +258,66 @@ const CVC_STRINGS = {
   "game.infinite": { en: "Infinite game", it: "Partita infinita" },
   "game.wins": { en: (a) => `${a.p} wins`, it: (a) => `vince ${a.p}` },
   "game.st.before": { en: "tricks before the orbit", it: "prese prima dell'orbita" },
-  "game.st.ptricks": { en: "tricks per lap", it: "prese a giro" },
-  "game.st.pcards": { en: "cards per lap", it: "carte a giro" },
+  "game.st.ptricks": { en: "tricks per lap", it: "prese per giro" },
+  "game.st.pcards": { en: "cards played per lap", it: "carte giocate per giro" },
+  "game.st.basin": { en: "starting deals in its basin", it: "mescolate iniziali nel bacino" },
   "game.st.cards": { en: "cards played", it: "carte giocate" },
   "game.st.tricks": { en: "completed tricks", it: "prese concluse" },
   "game.st.longest": { en: "cards in the longest trick", it: "carte nella presa più lunga" },
   "game.st.eval": { en: "model estimate at the start", it: "stima del modello all’inizio" },
   "game.ex.loop": {
-    en: (a, f) => (a.mu ? `The game enters the orbit after <b>${f.pl(a.mu, "trick", "tricks")}</b> (${f.pl(a.muSteps, "card", "cards")}). `
-      : "The game starts on the orbit. ")
-      + `The same sequence of <b>${f.pl(a.P, "trick", "tricks")}</b> (${f.pl(a.PSteps, "card", "cards")}) repeats forever.`
-      + (a.swapped ? " A and B swap roles each lap. It takes two laps for each player to get their own hand back." : ""),
-    it: (a, f) => (a.mu ? `La partita entra nell’orbita dopo <b>${f.pl(a.mu, "presa", "prese")}</b> (${f.pl(a.muSteps, "carta", "carte")}). `
-      : "La partita parte già sull’orbita. ")
-      + `La stessa sequenza di <b>${f.pl(a.P, "presa", "prese")}</b> (${f.pl(a.PSteps, "carta", "carte")}) si ripete all’infinito.`
-      + (a.swapped ? " A e B si scambiano i ruoli a ogni giro. La posizione all’ingresso nell’orbita ritorna dopo due giri." : ""),
+    en: (a, f) => (a.mu ? `After ${f.pl(a.mu, "trick", "tricks")} the game enters the orbit: from then on the same tricks repeat forever.`
+      : "The game is periodic from the start: the same tricks repeat forever.")
+      + (a.swapped ? " A and B swap roles each lap, so the same position comes back after two laps." : ""),
+    it: (a, f) => (a.mu ? `Dopo ${f.pl(a.mu, "presa", "prese")} la partita entra nell’orbita: da lì le stesse prese si ripetono all’infinito.`
+      : "La partita è periodica fin dall’inizio: le stesse prese si ripetono all’infinito.")
+      + (a.swapped ? " A e B si scambiano i ruoli a ogni giro, così la stessa posizione ritorna dopo due giri." : ""),
   },
-  "game.ex.orbit": {
-    en: (a, f) => ` <b>Orbit ${a.n}</b>${a.known ? "" : " (provisional number)"} has ${f.pl(a.deals, "starting deal", "starting deals")} in its basin.`,
-    it: (a, f) => ` Il bacino dell’<b>orbita ${a.n}</b>${a.known ? "" : " (numero provvisorio)"} contiene ${f.pl(a.deals, "mescolata iniziale", "mescolate iniziali")}.`,
-  },
-  "game.link.basin": { en: "Find this deal in the constellation →", it: "Trova questa mescolata nella costellazione →" },
+  "game.link.basin": { en: (a) => `Explore orbit ${a.n} →`, it: (a) => `Esplora l’orbita ${a.n} →` },
   "game.ex.unknown": { en: " <b>This orbit is not in the list of known orbits.</b>", it: " <b>Quest'orbita non è nell'elenco delle orbite note.</b>" },
   "game.ex.finite": {
-    en: (a, f) => `The game ends with ${a.loser} out of cards. In total, <b>${f.pl(a.steps, "card", "cards")}</b> played and ${f.pl(a.tricks, "completed trick", "completed tricks")}.`,
-    it: (a, f) => `La partita finisce con ${a.loser} senza carte. In tutto, <b>${f.pl(a.steps, "carta giocata", "carte giocate")}</b> e ${f.pl(a.tricks, "presa conclusa", "prese concluse")}.`,
+    en: (a) => `The game ends when ${a.loser} runs out of cards.`,
+    it: (a) => `La partita finisce quando ${a.loser} resta senza carte.`,
   },
-  "game.link.nearmiss": { en: "See what changes when you swap two cards →", it: "Scambia due carte e guarda cosa cambia →" },
+  "game.link.nearmiss": { en: "Swap two cards →", it: "Scambia due carte →" },
+  "game.ident.orbit": { en: (a) => `orbit ${a.n}${a.known ? "" : " (new)"}`, it: (a) => `orbita ${a.n}${a.known ? "" : " (nuova)"}` },
+  "game.ident.cards": { en: (a, f) => `${f.pl(a.n, "card", "cards")} played`, it: (a, f) => f.pl(a.n, "carta giocata", "carte giocate") },
+  "game.ident.must": { en: "rule: can’t play loses", it: "regola: perde chi non può giocare" },
   "game.table.aria": { en: "The table", it: "Il tavolo" },
   "game.toplay": { en: "to play", it: "di turno" },
   "game.count": { en: (a, f) => f.pl(a.n, "card", "cards"), it: (a, f) => f.pl(a.n, "carta", "carte") },
   "game.pile.empty": { en: "empty pile", it: "nessuna carta in tavola" },
   "game.owes": { en: (a, f) => `${a.p} owes <b>${f.pl(a.n, "card", "cards")}</b>`, it: (a, f) => `${a.p} deve pagare <b>${f.pl(a.n, "carta", "carte")}</b>` },
-  "game.table.note": {
-    en: `The outline marks the next card. Cards won in a trick go to the right, under the winner’s stack.<span class="eval-only">
-      The bar shows the model’s estimate of who wins, based on the hands at the start of the trick.</span>`,
-    it: `Il bordo evidenzia la prossima carta. Chi fa la presa mette le carte vinte in fondo al proprio mazzetto, a destra.<span class="eval-only">
-      La barra mostra la probabilità di vittoria stimata dal modello in base alle mani all’inizio della presa.</span>`,
+  "game.info.eval": { en: "Model estimate", it: "Stima del modello" },
+  "game.info.text": {
+    en: `<p>Who usually wins with hands like these, according to a model that looks only at a few features of the hands,
+      such as how many aces, twos and threes each player holds. It can’t see the order of the cards, which is what decides
+      the game, so it can be wrong: in an infinite game nobody ever wins. More under “Prediction model”.</p>`,
+    it: `<p>Chi vince di solito con mani come queste, secondo un modello che guarda solo alcune caratteristiche delle mani,
+      come quanti assi, due e tre ha ciascun giocatore. Non vede l’ordine delle carte, che è ciò che decide la partita,
+      quindi può sbagliare: in una partita infinita non vince mai nessuno. Più dettagli in «Modello di previsione».</p>`,
+  },
+  "game.rules.table": {
+    en: "<p>On the table, the outline marks the next card, and the cards won in a trick go to the right, under the winner’s stack.</p>",
+    it: "<p>Sul tavolo, il bordo evidenzia la prossima carta e le carte vinte in una presa vanno a destra, in fondo al mazzetto di chi le ha prese.</p>",
+  },
+  "game.model.text": {
+    en: (a, f) => `<p>The bar on the table estimates, at the start of each trick, the chance that A wins. With
+      <b>aces, twos, threes</b> the model sees only how many aces, twos and threes each player holds; it was fitted on the
+      winners of ${a.games === 1e9 ? "a billion" : f.num(a.games)} random deals.${a.positions ? ` With <b>+ density</b> it also
+      sees how many cards each player holds and how close together their aces, twos and threes are; it was fitted on
+      ${f.num(a.positions)} positions from random games.` : ""}</p>
+      <p>The model doesn’t know the order of the cards, and the order is what decides the game: it tells who usually wins
+      with hands like these, not who wins this one. So it can be far off, and in an infinite game, where nobody ever wins,
+      it is always wrong. Watching the bar as the game goes on shows how much the order matters.</p>`,
+    it: (a, f) => `<p>La barra sul tavolo stima, all’inizio di ogni presa, la probabilità che vinca A. Con
+      <b>assi, due, tre</b> il modello vede solo quanti assi, due e tre ha ciascun giocatore; è stimato sui vincitori di
+      ${a.games === 1e9 ? "un miliardo di" : f.num(a.games)} mescolate a caso.${a.positions ? ` Con <b>+ densità</b> vede anche
+      quante carte ha ciascuno e quanto sono ravvicinati assi, due e tre; è stimato su ${f.num(a.positions)} posizioni di
+      partite a caso.` : ""}</p>
+      <p>Il modello non conosce l’ordine delle carte, ed è l’ordine a decidere la partita: dice chi vince di solito con mani
+      come queste, non chi vince questa. Per questo può sbagliare di molto, e in una partita infinita, dove non vince mai
+      nessuno, sbaglia sempre. Guardare la barra mentre la partita va avanti mostra quanto conta l’ordine.</p>`,
   },
   "game.nar.first": { en: (a) => `${a.p} leads the first trick.`, it: (a) => `${a.p} è di mano nella prima presa.` },
   "game.nar.take": {
@@ -338,7 +365,7 @@ const CVC_STRINGS = {
     en: " from the aces, twos and threes in each hand, how many cards each player holds, and how tightly each hand’s aces, twos and threes are packed (next to each other or one card apart, more often than by chance).",
     it: " in base ad assi, due e tre di ciascuna mano, al numero di carte di ciascun giocatore e a quanto sono ravvicinati assi, due e tre in ogni mano (attaccati o a una carta di distanza, più spesso che per puro caso).",
   },
-  "game.evm.h": { en: "Estimate", it: "Stima" },
+  "game.sec.model": { en: "Prediction model", it: "Modello di previsione" },
   "game.evm.aria": { en: "Model behind the estimate", it: "Modello della stima" },
   "game.evm.cards": { en: "aces, twos, threes", it: "assi, due, tre" },
   "game.evm.density": { en: "+ density", it: "+ densità" },

@@ -78,7 +78,8 @@
     shown = vs ? 1 : 0;  // compare mode opens on the other game
     game = games[shown].g;
     document.body.classList.toggle("compare", !!vs);
-    $("deal").value = CVC.dealStr(deal.slice(0, 20)) + " | " + CVC.dealStr(deal.slice(20));
+    $("deal-a").value = CVC.dealStr(deal.slice(0, 20));
+    $("deal-b").value = CVC.dealStr(deal.slice(20));
     const i = DATA.presets.findIndex((p) => p.deal === CVC.dealStr(deal));
     $("presets").selectedIndex = i + 1;
     updateURL();
@@ -175,23 +176,26 @@
 
   // ---------------------------------------------------------------- summary
 
+  // The line under the presets (what the game on the table does) and the summary card: its outcome,
+  // the numbers as boxes, a line of text, links.
   function renderSummary() {
     const g = game;
-    const stats = [];
-    let explain;
-    const links = [];  // on their own line, under the explanation
+    const stats = [], links = [];
+    let explain, ident;
     if (g.outcome === "loop") {
       $("badge").textContent = "∞";
       $("badge").className = "badge loop";
       $("outcome").textContent = who() + t("game.infinite");
-      stats.push([fmt(g.muTricks), t("game.st.before")], [fmt(g.periodTricks), t("game.st.ptricks")],
-                 [fmt(g.periodSteps), t("game.st.pcards")]);
-      explain = t("game.ex.loop", { mu: g.muTricks, muSteps: g.muSteps, P: g.periodTricks, PSteps: g.periodSteps, swapped: g.swapped });
       const id = CVC.cycleId(CVC.cycleStates(g));
       const c = DATA.cycles.find((x) => x.id === id);
+      stats.push([fmt(g.periodTricks), t("game.st.ptricks")], [fmt(g.periodSteps), t("game.st.pcards")],
+                 [fmt(g.muTricks), t("game.st.before")]);
+      explain = t("game.ex.loop", { mu: g.muTricks, swapped: g.swapped });
+      ident = `<span class="loop">∞ ${t("game.infinite")}</span>`;
       if (c) {
-        explain += t("game.ex.orbit", { n: c.n, known: c.known, deals: c.deals });
-        links.push(`<a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">${t("game.link.basin")}</a>`);
+        stats.push([fmt(c.deals), t("game.st.basin")]);
+        ident += ` · ${t("game.ident.orbit", { n: c.n, known: c.known })}`;
+        links.push(`<a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">${t("game.link.basin", { n: c.n })}</a>`);
       } else if (DATA.cycles.length) {
         explain += t("game.ex.unknown");
       }
@@ -203,12 +207,18 @@
       let longest = g.steps - g.boundary[g.boundary.length - 1].steps;
       for (let i = 1; i < g.boundary.length; i++) longest = Math.max(longest, g.boundary[i].steps - g.boundary[i - 1].steps);
       stats.push([fmt(g.steps), t("game.st.cards")], [fmt(g.captures), t("game.st.tricks")], [fmt(longest), t("game.st.longest")]);
-      explain = t("game.ex.finite", { loser, steps: g.steps, tricks: g.captures });
+      // the model's estimate at the deal, beside the real winner (not for infinite games, where it would read as a fact)
+      if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
+      explain = t("game.ex.finite", { loser });
+      ident = `<b>${cap(t("game.wins", { p: g.outcome }))}</b> · ${t("game.ident.cards", { n: g.steps })}`;
     }
-    if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
+    if (g.rule !== "empty") ident += ` · ${t("game.ident.must")}`;
     if (g.rule === "empty") links.push(`<a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">${t("game.link.nearmiss")}</a>`);
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
-    $("explain").innerHTML = explain + (links.length ? `<span class="links">${links.join("")}</span>` : "");
+    $("explain").innerHTML = explain;
+    $("links").innerHTML = links.join("");
+    $("links").hidden = !links.length;
+    $("ident").innerHTML = who() + ident;
   }
 
   // ---------------------------------------------------------------- compare mode
@@ -406,17 +416,17 @@
   }
 
   // The bar beside the table: the evaluation at the start of the current trick (the result once the
-  // game is over), A's share from the top (A's side of the table), B's from the bottom (on phones the
-  // bar lies under the table: A's share from the left).
+  // game is over), A's share from the top (A's side of the table), B's from the bottom, both numbers
+  // at their ends (on phones the bar lies under the table: A's share from the left, "A 57%" ... "43% B").
   function renderEval() {
     const bar = $("evalbar");
     bar.hidden = !EVAL;
     if (!EVAL) return;
     const p = pOf(games[shown].rows[currentRow()]), over = cur.state.over;
     bar.style.setProperty("--ev", p.toFixed(4));
-    const num = $("ev-num");
-    num.textContent = Math.round(100 * Math.max(p, 1 - p));
-    num.className = "ev-num " + (p >= 0.5 ? "top" : "bottom");
+    const pa = Math.round(100 * p);
+    $("ev-na").innerHTML = `<i>A </i>${pa}<i>%</i>`;
+    $("ev-nb").innerHTML = `${100 - pa}<i>% B</i>`;
     const text = over ? t("game.eval.won", { p: cur.state.over }) : t("game.eval.at", { e: evalText(p) });
     bar.title = text + (over ? "" : evalModel && EVALD ? t("game.eval.model.density") : t("game.eval.model"));
     bar.setAttribute("aria-label", text);
@@ -733,7 +743,9 @@
 
   function init() {
     document.body.classList.toggle("has-eval", !!EVAL);  // before the strip measures its width
-    $("eval-model").hidden = !EVALD;
+    $("sec-model").hidden = !EVAL;
+    $("eval-model").hidden = !EVALD;  // the switch, when there are two models
+    if (EVAL) $("model-text").innerHTML = t("game.model.text", { games: EVAL.games, positions: EVALD ? EVALD.positions : 0 });
     if (EVALD) {
       try { evalModel = localStorage.getItem(EVAL_STORE) === "density" ? 1 : 0; } catch (e) { evalModel = 0; }
       document.querySelectorAll('input[name="evm"]').forEach((el) => {
@@ -756,7 +768,24 @@
     sel.selectedIndex = 0;
     sel.addEventListener("change", () => load(DATA.presets[+sel.value].deal));
 
-    $("form").addEventListener("submit", (e) => { e.preventDefault(); load($("deal").value); });
+    // A's box may hold the whole deal (40 digits pasted in it): then B's is not read.
+    $("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const a = $("deal-a").value;
+      load(a.replace(/[^0-3]/g, "").length >= 40 ? a : a + "|" + $("deal-b").value);
+    });
+    $("info-btn").addEventListener("click", () => {
+      const open = $("info").hidden;
+      $("info").hidden = !open;
+      $("info-btn").setAttribute("aria-expanded", String(open));
+    });
+    // The sections with data-wide-open start open on wide screens and closed on phones (again when the
+    // width crosses 640 px); the overview is drawn again when it opens (closed, it has no width).
+    const wide = window.matchMedia("(min-width: 641px)");
+    const fold = () => document.querySelectorAll("details[data-wide-open]").forEach((d) => { d.open = wide.matches; });
+    fold();
+    wide.addEventListener("change", fold);
+    $("sec-strip").addEventListener("toggle", () => { if ($("sec-strip").open && games.length) { drawStrip(); render(0); } });
     $("random").addEventListener("click", () => load(CVC.dealStr(CVC.randomDeal())));
     $("copy").addEventListener("click", copyLink);
     document.querySelectorAll('input[name="rule"]').forEach((el) =>
@@ -806,7 +835,7 @@
       if (t.closest('select, textarea, input:not([type="range"])')) return;   // typing
       const byTrick = e.key === "ArrowUp" || e.key === "ArrowDown";
       if (t.type === "range" && e.key !== " " && !(t.id === "scrub" && byTrick)) return;  // other keys move the slider itself
-      if (t.closest("button") && (e.key === " " || e.key === "Enter")) return;  // the button handles it
+      if (t.closest("button, summary") && (e.key === " " || e.key === "Enter")) return;  // the button (or section) handles it
       const keys = {
         " ": () => (playing ? pause() : play()),
         ArrowLeft: () => { pause(); e.shiftKey ? prevTrick() : goto(T - 1); },
