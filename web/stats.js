@@ -70,11 +70,17 @@ const StatsModel = (() => {
     return S.map((x) => x / c);
   }
 
+  // Share still playing *after* n cards. The histogram excludes infinite deals.
+  function stillPlaying(run) {
+    let remaining = run.games;
+    return run.lengths.cards.map(count => (remaining -= count) / run.games);
+  }
+
   // Where the exponential tail fit expects one game of length n or more among `games` games.
   const longest = (t, games) => (t.a + Math.log(games)) / t.decay;
   const fitAt = (t, n) => Math.exp(t.a - t.decay * n);
 
-  return { share, hands, value, model, curve, misses, byCount, lead, summary, survival, longest, fitAt };
+  return { share, hands, value, model, curve, misses, byCount, lead, summary, survival, stillPlaying, longest, fitAt };
 })();
 
 if (typeof module !== "undefined" && module.exports) {
@@ -138,6 +144,29 @@ if (typeof module !== "undefined" && module.exports) {
 
     // ------------------------------------------------------------ key numbers
 
+    // The histogram counts finite games. Infinite games survive every threshold.
+    function survivalPreview(summary) {
+      const remaining = M.stillPlaying(R);
+      const limit = summary.p99, slider = $("threshold");
+      const x = n => 500 * n / limit, y = n => 161 - 156 * remaining[n];
+      const line = d3.line().x(x).y(y)(d3.range(limit + 1));
+      $("curve").setAttribute("d", line);
+      $("area").setAttribute("d", line + "L500 161H0Z");
+      slider.max = limit;
+      slider.value = summary.median;
+      $("limit").textContent = fmt(limit);
+      function update() {
+        const n = +slider.value;
+        $("cursor").setAttribute("transform", `translate(${x(n)} 0)`);
+        $("cursor").querySelector("circle").setAttribute("cy", y(n));
+        $("share").innerHTML = t("st.running", { n, pct: remaining[n] * 100 });
+        slider.setAttribute("aria-valuetext", $("share").textContent);
+      }
+      slider.addEventListener("input", update);
+      update();
+      $("survival").hidden = false;
+    }
+
     function renderTop() {
       const sumC = M.summary(LEN.lengths.cards);
       const inf = DATA && DATA.cycles ? DATA.cycles.reduce((s, c) => s + c.deals, 0) : null;
@@ -145,7 +174,8 @@ if (typeof module !== "undefined" && module.exports) {
       // once the search is complete, who wins, the lengths and the infinite deals are exact; the sample gives
       // the starting hands and card worth (marked *, with a footnote that checks it against the search)
       const exact = !!R && !partial;
-      $("intro").innerHTML = exact ? t("st.intro.done", { games: R.games })
+      if (exact) survivalPreview(sumC);
+      $("intro").innerHTML = exact ? t("st.intro.done", { games: R.games, median: sumC.median, max: sumC.max, inf: R.loop })
         : R ? t("st.intro.run", { sample, partial, pct: 100 * R.fraction, games: R.games })
           : t("st.intro.all", { sample });
       $("sample-note").hidden = !exact;
@@ -154,16 +184,17 @@ if (typeof module !== "undefined" && module.exports) {
       const far = roundTo10(M.longest(LEN.tail.cards, D.all_deals));
       const top = R && R.top && R.top[0];
       // four key numbers, each a link to where the page (or the site) says more: [number, label, detail, link, class]
+      const cardsPlayed = n => t("st.f.v", { n, d: 0, unit: "cards" });
       const tiles = [
         exact
           ? [`${fix(100 * R.A / R.games, 2)}%`, t("st.t.won.k"), t("st.t.won.exact"), "#hands"]
           : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k"), t("st.t.won.s"), "#hands"],
-        [fmt(sumC.median), t("st.t.median.k", { partial }),
+        [cardsPlayed(sumC.median), t("st.t.median.k", { partial }),
          t("st.t.median.s", { meanC: sumC.mean, partial, sample: M.summary(D.lengths.cards).median }), "#len"],
         R
-          ? [fmt(R.longest.cards.n), t("st.t.longest.k", { partial }),
+          ? [cardsPlayed(R.longest.cards.n), t("st.t.longest.k", { partial }),
              t("st.t.longest.s", { p: R.longest.cards.outcome, tricks: top ? top[3] : 0 }), `game.html?deal=${R.longest.cards.deal}`]
-          : [fmt(sumC.max), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far }), "#len"],
+          : [cardsPlayed(sumC.max), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far }), "#len"],
         exact
           ? [fmt(R.loop), t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0 }), "basin.html", "loop"]
           : [fmt(S.loop), t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : "", "basin.html", "loop"],
@@ -252,8 +283,8 @@ if (typeof module !== "undefined" && module.exports) {
       const curve = (g, from, to) => d3.range(13).map((s) => { const v = from + ((to - from) * s) / 12; return [v, g.y(v)]; });
       const line = d3.line();
 
-      const box = (v, k, cls) => `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`;
-      $("ends-duo").innerHTML = box(all.length, t("st.ends.n.k", { min: shortest })) + box(ALL.length, t("st.ends.k.k"), "loop");
+      const box = (v, k) => `<div class="box"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`;
+      $("ends-duo").innerHTML = box(all.length, t("st.ends.n.k", { min: shortest })) + box(ALL.length, t("st.ends.k.k"));
       const svg = d3.select("#ends-svg").attr("viewBox", [0, 0, W, Hh])
         .attr("aria-label", t("st.ends.aria", { games: all.length, k: ALL.length, shown: RV.length }));
       svg.selectAll("*").remove();
@@ -603,7 +634,7 @@ if (typeof module !== "undefined" && module.exports) {
       svg.append("path").attr("class", "line").attr("d", d3.line().x((p) => x(p[0])).y((p) => y(p[1]))(obs));
       svg.append("path").attr("class", "fit")
         .attr("d", d3.line().x((n) => x(n)).y((n) => y(M.fitAt(tl, n)))([tl.lo, done ? s.max : far]));
-      const fitLabel = svg.append("text").attr("class", "label loop").text(t("st.fit", { h: tl.halving, unit }));
+      const fitLabel = svg.append("text").attr("class", "label fitted").text(t("st.fit", { h: tl.halving, unit }));
       const at = Math.max(tl.lo, Math.min(tl.hi, x.invert(LW - lm.r - 8 - textWidth(fitLabel))));  // along the line, to fit
       fitLabel.attr("x", x(at) + 8).attr("y", y(M.fitAt(tl, at)) - 8);
       const pts = [R ? [s.max, 1 / N, t("st.pt.longest", { partial, n: s.max }), "end", -12, 4]

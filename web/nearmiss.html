@@ -27,9 +27,7 @@
   :root { --len-lo: #dedede; --len-hi: #262626; }
   @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; } }
 
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
-  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
-  .find { display: flex; gap: 0.4rem; flex: 0 1 32rem; }
+  .find { min-width: 0; display: flex; gap: 0.4rem; flex: 0 1 32rem; }
   .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
   .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
          border: 1px solid var(--border); }
@@ -55,9 +53,31 @@
   .mini.hit { outline: 1.5px solid var(--ink); outline-offset: 1px; z-index: 1; }
 
   /* ---- the map */
-  .map-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: 1rem 2rem; align-items: start; margin-bottom: 1rem; }
-  @media (max-width: 900px) { .map-intro { grid-template-columns: minmax(0, 1fr); } }
-  .map-intro p { font-size: 0.92rem; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; }
+  .head h1 { font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 auto 0 0; letter-spacing: -.03em; }
+  .example { display: block; width: min(94%, 405px); justify-self: center; color: var(--ink-2); text-align: center; }
+  .example:hover { text-decoration: none; }
+  .example b:first-child { color: var(--loop); }
+  .example .compare-link { color: var(--v1); font-weight: 600; }
+  .example:hover .compare-link { text-decoration: underline; }
+  .example .sample { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2%; }
+  .sample .tile { width: 100%; height: auto; aspect-ratio: 5/7; border-radius: 12%; font-size: clamp(1rem, 2vw, 1.6rem); }
+  .sample .tile:first-child, .sample .tile:last-child { outline: 2px solid var(--ink-2); outline-offset: 3px; }
+  .example svg { display: block; width: 100%; margin: 2% 0; }
+  .example b { display: block; font-size: 1.1rem; margin: .85rem 0; text-align: center; }
+  .example b:last-of-type { color: var(--ink); }
+  #map-stats .stats { gap: .75rem; margin: 0 0 .75rem; }
+  #map-stats .stat { background: var(--surface); padding: 1rem; border: 1px solid var(--border); }
+  #map-stats .v { font-size: clamp(1.5rem, 2.5vw, 2rem); letter-spacing: -.03em; }
+  #map-stats .k { font-size: .86rem; }
+  #map-stats .stat:nth-child(3) .v { color: var(--loop); }
+  .map-intro { margin-right: auto; max-width: 45rem; }
+  .map-intro h2 { font-size: 1.4rem; letter-spacing: -.025em; }
+  @media (min-width: 760px) { #map-stats .stats { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 640px) {
+    .find input, .find button { height: 42px; }
+    .find input { font-size: 1rem; }
+  }
   .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 33rem), 1fr)); gap: 1rem; align-items: start; }
   .group .sub { font-size: 0.84rem; color: var(--ink-2); margin: 0 0 0.6rem; }
   .group svg { display: block; max-width: 100%; height: auto; overflow: visible; }
@@ -128,8 +148,24 @@
 </header>
 
 <div class="wrap">
+  <div id="swap-feature" hidden>
+    <div class="feature">
+      <div>
+        <div class="kicker" data-t="nav.nearmiss"></div>
+        <h1 data-t="nm.question"></h1>
+        <p class="intro" id="answer"></p>
+      </div>
+      <a class="example" id="diagram" hidden data-t-attr="aria-label=nm.example"></a>
+    </div>
+    <div id="map-stats"></div>
+  </div>
   <div class="head">
-    <h1 id="title" data-t="nav.nearmiss"></h1>
+    <h1 id="title" hidden></h1>
+    <div class="map-intro" id="map-intro" hidden>
+      <h2 data-t="nm.stats.h"></h2>
+      <p data-t="nm.intro"></p>
+      <p class="note" data-t="nm.intro.note"></p>
+    </div>
     <form class="find" id="find" autocomplete="off">
       <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=nm.find.ph;aria-label=nm.find.aria">
       <button class="btn" type="submit" data-t="nm.find"></button>
@@ -137,15 +173,7 @@
   </div>
   <div class="msg" id="msg" hidden></div>
 
-  <!-- Without a deal: the swap map of every infinite deal -->
   <div id="map-view" hidden>
-    <div class="map-intro">
-      <div>
-        <p data-t="nm.intro"></p>
-        <p class="note" data-t="nm.intro.note"></p>
-      </div>
-      <div class="card" id="map-stats"></div>
-    </div>
     <div class="groups" id="groups"></div>
     <div class="legend map-legend">
       <span class="key"><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="var(--loop)"/></svg><span data-t="nm.leg.deal"></span></span>

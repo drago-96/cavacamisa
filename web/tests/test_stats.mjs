@@ -73,6 +73,13 @@ if (R) {
     if (unit === "cards") close("search longest cards = its record", s.max, R.longest.cards.n);
     close(`search extrapolated longest ${unit}`, M.longest(R.tail[unit], D.all_deals), C[`run_longest_${unit}`]);
   }
+  const remaining = M.stillPlaying(R);
+  const hist = R.lengths.cards;
+  const { min, median, p99, max } = M.summary(hist);
+  for (const n of [0, min, median, p99, max]) {
+    const count = hist.slice(n + 1).reduce((a, b) => a + b, R.loop);
+    close(`still playing after ${n} cards`, Math.round(remaining[n] * R.games), count, 0);
+  }
   // the longest games, replayed in cvc.js; where they reach the deal they merge into (trick boundaries, 20 cards each)
   if (R.top) {
     const CVC = require("../cvc.js");

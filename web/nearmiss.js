@@ -228,6 +228,7 @@ if (typeof module !== "undefined" && module.exports) {
 
     function showMap() {
       $("map-view").hidden = false;
+      $("swap-feature").hidden = $("map-intro").hidden = false;
       if (!BASINS.length) {
         $("groups").innerHTML = t("nm.nodata");
         return;
@@ -237,7 +238,25 @@ if (typeof module !== "undefined" && module.exports) {
       const inf = nodes.reduce((s, x) => s + x.edges.length, 0);
       const other = nodes.reduce((s, x) => s + x.edges.filter((e) => G.nodes.get(e.to).n !== x.n).length, 0);
       const swaps = nodes.reduce((s, x) => s + CVC.swaps([...x.deal].map(Number)).length, 0);
-      $("map-stats").innerHTML = `<h2>${t("nm.stats.h")}</h2>
+      $("answer").innerHTML = t("nm.answer", { pct: 100 * (swaps - inf) / swaps });
+      const first = DATA.presets.find(p => p.kind === "start");
+      if (first) {
+        const cards = CVC.parseDeal(first.deal);
+        const row = () => '<span class="sample">' + cards.slice(0, 7).map(v =>
+          `<span class="tile v${v}">${v || ""}</span>`).join("") + "</span>";
+        const before = row();
+        [cards[0], cards[6]] = [cards[6], cards[0]];
+        const diagram = $("diagram");
+        diagram.href = `game.html?deal=${first.deal}&vs=${CVC.dealStr(cards)}`;
+        diagram.innerHTML = `<b>${t("nm.before")}</b>${before}
+          <svg viewBox="0 0 500 84" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M31 2C31 66 469 18 469 82M31 82C31 18 469 66 469 2" stroke-dasharray="6 4"/>
+            <path d="M26 70L31 81L42 75M458 75L469 81L474 70"/>
+          </svg>${row()}<b>${t("nm.after", { n: CVC.play(cards).steps })}</b>
+          <span class="compare-link">${t("nm.example")}</span>`;
+        diagram.hidden = false;
+      }
+      $("map-stats").innerHTML = `
         <div class="stats">
           <div class="stat"><div class="v">${fmt(deals)}</div><div class="k">${t("nm.stats.deals", { k: new Set(nodes.map((x) => x.n)).size })}</div></div>
           <div class="stat"><div class="v">${fmt(swaps)}</div><div class="k">${t("nm.stats.swaps")}</div></div>
@@ -479,6 +498,7 @@ if (typeof module !== "undefined" && module.exports) {
       const sw = NearMissModel.swapsOf(deal, RULE);
       D = { deal, str, own, sw, at: new Map(sw.map((s) => [s.i + "," + s.j, s])),
             maxPart: Math.max(1, ...sw.map((s) => s.part)), ownId: own.outcome === "loop" ? CVC.cycleId(CVC.cycleStates(own)) : null };
+      $("title").hidden = false;
       $("title").textContent = t("nm.title.deal");
       document.title = `${t("nav.nearmiss")} · cavacamisa`;
       $("deal").value = str.slice(0, 20) + " | " + str.slice(20);

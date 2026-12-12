@@ -45,6 +45,11 @@ for (const [deal, node] of G.nodes) {
   }
 }
 
+if (DATA.run?.fraction === 1 &&
+    (DATA.run.swaps.total !== played || DATA.run.swaps.breaks !== played - infinite)) {
+  fail("home: incorrect swap totals");
+}
+
 // ---- the components
 const shapes = {};
 let inComps = 0;

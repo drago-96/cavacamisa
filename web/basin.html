@@ -25,30 +25,33 @@
   :root { --seq-lo: #b3a4f2; --seq-hi: #341a8c; }          /* leader's cards, few -> many (validated ramp) */
   @media (prefers-color-scheme: dark) { :root { --seq-lo: #5a40c8; --seq-hi: #d4cbfa; } }
 
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
-  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
   .new { font-size: 0.72rem; font-weight: 600; color: var(--loop); border: 1px solid var(--loop); border-radius: 4px;
          padding: 0 0.3rem; margin-left: 0.4rem; vertical-align: 0.2em; }
 
-  .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 0.8rem; }
-  .duo + .intro { margin-bottom: 1rem; }
-  .intro b { color: var(--ink); font-weight: 600; }
-  /* the two key numbers, as on the statistics page */
-  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; max-width: 26rem; margin: 0 0 1rem; }
-  .duo .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); padding: 0.55rem 0.8rem; }
-  .duo .box .v { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .duo .box .k { font-size: 0.8rem; color: var(--ink-2); }
-  .duo .box.loop .v { color: var(--loop); }
   /* ---- the orbit picker: 3 by 3 on phones, one row on wide screens */
-  .explore h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
-  .orbit-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-  @media (min-width: 760px) { .orbit-pick { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
-  .orbit-pick button { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.45rem 0.2rem; min-height: 44px;
-                       border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
-  .orbit-pick button:hover { border-color: var(--axis); }
+  .explore h2 { font-size: 1.15rem; letter-spacing: -.02em; margin: 0 0 0.6rem; }
+  .feature h1 strong { display: block; }
+  .orbit-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+  .orbit-pick button { display: grid; grid-template-columns: 46% 1fr; align-items: center; text-align: left;
+                       padding: .6rem .45rem; gap: .1rem .35rem; border: 1px solid var(--border); border-radius: 12px;
+                       background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+  .orbit-pick button:hover { border-color: var(--loop); }
+  .orbit-pick svg { width: 100%; grid-row: span 2; color: var(--loop); }
+  .orbit-pick button > b { align-self: end; }
+  .orbit-pick button > span { align-self: start; }
+  @media (max-width: 1050px) {
+    .orbit-pick button { display: flex; flex-direction: column; padding: .35rem .1rem; }
+    .orbit-pick svg { width: 42px; }
+    .orbit-pick button > b, .orbit-pick button > span { align-self: center; }
+  }
+  @media (max-width: 760px) {
+    .feature h1 strong { display: inline; }
+    .orbit-pick button span { display: none; }
+    .orbit-pick { gap: .35rem; }
+  }
   .orbit-pick button b { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
   .orbit-pick button span { font-size: 0.74rem; color: var(--ink-2); white-space: nowrap; }
-  .orbit-pick button[aria-pressed="true"] { border-color: var(--loop); box-shadow: inset 0 0 0 1px var(--loop); }
+  .orbit-pick button[aria-pressed="true"] { background: color-mix(in srgb, var(--loop) 9%, var(--surface)); border-color: var(--loop); box-shadow: inset 0 0 0 1px var(--loop); }
   .orbit-pick button[aria-pressed="true"] b { color: var(--loop); }
   .orbit-pick .new { margin: 0; }
   hr.split { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
@@ -79,7 +82,7 @@
   .catalog .num { text-align: right; }
   .catalog tbody tr { cursor: pointer; }
   .catalog tbody tr:hover { background: var(--page); }
-  .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--ink-2); }
   .catalog .pick { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
   .catalog .note { font-size: 0.84rem; color: var(--ink-2); margin: 0.6rem 0 0; max-width: 60rem; }
   .find { position: relative; margin: 0 0 0.6rem; }
@@ -150,7 +153,7 @@
   #sel-slot .sel { box-shadow: none; background: var(--page); margin-top: 0.6rem; }
   /* the basin: how many of its positions games reach, as a bar */
   .bnum { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-  .bnum .v { font-size: 1.5rem; font-weight: 650; color: var(--loop); font-variant-numeric: tabular-nums; }
+  .bnum .v { font-size: 1.5rem; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
   .bnum .k { font-size: 0.8rem; color: var(--ink-2); }
   .bnum .pct { font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
   .bbar { height: 10px; border-radius: 5px; background: var(--hairline); overflow: hidden; margin: 0.4rem 0 0.35rem; }
@@ -188,7 +191,7 @@
   /* each deal as its two hands of tiles (A above B); the row selects it in the drawing, the round button plays it */
   .deal-list { list-style: none; margin: 0; padding: 0; }
   .deal-list li { display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--hairline); }
-  .deal-list li.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .deal-list li.on { background: var(--page); box-shadow: inset 3px 0 0 var(--ink-2); }
   .deal-list .pick-deal { flex: 1; min-width: 0; display: block; border: 0; background: none; color: var(--ink); cursor: pointer;
                           padding: 0.5rem 0.2rem 0.45rem 0.35rem; font: inherit; text-align: left; }
   .deal-list .row { display: grid; grid-template-columns: 0.8rem repeat(20, minmax(0, 1fr)); gap: 2px; align-items: center; margin-bottom: 2px; }
@@ -214,17 +217,18 @@
 </header>
 
 <div class="wrap">
-  <div class="head"><h1 data-t="nav.basin"></h1></div>
-  <p class="intro" id="intro"></p>
-  <div class="duo" id="duo"></div>
-  <p class="intro" data-t="basin.intro2"></p>
+  <div class="feature">
+    <div>
+      <div class="kicker" data-t="basin.pick.h"></div>
+      <h1 id="intro" data-t="nav.basin"></h1>
+      <p class="intro" data-t="basin.intro2"></p>
+    </div>
+    <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
+  </div>
 
   <div class="layout">
     <!-- the orbits to pick from, the picked one's numbers and its constellation -->
     <section class="card explore" id="explore">
-      <h2 data-t="basin.pick.h"></h2>
-      <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
-      <hr class="split">
       <h2 class="orbit-h" id="orbit-h"></h2>
       <div class="stats" id="stats"></div>
       <p class="note" id="orbit-note"></p>

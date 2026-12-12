@@ -80,8 +80,6 @@
     document.body.classList.toggle("compare", !!vs);
     $("deal-a").value = CVC.dealStr(deal.slice(0, 20));
     $("deal-b").value = CVC.dealStr(deal.slice(20));
-    const i = DATA.presets.findIndex((p) => p.deal === CVC.dealStr(deal));
-    $("presets").selectedIndex = i + 1;
     updateURL();
     curs = [];
     cur = null;
@@ -181,7 +179,13 @@
   function renderSummary() {
     const g = game;
     const stats = [], links = [];
-    let explain, ident;
+    // A comparison or an alternate end rule can change the result of a preset.
+    const preset = games.length === 1 && g.rule === "empty"
+      ? DATA.presets.findIndex(p => p.deal === CVC.dealStr(g.deal)) : -1;
+    const sel = $("presets");
+    sel.options[0].hidden = preset >= 0;
+    sel.selectedIndex = preset + 1;
+    let explain, detail;
     if (g.outcome === "loop") {
       $("badge").textContent = "∞";
       $("badge").className = "badge loop";
@@ -191,10 +195,10 @@
       stats.push([fmt(g.periodTricks), t("game.st.ptricks")], [fmt(g.periodSteps), t("game.st.pcards")],
                  [fmt(g.muTricks), t("game.st.before")]);
       explain = t("game.ex.loop", { mu: g.muTricks, swapped: g.swapped });
-      ident = `<span class="loop">∞ ${t("game.infinite")}</span>`;
+      if (preset < 0) sel.options[0].textContent = c ? t("game.ident.orbit", { n: c.n, known: c.known }) : t("game.infinite");
+      detail = t("game.loop.detail", { cards: g.periodSteps, tricks: g.periodTricks });
       if (c) {
         stats.push([fmt(c.deals), t("game.st.basin")]);
-        ident += ` · ${t("game.ident.orbit", { n: c.n, known: c.known })}`;
         links.push(`<a href="basin.html?cycle=${c.n}&deal=${CVC.dealStr(g.deal)}">${t("game.link.basin", { n: c.n })}</a>`);
       } else if (DATA.cycles.length) {
         explain += t("game.ex.unknown");
@@ -210,15 +214,19 @@
       // the model's estimate at the deal, beside the real winner (not for infinite games, where it would read as a fact)
       if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
       explain = t("game.ex.finite", { loser });
-      ident = `<b>${cap(t("game.wins", { p: g.outcome }))}</b> · ${t("game.ident.cards", { n: g.steps })}`;
+      if (preset < 0) sel.options[0].textContent = t("game.preset", { kind: "long", steps: g.steps });
+      detail = t("game.finite.detail", { tricks: g.captures, p: g.outcome });
     }
-    if (g.rule !== "empty") ident += ` · ${t("game.ident.must")}`;
+    if (g.rule !== "empty") detail += ` · ${t("game.ident.must")}`;
     if (g.rule === "empty") links.push(`<a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">${t("game.link.nearmiss")}</a>`);
     $("stats").innerHTML = stats.map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
     $("explain").innerHTML = explain;
     $("links").innerHTML = links.join("");
     $("links").hidden = !links.length;
-    $("ident").innerHTML = who() + ident;
+    $("detail").textContent = detail;
+    $("dial").classList.toggle("loop", g.outcome === "loop");
+    $("estimate").textContent = g.outcome === "loop" ? t("game.info.loop") : t("game.info.eval");
+    $("lap").hidden = g.outcome !== "loop" || games.length > 1;
   }
 
   // ---------------------------------------------------------------- compare mode
@@ -405,6 +413,16 @@
     renderEval();
 
     const lap = lapOf(s.steps);
+    const fraction = lap >= 0 ? (s.steps - game.muSteps) % game.periodSteps / game.periodSteps
+      : s.steps / (game.outcome === "loop" ? game.muSteps : game.steps);
+    $("progress").setAttribute("stroke-dashoffset", 1 - fraction);
+    $("counter").textContent = lap >= 0 ? t("game.dial", { n: lap + 1 }) : fmt(s.steps);
+    if (!$("lap").hidden) {
+      $("lap").textContent = lap < 0 ? t("game.lap.start") : t("game.lap.jump");
+      if (lap > 0 && (s.steps - game.muSteps) % game.periodSteps === 0) {
+        $("narration").textContent = game.swapped && lap % 2 ? t("game.lap.flip") : t("game.lap.same");
+      }
+    }
     $("status").textContent = (game.outcome === "loop"
       ? t("game.status.loop", { card: s.steps, trick: s.captures + 1, lap: lap + 1, start: game.muTricks + 1 })
       : t("game.status.finite", { card: s.steps, total: game.steps, trick: Math.min(s.captures + 1, game.captures + (s.over ? 0 : 1)) }))
@@ -437,7 +455,11 @@
     const s = curs[k].state, g = games[k].g, rows = games[k].rows;
     if (g.outcome !== "loop") return s.over ? rows.length - 1 : Math.min(s.captures, rows.length - 1);
     const c = s.captures, mu = g.muTricks, P = g.periodTricks;
-    return c < rows.length ? c : mu + (LAPS - 1) * P + ((c - mu) % P);
+    // The strip holds two laps. For a role swap, odd and even laps
+    // have opposite leaders and must keep their own evaluation rows.
+    if (c < rows.length) return c;
+    const offset = (c - mu) % (LAPS * P);
+    return mu + (g.swapped ? offset : (LAPS - 1) * P + offset % P);
   }
 
   // ---------------------------------------------------------------- playback
@@ -791,6 +813,10 @@
     document.querySelectorAll('input[name="rule"]').forEach((el) =>
       el.addEventListener("change", () => load(CVC.dealStr(games[0].g.deal), 0, games[1] ? CVC.dealStr(games[1].g.deal) : null)));
 
+    $("lap").addEventListener("click", () => {
+      pause();
+      goto(game.muSteps + (lapOf(T) + 1) * game.periodSteps);
+    });
     $("b-start").addEventListener("click", () => { pause(); goto(0); });
     $("b-pcard").addEventListener("click", () => { pause(); goto(T - 1); });
     $("b-ncard").addEventListener("click", () => { pause(); goto(T + 1); });

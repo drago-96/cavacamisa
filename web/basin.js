@@ -50,18 +50,41 @@ if (typeof module !== "undefined" && module.exports) {
     const VB = 1000;            // chart coordinates: the viewBox is -VB/2 .. VB/2, centre at 0
     const RMAX = VB / 2 - 16;
 
-    // What needs only data/summary.js (drawn even without D3): the intro, the two key numbers, the orbit picker
+    // Show the full basin faintly under the paths from starting deals, as in the explorer.
+    const previews = new Map();
+    function preview(n) {
+      if (!d3 || !BASINS) return "";
+      if (previews.has(n)) return previews.get(n);
+      const model = BasinModel.build(BASINS.find(b => b.n === n), d3);
+      const depth = Math.max(1, model.maxDist);
+      const points = model.S.map(s => d3.pointRadial(s.node.angle, 18 + 27 * s.dist / depth).map(Math.round));
+      let links = "", background = "", dots = "";
+      for (const s of model.S) {
+        const [x, y] = points[s.i];
+        if (s.deal) dots += `<circle cx="${x}" cy="${y}" r="2.7"/>`;
+        if (s.onCycle) continue;
+        const segment = `M${x},${y}L${points[s.next]}`;
+        if (s.reached) links += segment;
+        else background += segment;
+      }
+      const icon = `<svg viewBox="-50 -50 100 100" aria-hidden="true" fill="currentColor">
+        <circle r="18" stroke="currentColor" stroke-width="3" fill="none"/>
+        <path stroke="currentColor" opacity=".22" d="${background}"/>
+        <path stroke="currentColor" stroke-width="1.7" opacity=".65" d="${links}"/>${dots}</svg>`;
+      previews.set(n, icon);
+      return icon;
+    }
+
+    // What needs only data/summary.js (drawn even without D3): the headline, the orbit picker
     // and the catalog of every orbit (folded at the bottom); cur = the orbit drawn.
     function renderCatalog(cur) {
       const D = window.CVC_DATA, C = D && D.cycles;
       $("catalog-card").hidden = !C;
       if (!C) return;
       const run = D.run, done = !!run && run.fraction === 1, inf = C.reduce((s, c) => s + c.deals, 0);
-      $("intro").innerHTML = t("basin.intro", { done, inf, all: done ? run.games : 0, k: C.length });
-      $("duo").innerHTML = [[inf, t("basin.g.inf"), "loop"], [C.length, t("basin.g.orbits"), ""]].map(([v, k, cls]) =>
-        `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
+      $("intro").innerHTML = done ? t("basin.intro", { inf, k: C.length }) : t("nav.basin");
       $("pick").innerHTML = C.map((c) => `<button type="button" data-n="${c.n}" aria-pressed="${c.n === cur}">
-        <b>${t("basin.orbit", { n: c.n })}</b><span>${t("basin.tricks", { n: c.period_tricks })}${
+        ${preview(c.n)}<b>${t("basin.orbit", { n: c.n })}</b><span>${t("basin.tricks", { n: c.period_tricks })}${
           c.known ? "" : ` <span class="new">${t("basin.cat.new")}</span>`}</span></button>`).join("");
       const rows = C.map((c) => {
         const p = D.presets.find((x) => x.kind === "cycle" && x.n === c.n);
@@ -408,7 +431,15 @@ if (typeof module !== "undefined" && module.exports) {
         show(n);
         updateURL();
       };
-      $("pick").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) pick(+b.dataset.n); });
+      $("pick").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-n]");
+        if (!b) return;
+        pick(+b.dataset.n);
+        $("pick").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+        if (window.matchMedia("(max-width: 760px)").matches && e.detail > 0) {
+          $("explore").scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth" });
+        }
+      });
       // a row of the catalog (at the bottom) draws its orbit above, and brings it into view
       $("catalog").addEventListener("click", (e) => {
         const row = !e.target.closest("a") && e.target.closest("tr[data-n]");

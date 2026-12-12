@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>cavacamisa</title>
-<meta name="description" content="Cavacamisa, the Italian beggar-my-neighbour: we played all 193,584,473,082,000 deals to the end. Just 162 never end. Watch them, and explore the rest.">
+<meta name="description" content="Cavacamisa, the Italian beggar-my-neighbour: we checked all 193,584,473,082,000 possible deals. Just 162 never end. Watch them, and explore the rest.">
 <link rel="canonical" href="https://drago-96.github.io/cavacamisa/">
 <!-- link previews (Open Graph, also read by X/Twitter); the image and icons: ./viz.py preview -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="cavacamisa">
-<meta property="og:title" content="cavacamisa: every deal played">
-<meta property="og:description" content="Cavacamisa, the Italian beggar-my-neighbour: we played all 193,584,473,082,000 deals to the end. Just 162 never end. Watch them, and explore the rest.">
+<meta property="og:title" content="Can a card game last forever?">
+<meta property="og:description" content="Cavacamisa, the Italian beggar-my-neighbour: we checked all 193,584,473,082,000 possible deals. Just 162 never end. Watch them, and explore the rest.">
 <meta property="og:url" content="https://drago-96.github.io/cavacamisa/">
 <meta property="og:image" content="https://drago-96.github.io/cavacamisa/preview.png">
 <meta property="og:image:width" content="1200">
@@ -22,29 +22,63 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <style>
-  .hero { max-width: 46rem; margin: 1.5rem 0 1.75rem; }
-  .hero h1 { font-size: 2rem; letter-spacing: -0.02em; margin: 0 0 0.3rem; }
-  .hero .lead { font-size: 1.12rem; color: var(--ink-2); margin: 0 0 1rem; }
-  .hero p { margin: 0 0 0.7rem; }
-  .hero .legend { margin-bottom: 0.5rem; }
-  .rules { margin: 0 0 0.7rem; }
-  .rules summary { cursor: pointer; font-weight: 600; width: max-content; }
-  .rules[open] summary { margin-bottom: 0.45rem; }
-  /* the 2017 deal: A's hand above B's, 20 tiles each, narrower on phones */
-  .deal-demo { display: flex; flex-direction: column; gap: 5px; margin: 0.9rem 0 0.5rem; }
-  .demo-hand { display: grid; grid-template-columns: 1.1rem repeat(20, minmax(0, 20px)); gap: 3px; align-items: center; }
-  .demo-hand b { font-size: 0.85rem; font-weight: 650; color: var(--ink-2); }
-  .demo-hand .tile { width: 100%; height: auto; aspect-ratio: 20 / 28; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-  .grid h2, section > h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
-  .grid p { margin: 0 0 0.8rem; color: var(--ink-2); font-size: 0.92rem; }
-  .links { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.92rem; }
-  .glance h2, .story h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
-  /* the results at a glance: the search on a wide box, then four numbers (2 by 2 on phones, in one row on wide screens) */
-  .glance .tiles { margin-bottom: 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glance .tile-stat.big { grid-column: span 2; }
-  .glance .tile-stat.loop .v { color: var(--loop); }
-  @media (min-width: 1100px) { .glance .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .wrap { max-width: 1280px; }
+  .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; padding: 2.5rem 0 3rem; }
+  .hero h1 { font-size: clamp(2.5rem, 5vw, 4.45rem); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; margin: 0 0 1.25rem; }
+  .lead, #project { font-size: clamp(1.05rem, 1.45vw, 1.25rem); max-width: 31em; }
+  .lead { color: var(--ink-2); margin: 0 0 1.25rem; }
+  #project strong { display: block; color: var(--loop); font-size: 1.5em; letter-spacing: -.035em; }
+  #project small { display: block; color: var(--ink-2); margin-top: .2rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem 1.4rem; margin-top: 1.5rem; }
+  .watch { background: var(--ink); color: var(--page); font-weight: 600; padding: .6rem .95rem; border-radius: .65rem; }
+  .watch:hover { opacity: .85; text-decoration: none; }
+  .watch::before { content: "▶"; font-size: .82em; margin-right: .65rem; }
+  .rules summary { font-weight: 600; cursor: pointer; padding: .65rem 0; width: fit-content; }
+  .rules p { margin: .4rem 0 .85rem; }
+  .demo, .watch [data-t="home.full"] { display: none; }
+  .orbit { display: block; width: min(100%, 495px); justify-self: center; color: var(--loop); text-align: center; font-weight: 600; }
+  .orbit svg { display: block; width: 100%; margin-bottom: .6rem; }
+  .orbit text { fill: var(--ink); font-size: 25px; letter-spacing: -.6px; }
+  .orbit .sub { fill: var(--ink-2); font-size: 16px; font-weight: 500; }
+  .orbit .node { fill: var(--surface); stroke: currentColor; stroke-width: 1.6; }
+  .orbit .deal { fill: currentColor; stroke: var(--page); stroke-width: 1.4; }
+  .orbit .trace { transform: rotate(-90deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .trace { animation: lap 4.5s ease-in-out; }
+    @keyframes lap { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+  .grid a { display: flex; flex-direction: column; padding: 1.35rem; color: var(--ink); }
+  .grid a:hover, .grid a:focus-visible { text-decoration: none; border-color: var(--ink-2); }
+  .grid b { font-size: 2rem; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+  .grid p { margin: .25rem 0 1.3rem; color: var(--ink-2); }
+  .grid span { margin-top: auto; font-weight: 600; color: var(--ink); }
+  .grid svg { width: 2.1rem; height: 2.1rem; margin-bottom: .75rem; }
+  h2 { font-size: 1.45rem; letter-spacing: -.03em; margin: 0 0 1rem; }
+  .story h2 { font-size: 1.25rem; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; padding: 1.5rem 0 2.5rem; }
+    .hero h1 { font-size: clamp(2.15rem, 9.6vw, 3.25rem); }
+    .orbit, .watch [data-t="home.first"] { display: none; }
+    .watch [data-t="home.full"] { display: inline; }
+    .demo { display: block; margin-top: 1.75rem; }
+    .demo h2 { font-size: 1.05rem; margin-bottom: 1rem; }
+    .demo h2 span { color: var(--loop); }
+    .hands { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: center; gap: .6rem .4rem; }
+    .hands b { font-size: .85rem; line-height: 1; color: var(--ink-2); }
+    .hand { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; }
+    .hand .tile { width: 100%; height: auto; aspect-ratio: 5/7; border-radius: 12%; font-size: clamp(.65rem, 2.8vw, .95rem); }
+    .demo .legend { margin: 1rem 0 0; gap: .35rem .7rem; font-size: .75rem; }
+    .actions { display: block; margin-top: .5rem; font-size: .9rem; }
+    .watch { display: inline-block; background: none; color: var(--loop); padding: .7rem 0; }
+  }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: 1fr; }
+    .grid svg { margin: .5rem 0 0; position: absolute; right: 1.35rem; }
+    .grid a { position: relative; }
+    .grid b { padding-right: 2.5rem; }
+  }
   .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
   .timeline { list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
   .timeline li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-top: 1px solid var(--hairline); }
@@ -72,62 +106,53 @@
 </header>
 
 <div class="wrap">
-  <div class="hero">
-    <h1>Cavacamisa</h1>
-    <p class="lead" data-t="home.lead"></p>
-    <div id="project"></div>
-    <div class="deal-demo" id="demo" aria-hidden="true"></div>
-    <div class="legend"><span><i class="swatch v0"></i><span data-t="home.other"></span></span><span><i class="swatch v1"></i><span data-t="home.ace"></span></span>
-      <span><i class="swatch v2"></i><span data-t="home.two"></span></span><span><i class="swatch v3"></i><span data-t="home.three"></span></span></div>
-    <p><a href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a></p>
-    <details class="rules"><summary data-t="home.rules.h"></summary><div data-t="home.rules"></div></details>
-  </div>
-
-  <section class="glance" id="glance" hidden>
-    <h2 data-t="home.glance.h"></h2>
-    <div class="tiles" id="tiles"></div>
+  <section class="hero">
+    <div>
+      <div class="kicker" hidden id="meta" data-t="home.meta"></div>
+      <h1 data-t="home.question"></h1>
+      <p class="lead" data-t="home.lead"></p>
+      <div id="project"></div>
+      <div class="demo" id="demo" hidden>
+        <h2 data-t="home.demo"></h2>
+        <div class="hands">
+          <b>A</b><div class="hand" id="hand-a"></div>
+          <b>B</b><div class="hand" id="hand-b"></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch v0"></i><span data-t="home.other"></span></span>
+          <span><i class="swatch v1"></i>1 · <span data-t="st.name.1"></span></span>
+          <span><i class="swatch v2"></i>2 · <span data-t="st.name.2"></span></span>
+          <span><i class="swatch v3"></i>3 · <span data-t="st.name.3"></span></span>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="watch" href="game.html?deal=0030202030310000031000100200002000000010"><span data-t="home.first"></span><span data-t="home.full"></span></a>
+        <details class="rules"><summary data-t="home.rules.h"></summary><div data-t="home.rules"></div>
+          <a href="game.html?deal=random" data-t="home.random"></a>
+        </details>
+      </div>
+    </div>
+    <a class="orbit" id="orbit" href="basin.html?cycle=1" hidden>
+      <svg id="chart" viewBox="-250 -250 500 500" aria-hidden="true"></svg>
+      <span id="caption"></span>
+    </a>
   </section>
 
-  <div class="grid">
-    <section class="card">
-      <h2 data-t="nav.game"></h2>
-      <p data-t="home.game"></p>
-      <div class="links">
-        <a id="longest" href="game.html" hidden></a>
-        <a href="game.html?deal=random" data-t="home.random"></a>
-      </div>
-    </section>
-    <section class="card" id="stats-card">
-      <h2 data-t="nav.stats"></h2>
-      <p data-t="home.stats"></p>
-      <div class="links"><a href="stats.html" data-t="home.statslink"></a></div>
-    </section>
-    <section class="card">
-      <h2 data-t="nav.basin"></h2>
-      <p data-t="home.basin"></p>
-      <div class="links">
-        <a href="basin.html" id="catalog-link"></a>
-        <a href="basin.html?cycle=1" data-t="home.basin2017"></a>
-      </div>
-    </section>
-    <section class="card">
-      <h2 data-t="nav.nearmiss"></h2>
-      <p data-t="home.nearmiss"></p>
-      <div class="links">
-        <a href="nearmiss.html" data-t="home.nmall"></a>
-        <a href="nearmiss.html?deal=0030202030310000031000100200002000000010" data-t="home.nm2017"></a>
-      </div>
-    </section>
-  </div>
+  <section id="glance" hidden>
+    <h2 data-t="home.glance.h"></h2>
+    <div class="grid" id="tiles"></div>
+  </section>
 
   <div class="story">
     <section class="card">
       <h2 data-t="home.tl.h"></h2>
+      <p data-t="home.story"></p>
       <ol class="timeline" id="timeline"></ol>
     </section>
     <section class="card" id="how-card" hidden>
       <h2 data-t="home.how.h"></h2>
       <ul class="how" id="how"></ul>
+      <a href="https://github.com/drago-96/cavacamisa" data-t="nav.github"></a>
     </section>
   </div>
 
@@ -136,7 +161,7 @@
 
 <script src="strings.js"></script>
 <script src="i18n.js"></script>
-<script src="cvc.js"></script>
+
 <script src="nav.js"></script>
 <script src="data/summary.js" onerror="void 0"></script>
 <script>
@@ -187,6 +212,16 @@
     CVCNav.onLinks((h) => { location.hash = h; });
     route();
   }
+  const start = DATA && DATA.presets.find(p => p.kind === "start");
+  if (start) {
+    for (const [k, id] of ["hand-a", "hand-b"].entries()) {
+      const row = start.deal.slice(20 * k, 20 * (k + 1));
+      document.getElementById(id).innerHTML = [...row].map(v =>
+        `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
+    }
+    document.getElementById("demo").hidden = false;
+  }
+
   const routed = CVCNav.fromHash(location.hash);
   if (DATA && DATA.artifact) startRouter();
   else if (routed) { location.replace(`${routed.page}.html?${routed.q}`); return; }
@@ -197,10 +232,44 @@
     else try { history.replaceState(null, "", "?lang=" + l); } catch (e) { /* file:// in some browsers */ }
   });
 
-  const deal = "0030202030310000031000100200002000000010";
-  document.getElementById("demo").innerHTML = ["A", "B"].map((p, k) => `<div class="demo-hand"><b>${p}</b>`
-    + [...deal.slice(20 * k, 20 * k + 20)].map((v) => `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("") + "</div>").join("");
   render();
+
+  // Allocate a sector to each branch according to its number of leaves.
+  // The first P nodes sit in play order on the ring, the rest lead into it.
+  function constellation(edges, P) {
+    const nodes = edges.map(([, deal]) => ({ deal, children: [] }));
+    edges.forEach(([next], i) => { if (i >= P) nodes[next].children.push(nodes[i]); });
+    const ring = nodes.slice(0, P);
+    let leaves = 0, depth = 0;
+    function place(node, level) {
+      depth = Math.max(depth, level);
+      node.level = level;
+      const start = leaves;
+      if (!node.children.length) leaves++;
+      for (const child of node.children) place(child, level + 1);
+      node.slot = (start + leaves) / 2;
+    }
+    for (const node of ring) place(node, 0);
+    const step = 124 / depth;
+    const point = (angle, r) => [Math.sin(angle) * r, -Math.cos(angle) * r].map(x => x.toFixed(2)).join(" ");
+    let paths = "", dots = "";
+    for (const [i, node] of nodes.entries()) {
+      const angle = 2 * Math.PI * node.slot / leaves;
+      const r = 116 + step * node.level;
+      node.angle = angle;
+      if (i >= P) {
+        const parent = nodes[edges[i][0]], mid = r - step / 2;
+        paths += `M${point(parent.angle, r - step)}C${point(parent.angle, mid)} ${point(angle, mid)} ${point(angle, r)}`;
+      }
+      const [x, y] = point(angle, r).split(" ");
+      dots += `<circle class="${node.deal ? "deal" : "node"}" cx="${x}" cy="${y}" r="${node.deal ? 5 : 3}"/>`;
+    }
+    return `<g fill="none" stroke="currentColor"><path d="${paths}" opacity=".55" stroke-width="1.5"/>
+      <circle r="116" opacity=".3" stroke-width="2"/>
+      <circle class="trace" r="116" pathLength="100" stroke-dasharray="100" stroke-width="3"/></g>${dots}
+      <text text-anchor="middle" y="-2">${t("home.orbit")}</text>
+      <text text-anchor="middle" class="sub" y="24">${t("home.lap", { n: P })}</text>`;
+  }
 
   // The parts of the page that come from the data.
   function render() {
@@ -208,21 +277,30 @@
     const run = DATA && DATA.run, done = !!run && run.fraction === 1 && run.games !== undefined;
     const longest = DATA && DATA.presets.find((p) => p.kind === "long");
     const orbits = DATA ? DATA.cycles.length : 0;
-    $("project").innerHTML = t("home.project", { done: done && !!longest, inf: done ? run.loop : 0 });
+    $("meta").hidden = !done;
+    $("project").innerHTML = done ? t("home.project", { games: run.games, inf: run.loop, odds: run.games / run.loop }) : t("home.goal");
+    if (DATA && DATA.orbit1) {
+      const first = DATA.cycles.find(c => c.n === 1);
+      $("chart").innerHTML = constellation(DATA.orbit1, first.period_tricks);
+      $("caption").textContent = t("home.caption", { n: first.deals });
+      $("orbit").hidden = false;
+    }
 
-    // the results at a glance, once the search has played every deal
-    $("glance").hidden = !(done && longest);
-    if (done && longest) {
-      // [link, number, label, detail, class]: the search, then one number per box
-      const tiles = [
-        ["stats.html", t("home.g.deals.v", { n: run.games }), t("home.g.deals.k"), t("home.g.deals.s"), "big"],
-        ["basin.html", num(run.loop), t("home.g.inf.k"), "", "loop"],
-        ["basin.html", num(orbits), t("home.g.orbits.k"), ""],
-        [`game.html?deal=${longest.deal}`, num(longest.steps), t("home.g.long.k"), ""],
-      ];
-      if (run.mean) tiles.push(["stats.html", num(run.mean), t("home.g.mean.k"), ""]);
-      $("tiles").innerHTML = tiles.map(([href, v, k, s, cls]) => `<a class="tile-stat${cls ? ` ${cls}` : ""}" href="${href}">`
-        + `<div class="v">${v}</div><div class="k">${k}</div>${s ? `<div class="s">${s}</div>` : ""}</a>`).join("");
+    $("glance").hidden = !done;
+    if (done) {
+      const tile = (href, value, text, label, icon) => `<a class="card" href="${href}">
+        <svg viewBox="0 0 36 36" fill="none" stroke="var(--ink-2)" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">${icon}</svg>
+        <b>${value}</b><p>${text}</p><span>${label}</span></a>`;
+      $("tiles").innerHTML = [
+        tile("basin.html", t("home.loops", { n: orbits }), t("home.basin", { inf: run.loop }), t("home.catalog"),
+          '<path stroke="var(--loop)" d="M18 18C-2 -10 -2 46 18 18S38 46 18 18Z"/>'),
+        longest ? tile(`game.html?deal=${longest.deal}`, t("home.cards", { n: longest.steps }), t("home.game", { mean: run.mean }), t("home.longest"),
+          '<path d="M3 30V19M9 30V6M15 30V12M21 30V21M27 30V26M33 30V29"/>') : "",
+        tile("stats.html", num(100 * run.A / run.games, 2) + "%", t("home.stats"), t("home.statslink"),
+          '<path stroke="var(--win-a)" stroke-width="8" d="M5 18H12"/><path stroke="var(--win-b)" stroke-width="8" d="M23 18H31"/>'),
+        tile("nearmiss.html", num(100 * run.swaps.breaks / run.swaps.total, 2) + "%", t("home.nearmiss"), t("home.nmall"),
+          '<path d="M3 10H32L26 4M33 26H4L10 32"/>')
+      ].join("");
     }
 
     // how we got here, with what others did ("other"); the last step only once the search is complete
@@ -248,13 +326,6 @@
     if (!DATA) {
       $("footer").innerHTML = t("home.nodata");
       return;
-    }
-    $("catalog-link").textContent = t("home.catalog", { k: orbits });
-    if (longest) {
-      const a = $("longest");
-      a.href = `game.html?deal=${longest.deal}`;
-      a.textContent = t("home.longest", { run: !!run, done, steps: longest.steps, outcome: longest.outcome });
-      a.hidden = false;
     }
     $("footer").textContent = t("home.footer", { date: DATA.generated });
   }
