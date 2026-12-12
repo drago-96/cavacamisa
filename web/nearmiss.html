@@ -27,9 +27,7 @@
   :root { --len-lo: #dedede; --len-hi: #262626; }
   @media (prefers-color-scheme: dark) { :root { --len-lo: #3a3a3a; --len-hi: #ececec; } }
 
-  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; }
-  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0 auto 0 0; }
-  .find { display: flex; gap: 0.4rem; flex: 0 1 32rem; }
+  .find { min-width: 0; display: flex; gap: 0.4rem; flex: 0 1 32rem; }
   .find input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; }
   .msg { font-size: 0.9rem; margin: -0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface);
          border: 1px solid var(--border); }
@@ -57,7 +55,16 @@
   /* ---- the map */
   .map-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem); gap: 1rem 2rem; align-items: start; margin-bottom: 1rem; }
   @media (max-width: 900px) { .map-intro { grid-template-columns: minmax(0, 1fr); } }
-  .map-intro p { font-size: 0.92rem; }
+  .map-intro p { max-width: 42rem; }
+  .example { display: inline-flex; flex-direction: column; gap: .5rem; color: var(--loop); font-weight: 600; margin: .75rem 0; }
+  .example .sample { display: flex; align-items: center; gap: .25rem; color: var(--ink); }
+  .example .sample b { width: 5rem; font-size: .85rem; }
+  .example .tile { width: 20px; height: 28px; }
+  .example .tile:first-of-type, .example .tile:last-of-type { outline: 2px solid var(--loop); outline-offset: 1px; }
+  @media (max-width: 640px) {
+    .find input, .find button { height: 42px; }
+    .find input { font-size: 1rem; }
+  }
   .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 33rem), 1fr)); gap: 1rem; align-items: start; }
   .group .sub { font-size: 0.84rem; color: var(--ink-2); margin: 0 0 0.6rem; }
   .group svg { display: block; max-width: 100%; height: auto; overflow: visible; }
@@ -129,7 +136,7 @@
 
 <div class="wrap">
   <div class="head">
-    <h1 id="title" data-t="nav.nearmiss"></h1>
+    <h1 id="title" data-t="nm.question"></h1>
     <form class="find" id="find" autocomplete="off">
       <input type="text" id="deal" spellcheck="false" data-t-attr="placeholder=nm.find.ph;aria-label=nm.find.aria">
       <button class="btn" type="submit" data-t="nm.find"></button>
@@ -141,6 +148,8 @@
   <div id="map-view" hidden>
     <div class="map-intro">
       <div>
+        <p id="answer"></p>
+        <a class="example" id="example" hidden></a>
         <p data-t="nm.intro"></p>
         <p class="note" data-t="nm.intro.note"></p>
       </div>

@@ -17,6 +17,7 @@
   --v2: #f47230;
   --v3: #00b894;
   --loop: #6a4ce2;
+  --action: #6142cf;
   --win-a: #4f7715;
   --win-b: #9e4573;
   --critical: #dc3c3d;
@@ -66,7 +67,7 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .brand { font-weight: 650; letter-spacing: -0.01em; font-size: 1.05rem; color: var(--ink); }
 .topbar nav { display: flex; gap: 1rem; font-size: 0.92rem; }
 .topbar nav a { color: var(--ink-2); }
-.topbar nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.topbar nav a[aria-current="page"] { color: var(--loop); font-weight: 600; }
 .topbar { flex-wrap: wrap; row-gap: 0.4rem; }
 .topbar nav { flex-wrap: wrap; row-gap: 0.2rem; }
 /* the code on GitHub, then the EN/IT switch (i18n.js), at the right of the top bar */
@@ -112,6 +113,18 @@ html { scrollbar-gutter: stable; }
   padding: 1rem 1.1rem;
 }
 
+/* Short introductions keep the interactive controls near the top. */
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1.25rem 0 .65rem; }
+.head h1 { font-size: clamp(1.65rem, 3vw, 2.45rem); letter-spacing: -.035em; line-height: 1.15; margin: 0 auto 0 0; text-wrap: balance; }
+.head h1 strong { color: var(--loop); }
+.intro { max-width: 52rem; color: var(--ink-2); font-size: 1rem; margin: 0 0 1.35rem; }
+.intro b { color: var(--ink); font-weight: 600; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--loop); outline-offset: 3px; }
+@media (max-width: 760px) {
+  .head { margin-top: .65rem; }
+  .intro { font-size: .94rem; margin-bottom: 1rem; }
+}
+
 .muted { color: var(--ink-2); }
 .small { font-size: 0.85rem; }
 
@@ -146,11 +159,11 @@ select, input[type="text"] {
 .swatch.v0 { background: var(--v0); } .swatch.v1 { background: var(--v1); }
 .swatch.v2 { background: var(--v2); } .swatch.v3 { background: var(--v3); }
 
-/* Key numbers (home and statistics): value, label, one line of detail. A linked tile is a link as a whole. */
+/* Key numbers (statistics): value, label, one line of detail. A linked tile is a link as a whole. */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
 .tile-stat { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
              box-shadow: var(--shadow); padding: 0.7rem 0.9rem; color: var(--ink); }
-a.tile-stat:hover { text-decoration: none; border-color: var(--axis); }
+a.tile-stat:hover { text-decoration: none; border-color: var(--loop); }
 a.tile-stat:focus-visible { outline: 2px solid var(--v1); outline-offset: 1px; }
 .tile-stat .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .tile-stat .k { font-size: 0.85rem; }

@@ -75,6 +75,15 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
                    period_tricks=c["period_tricks"], swapped=c["swapped"], rule=c["rule"],
                    states=graphs[c["n"]]) for c in cyc]
     out = dict(generated=datetime.date.today().isoformat(), cycles=cycles, presets=presets)
+    # Home illustration: keep just the paths from balanced deals to Orbit 1.
+    # States are ordered by distance, so one backwards pass reaches the ring.
+    first = graphs[1]
+    reached = {i for i, (leader, _, _, dist) in enumerate(first) if dist == 0 or len(leader) == 20}
+    for i in reversed(range(len(first))):
+        if i in reached:
+            reached.add(first[i][2])
+    index = {i: j for j, i in enumerate(sorted(reached))}
+    out["orbit1"] = [[index[first[i][2]], int(len(first[i][0]) == 20)] for i in index]
     if have_run and not known_only:
         r = A.run_totals(run_dir)
         c = r["counts"]
@@ -84,6 +93,13 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
             import numpy as np
             h = A.load_run(run_dir)["steps"]
             out["run"]["mean"] = round(float((np.arange(len(h)) * h).sum() / h.sum()), 2)
+            deals = {d for cycle in cyc for d in cycle["deals"]}
+            total = breaks = 0
+            for deal in deals:
+                for _, _, neighbour in A.swaps(deal):
+                    total += 1
+                    breaks += neighbour not in deals
+            out["run"]["swaps"] = dict(total=total, breaks=breaks)
     if sample_dir and os.path.exists(os.path.join(sample_dir, "summary.txt")) and not known_only:
         import numpy as np
         smp = A.load_sample(sample_dir)

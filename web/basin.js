@@ -50,16 +50,14 @@ if (typeof module !== "undefined" && module.exports) {
     const VB = 1000;            // chart coordinates: the viewBox is -VB/2 .. VB/2, centre at 0
     const RMAX = VB / 2 - 16;
 
-    // What needs only data/summary.js (drawn even without D3): the intro, the two key numbers, the orbit picker
+    // What needs only data/summary.js (drawn even without D3): the headline, the orbit picker
     // and the catalog of every orbit (folded at the bottom); cur = the orbit drawn.
     function renderCatalog(cur) {
       const D = window.CVC_DATA, C = D && D.cycles;
       $("catalog-card").hidden = !C;
       if (!C) return;
       const run = D.run, done = !!run && run.fraction === 1, inf = C.reduce((s, c) => s + c.deals, 0);
-      $("intro").innerHTML = t("basin.intro", { done, inf, all: done ? run.games : 0, k: C.length });
-      $("duo").innerHTML = [[inf, t("basin.g.inf"), "loop"], [C.length, t("basin.g.orbits"), ""]].map(([v, k, cls]) =>
-        `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`).join("");
+      $("intro").innerHTML = done ? t("basin.intro", { inf, k: C.length }) : t("nav.basin");
       $("pick").innerHTML = C.map((c) => `<button type="button" data-n="${c.n}" aria-pressed="${c.n === cur}">
         <b>${t("basin.orbit", { n: c.n })}</b><span>${t("basin.tricks", { n: c.period_tricks })}${
           c.known ? "" : ` <span class="new">${t("basin.cat.new")}</span>`}</span></button>`).join("");

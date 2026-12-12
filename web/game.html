@@ -27,7 +27,11 @@
   .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 0.45rem; }
   .pick select { flex: 0 1 24rem; min-width: 0; }
   .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .ident { margin: 0 0 1rem; min-height: 1.5em; font-size: 0.95rem; color: var(--ink-2); }
+  .replay-head { display: flex; align-items: center; gap: .45rem 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+  .replay-head .ident { margin: 0; }
+  #lap { color: var(--loop); font-weight: 600; font-size: .88rem; border: 0; background: none; padding: .3rem 0; cursor: pointer; }
+  #lap:hover { text-decoration: underline; }
+  .ident { font-weight: 400; min-height: 1.5em; font-size: 0.95rem; color: var(--ink-2); }
   .ident b { color: var(--ink); font-weight: 600; }
   .ident .loop { color: var(--loop); font-weight: 600; }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; }
@@ -106,12 +110,12 @@
               border: 1px solid var(--border); background: var(--surface); border-radius: 8px; cursor: pointer; padding: 0; color: var(--ink); }
   .icon-btn:hover { border-color: var(--axis); }
   .icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
-  .icon-btn.play { width: 48px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .icon-btn.play { width: 48px; background: var(--action); color: white; border-color: var(--action); }
   .speed { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.8rem; color: var(--ink-2); }
   .speed input { width: 110px; margin: 0; }
   #speed-v { min-width: 3.2em; font-variant-numeric: tabular-nums; }
   .scrub { display: block; width: 100%; margin: 0.8rem 0 0.2rem; }
-  .scrub, .speed input { cursor: pointer; accent-color: var(--ink); }
+  .scrub, .speed input { cursor: pointer; accent-color: var(--loop); }
   .narration { min-height: 3em; margin: 0.25rem 0 0; font-size: 0.98rem; }  /* two lines */
   .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
   .status { font-size: 0.82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -239,7 +243,10 @@
     <button class="btn" type="button" id="random"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h2.2c2.1 0 3 1.2 3.8 3.5s1.7 3.5 3.8 3.5H14M2 11.5h2.2c1 0 1.7-.3 2.3-.9M9.5 5.4c.6-.6 1.3-.9 2.3-.9H14M12.2 2.6 14 4.5l-1.8 1.9M12.2 9.6l1.8 1.9-1.8 1.9"/></svg><span data-t="game.random"></span></button>
     <button class="btn" type="button" id="copy" data-t-attr="title=game.copy.title"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4l2.8-2.8M7.3 4.6l1.1-1.1a2.6 2.6 0 0 1 3.7 3.7l-1.1 1.1M8.7 11.4l-1.1 1.1a2.6 2.6 0 0 1-3.7-3.7l1.1-1.1"/></svg><span data-t="game.copy"></span></button>
   </div>
-  <p class="ident" id="ident" aria-live="polite"></p>
+  <div class="replay-head">
+    <h1 class="ident" id="ident" aria-live="polite"></h1>
+    <button id="lap" type="button" hidden></button>
+  </div>
 
   <div class="layout">
     <div class="main">
@@ -265,7 +272,7 @@
         <div class="player" id="player-b"><span class="name">B</span><span class="count" id="count-b"></span><span class="turn" data-t="game.toplay"></span></div>
         <div class="info-row">
           <button type="button" class="info-btn" id="info-btn" aria-expanded="false" aria-controls="info">
-            <span data-t="game.info.eval"></span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.3v4.1M8 4.7v.1"/></svg></button>
+            <span id="estimate"></span><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4"/><path d="M8 7.3v4.1M8 4.7v.1"/></svg></button>
         </div>
         <div class="info" id="info" hidden data-t="game.info.text"></div>
       </section>

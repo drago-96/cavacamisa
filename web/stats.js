@@ -154,16 +154,17 @@ if (typeof module !== "undefined" && module.exports) {
       const far = roundTo10(M.longest(LEN.tail.cards, D.all_deals));
       const top = R && R.top && R.top[0];
       // four key numbers, each a link to where the page (or the site) says more: [number, label, detail, link, class]
+      const cardsPlayed = n => t("st.f.v", { n, d: 0, unit: "cards" });
       const tiles = [
         exact
           ? [`${fix(100 * R.A / R.games, 2)}%`, t("st.t.won.k"), t("st.t.won.exact"), "#hands"]
           : [`${fix(100 * S.A / S.games, 2)}%`, t("st.t.won.k"), t("st.t.won.s"), "#hands"],
-        [fmt(sumC.median), t("st.t.median.k", { partial }),
+        [cardsPlayed(sumC.median), t("st.t.median.k", { partial }),
          t("st.t.median.s", { meanC: sumC.mean, partial, sample: M.summary(D.lengths.cards).median }), "#len"],
         R
-          ? [fmt(R.longest.cards.n), t("st.t.longest.k", { partial }),
+          ? [cardsPlayed(R.longest.cards.n), t("st.t.longest.k", { partial }),
              t("st.t.longest.s", { p: R.longest.cards.outcome, tricks: top ? top[3] : 0 }), `game.html?deal=${R.longest.cards.deal}`]
-          : [fmt(sumC.max), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far }), "#len"],
+          : [cardsPlayed(sumC.max), t("st.t.sample.k", { pow: pow10(Math.round(Math.log10(S.games))) }), t("st.t.sample.s", { far }), "#len"],
         exact
           ? [fmt(R.loop), t("st.t.inf.all"), t("st.t.inf.alls", { k: DATA && DATA.cycles ? DATA.cycles.length : 0 }), "basin.html", "loop"]
           : [fmt(S.loop), t("st.t.inf.k"), inf ? t("st.t.inf.s", { inf, k: DATA.cycles.length }) : "", "basin.html", "loop"],

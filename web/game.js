@@ -219,6 +219,8 @@
     $("links").innerHTML = links.join("");
     $("links").hidden = !links.length;
     $("ident").innerHTML = who() + ident;
+    $("estimate").textContent = g.outcome === "loop" ? t("game.info.loop") : t("game.info.eval");
+    $("lap").hidden = g.outcome !== "loop" || games.length > 1;
   }
 
   // ---------------------------------------------------------------- compare mode
@@ -405,6 +407,12 @@
     renderEval();
 
     const lap = lapOf(s.steps);
+    if (!$("lap").hidden) {
+      $("lap").textContent = lap < 0 ? t("game.lap.start") : t("game.lap.jump");
+      if (lap > 0 && (s.steps - game.muSteps) % game.periodSteps === 0) {
+        $("narration").textContent = game.swapped && lap % 2 ? t("game.lap.flip") : t("game.lap.same");
+      }
+    }
     $("status").textContent = (game.outcome === "loop"
       ? t("game.status.loop", { card: s.steps, trick: s.captures + 1, lap: lap + 1, start: game.muTricks + 1 })
       : t("game.status.finite", { card: s.steps, total: game.steps, trick: Math.min(s.captures + 1, game.captures + (s.over ? 0 : 1)) }))
@@ -437,7 +445,11 @@
     const s = curs[k].state, g = games[k].g, rows = games[k].rows;
     if (g.outcome !== "loop") return s.over ? rows.length - 1 : Math.min(s.captures, rows.length - 1);
     const c = s.captures, mu = g.muTricks, P = g.periodTricks;
-    return c < rows.length ? c : mu + (LAPS - 1) * P + ((c - mu) % P);
+    // The strip holds two laps. For a role swap, odd and even laps
+    // have opposite leaders and must keep their own evaluation rows.
+    if (c < rows.length) return c;
+    const offset = (c - mu) % (LAPS * P);
+    return mu + (g.swapped ? offset : (LAPS - 1) * P + offset % P);
   }
 
   // ---------------------------------------------------------------- playback
@@ -791,6 +803,10 @@
     document.querySelectorAll('input[name="rule"]').forEach((el) =>
       el.addEventListener("change", () => load(CVC.dealStr(games[0].g.deal), 0, games[1] ? CVC.dealStr(games[1].g.deal) : null)));
 
+    $("lap").addEventListener("click", () => {
+      pause();
+      goto(game.muSteps + (lapOf(T) + 1) * game.periodSteps);
+    });
     $("b-start").addEventListener("click", () => { pause(); goto(0); });
     $("b-pcard").addEventListener("click", () => { pause(); goto(T - 1); });
     $("b-ncard").addEventListener("click", () => { pause(); goto(T + 1); });

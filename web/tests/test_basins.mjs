@@ -55,6 +55,17 @@ for (const b of BASINS) {
   // Every deal: an infinite game that enters this cycle after exactly dist tricks.
   const deals = S.filter(([L]) => L.length === 20);
   if (deals.length !== c.deals) fail(`${name}: ${deals.length} deals, summary says ${c.deals}`);
+  if (b.n === 1) {
+    // Reconstruct the home illustration by following each deal forward.
+    const seen = new Set();
+    S.forEach(([L], i) => {
+      if (L.length !== 20) return;
+      while (!seen.has(i)) { seen.add(i); i = S[i][2]; }
+    });
+    const ids = [...seen].sort((a, b) => a - b);
+    const edges = ids.map(i => [ids.indexOf(S[i][2]), Number(S[i][0].length === 20)]);
+    if (JSON.stringify(edges) !== JSON.stringify(DATA.orbit1)) fail("home: incorrect Orbit 1 paths");
+  }
   for (const [L, F, , dist] of deals) {
     const r = CVC.play(cards(L + F), { rule: b.rule });
     if (r.outcome !== "loop" || r.muTricks !== dist || CVC.cycleId(CVC.cycleStates(r)) !== b.id) fail(`${name}: deal ${L}|${F}`);

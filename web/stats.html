@@ -38,18 +38,22 @@
       --dot-edge: rgba(255, 255, 255, 0.3);
     }
   }
-  .head h1 { font-size: 1.35rem; letter-spacing: -0.01em; margin: 0.6rem 0 0.3rem; }
-  .intro { max-width: 52rem; color: var(--ink-2); font-size: 0.92rem; margin: 0 0 1rem; }
-  .intro b { color: var(--ink); font-weight: 600; }
   section.card { margin-bottom: 1rem; scroll-margin-top: 0.8rem; }
   /* the key numbers: 2 by 2 on phones, in one row on wide screens (as on the home page) */
   .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.7rem; }
   @media (min-width: 900px) { .glance { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .glance .tile-stat .v { font-size: clamp(1.55rem, 2.5vw, 2rem); }
+  .glance .tile-stat small { font-size: .8rem; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .glance .tile-stat .k { font-weight: 600; }
   .glance .tile-stat.loop .v { color: var(--loop); }
   /* shortcuts to the four sections */
   .jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.86rem; }
   .jump a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); }
-  .jump a:hover { text-decoration: none; border-color: var(--axis); }
+  .jump a:hover { text-decoration: none; border-color: var(--loop); color: var(--loop); }
+  @media (max-width: 540px) {
+    .jump { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; }
+    .jump a { padding: .5rem .3rem; border-radius: 8px; }
+  }
   .jump a[hidden] { display: none; }
   /* lengths: three facts above the charts (in a column on phones, each a row) */
   .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.5rem 0 0.8rem; max-width: 56rem; }
@@ -72,7 +76,7 @@
                                   border-right: 1.5px solid var(--ink-2); border-bottom: 1.5px solid var(--ink-2); transform: translateY(-0.15rem) rotate(45deg); }
   details.fold[open] > summary::after { transform: translateY(0.1rem) rotate(-135deg); }
   .sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.3rem; }
-  .sec-head h2 { font-size: 1.1rem; margin: 0 auto 0 0; }
+  .sec-head h2 { font-size: 1.22rem; letter-spacing: -.02em; margin: 0 auto 0 0; }
   .controls { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; font-size: 0.82rem; color: var(--ink-2); }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 30px; }
   .seg label { display: flex; align-items: center; padding: 0 0.65rem; cursor: pointer; font-size: 0.84rem; color: var(--ink-2); background: var(--surface); }
@@ -222,7 +226,8 @@
   .tip .minideal { margin-top: 0.3rem; }
   .fn { font-size: 0.75em; vertical-align: super; line-height: 0; margin-left: 0.1em; color: var(--ink-2); text-decoration: none; }
   .fn:hover, .fn:focus-visible { color: var(--ink); }
-  .footnote { font-size: 0.84rem; color: var(--ink-2); max-width: 52rem; margin: 1.2rem 0 0; }
+  .footnote { font-size: .92rem; color: var(--ink-2); max-width: 55rem; margin: 1.75rem 0 1.25rem; padding-left: .9rem; border-left: 3px solid var(--loop); }
+  .footnote b { color: var(--ink); }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
 </style>
 </head>

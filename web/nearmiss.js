@@ -237,6 +237,19 @@ if (typeof module !== "undefined" && module.exports) {
       const inf = nodes.reduce((s, x) => s + x.edges.length, 0);
       const other = nodes.reduce((s, x) => s + x.edges.filter((e) => G.nodes.get(e.to).n !== x.n).length, 0);
       const swaps = nodes.reduce((s, x) => s + CVC.swaps([...x.deal].map(Number)).length, 0);
+      $("answer").innerHTML = t("nm.answer", { pct: 100 * (swaps - inf) / swaps });
+      const first = DATA.presets.find(p => p.kind === "start");
+      if (first) {
+        const cards = CVC.parseDeal(first.deal);
+        const row = (label) => `<span class="sample" aria-hidden="true"><b>${label}</b>` + cards.slice(0, 7).map(v =>
+          `<span class="tile v${v}">${v || ""}</span>`).join("") + "</span>";
+        const before = row(t("nm.before"));
+        [cards[0], cards[6]] = [cards[6], cards[0]];
+        const example = $("example");
+        example.href = `game.html?deal=${first.deal}&vs=${CVC.dealStr(cards)}`;
+        example.innerHTML = before + row(t("nm.after")) + t("nm.example", { n: CVC.play(cards).steps });
+        example.hidden = false;
+      }
       $("map-stats").innerHTML = `<h2>${t("nm.stats.h")}</h2>
         <div class="stats">
           <div class="stat"><div class="v">${fmt(deals)}</div><div class="k">${t("nm.stats.deals", { k: new Set(nodes.map((x) => x.n)).size })}</div></div>
