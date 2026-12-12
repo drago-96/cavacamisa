@@ -35,6 +35,7 @@
   .watch::before { content: "▶"; font-size: .82em; margin-right: .65rem; }
   .rules summary { font-weight: 600; cursor: pointer; padding: .65rem 0; width: fit-content; }
   .rules p { margin: .4rem 0 .85rem; }
+  .demo, .watch [data-t="home.full"] { display: none; }
   .orbit { display: block; width: min(100%, 495px); justify-self: center; color: var(--loop); text-align: center; font-weight: 600; }
   .orbit svg { display: block; width: 100%; margin-bottom: .6rem; }
   .orbit text { fill: var(--ink); font-size: 25px; letter-spacing: -.6px; }
@@ -59,8 +60,18 @@
   @media (max-width: 760px) {
     .hero { grid-template-columns: 1fr; padding: 1.5rem 0 2.5rem; }
     .hero h1 { font-size: clamp(2.15rem, 9.6vw, 3.25rem); }
-    .orbit { max-width: 365px; }
-    .actions { gap: .4rem 1rem; font-size: .9rem; }
+    .orbit, .watch [data-t="home.first"] { display: none; }
+    .watch [data-t="home.full"] { display: inline; }
+    .demo { display: block; margin-top: 1.75rem; }
+    .demo h2 { font-size: 1.05rem; margin-bottom: 1rem; }
+    .demo h2 span { color: var(--loop); }
+    .hands { display: grid; grid-template-columns: 1rem minmax(0, 1fr); align-items: center; gap: .6rem .4rem; }
+    .hands b { font-size: .85rem; line-height: 1; color: var(--ink-2); }
+    .hand { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; }
+    .hand .tile { width: 100%; height: auto; aspect-ratio: 5/7; border-radius: 12%; font-size: clamp(.65rem, 2.8vw, .95rem); }
+    .demo .legend { margin: 1rem 0 0; gap: .35rem .7rem; font-size: .75rem; }
+    .actions { display: block; margin-top: .5rem; font-size: .9rem; }
+    .watch { display: inline-block; background: none; color: var(--loop); padding: .7rem 0; }
   }
   @media (max-width: 560px) {
     .grid { grid-template-columns: 1fr; }
@@ -101,8 +112,21 @@
       <h1 data-t="home.question"></h1>
       <p class="lead" data-t="home.lead"></p>
       <div id="project"></div>
+      <div class="demo" id="demo" hidden>
+        <h2 data-t="home.demo"></h2>
+        <div class="hands">
+          <b>A</b><div class="hand" id="hand-a"></div>
+          <b>B</b><div class="hand" id="hand-b"></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch v0"></i><span data-t="home.other"></span></span>
+          <span><i class="swatch v1"></i>1 · <span data-t="st.name.1"></span></span>
+          <span><i class="swatch v2"></i>2 · <span data-t="st.name.2"></span></span>
+          <span><i class="swatch v3"></i>3 · <span data-t="st.name.3"></span></span>
+        </div>
+      </div>
       <div class="actions">
-        <a class="watch" href="game.html?deal=0030202030310000031000100200002000000010" data-t="home.first"></a>
+        <a class="watch" href="game.html?deal=0030202030310000031000100200002000000010"><span data-t="home.first"></span><span data-t="home.full"></span></a>
         <details class="rules"><summary data-t="home.rules.h"></summary><div data-t="home.rules"></div>
           <a href="game.html?deal=random" data-t="home.random"></a>
         </details>
@@ -188,6 +212,16 @@
     CVCNav.onLinks((h) => { location.hash = h; });
     route();
   }
+  const start = DATA && DATA.presets.find(p => p.kind === "start");
+  if (start) {
+    for (const [k, id] of ["hand-a", "hand-b"].entries()) {
+      const row = start.deal.slice(20 * k, 20 * (k + 1));
+      document.getElementById(id).innerHTML = [...row].map(v =>
+        `<span class="tile v${v}">${v === "0" ? "" : v}</span>`).join("");
+    }
+    document.getElementById("demo").hidden = false;
+  }
+
   const routed = CVCNav.fromHash(location.hash);
   if (DATA && DATA.artifact) startRouter();
   else if (routed) { location.replace(`${routed.page}.html?${routed.q}`); return; }

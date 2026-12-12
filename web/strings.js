@@ -51,6 +51,12 @@ const CVC_STRINGS = {
   },
   "home.first": { en: "Watch an infinite game", it: "Guarda una partita infinita" },
   "home.random": { en: "Try a random deal →", it: "Prova una partita a caso →" },
+  "home.demo": {
+    en: "<span>∞</span> The first infinite game we found, 2017",
+    it: "<span>∞</span> La nostra prima partita infinita, 2017",
+  },
+  "home.other": { en: "Other cards", it: "Altre carte" },
+  "home.full": { en: "Watch it in full", it: "Guarda la partita completa" },
   "home.orbit": { en: "Orbit 1", it: "Orbita 1" },
   "home.lap": { en: (a) => `${a.n} tricks per lap`, it: (a) => `${a.n} prese per giro` },
   "home.caption": {
