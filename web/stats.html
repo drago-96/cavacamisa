@@ -38,6 +38,15 @@
       --dot-edge: rgba(255, 255, 255, 0.3);
     }
   }
+  .wrap { max-width: 1280px; }
+  #survival { color: var(--loop); }
+  #survival svg { display: block; width: 100%; overflow: visible; }
+  #survival input { width: 100%; margin: 0; height: 32px; accent-color: var(--loop); cursor: ew-resize; }
+  #survival label { display: flex; justify-content: space-between; gap: .5rem; color: var(--ink-2); font-size: .85rem; }
+  #survival output { display: block; font-size: 1.05rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; margin-bottom: .8rem; }
+  #survival output b { color: var(--loop); }
+  #survival label span:nth-child(2) { text-align: center; }
+  @media (max-width: 760px) { #survival output { min-height: 3em; } }
   section.card { margin-bottom: 1rem; scroll-margin-top: 0.8rem; }
   /* the key numbers: 2 by 2 on phones, in one row on wide screens (as on the home page) */
   .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.7rem; }
@@ -47,7 +56,7 @@
   .glance .tile-stat .k { font-weight: 600; }
   .glance .tile-stat.loop .v { color: var(--loop); }
   /* shortcuts to the four sections */
-  .jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.86rem; }
+  .jump { padding-block: .6rem; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.86rem; }
   .jump a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); }
   .jump a:hover { text-decoration: none; border-color: var(--loop); color: var(--loop); }
   @media (max-width: 540px) {
@@ -239,8 +248,26 @@
 </header>
 
 <div class="wrap">
-  <div class="head"><h1 data-t="st.h"></h1></div>
-  <p class="intro" id="intro"></p>
+  <div class="feature">
+    <div>
+      <div class="kicker" data-t="st.h"></div>
+      <h1 data-t="st.question"></h1>
+      <p class="intro" id="intro"></p>
+      <a class="feature-link" href="#longest" id="record-link" data-t="st.record.link" hidden></a>
+    </div>
+    <div id="survival" hidden>
+      <output for="threshold" id="share"></output>
+      <svg viewBox="0 0 500 165" aria-hidden="true">
+        <defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity=".03"/></linearGradient></defs>
+        <path d="M0 5H500M0 83H500M0 161H500" stroke="var(--axis)" stroke-dasharray="3 5"/>
+        <path id="area" fill="url(#wash)"/>
+        <path id="curve" fill="none" stroke="currentColor" stroke-width="3"/>
+        <g id="cursor"><path d="M0 5V161" stroke="currentColor" stroke-width="1.5"/><circle r="7" stroke="var(--page)" stroke-width="3" fill="currentColor"/></g>
+      </svg>
+      <input type="range" min="0" id="threshold" data-t-attr="aria-label=st.threshold">
+      <label for="threshold"><span>0</span><span data-t="st.drag"></span><span id="limit"></span></label>
+    </div>
+  </div>
   <div class="tiles glance" id="tiles"></div>
   <nav class="jump" id="jump" data-t-attr="aria-label=st.jump.aria">
     <a href="#len" data-t="st.jump.len"></a><a href="#longest" id="jump-longest" data-t="st.jump.top"></a><a href="#hands" data-t="st.jump.hands"></a><a href="#worth" data-t="st.jump.worth"></a>

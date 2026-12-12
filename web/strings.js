@@ -266,6 +266,15 @@ const CVC_STRINGS = {
   "game.count": { en: (a, f) => f.pl(a.n, "card", "cards"), it: (a, f) => f.pl(a.n, "carta", "carte") },
   "game.pile.empty": { en: "empty pile", it: "nessuna carta in tavola" },
   "game.owes": { en: (a, f) => `${a.p} owes <b>${f.pl(a.n, "card", "cards")}</b>`, it: (a, f) => `${a.p} deve pagare <b>${f.pl(a.n, "carta", "carte")}</b>` },
+  "game.dial": { en: (a, f) => `Lap ${f.num(a.n)}`, it: (a, f) => `Giro ${f.num(a.n)}` },
+  "game.loop.head": {
+    en: (a, f) => `<strong>${f.num(a.n)} cards</strong> per lap. Forever.`,
+    it: (a, f) => `<strong>${f.num(a.n)} carte</strong> a ogni giro. Per sempre.`,
+  },
+  "game.finite.head": {
+    en: (a, f) => `<strong>${a.p} wins.</strong> ${f.pl(a.n, "trick", "tricks")} taken.`,
+    it: (a, f) => `<strong>Vince ${a.p}.</strong> ${f.pl(a.n, "presa", "prese")} in tutto.`,
+  },
   "game.info.loop": { en: "Model estimate · Nobody wins this game", it: "Stima del modello · Nessun vincitore" },
   "game.lap.start": { en: "Skip to loop →", it: "Vai al ciclo →" },
   "game.lap.jump": { en: "Skip to next lap →", it: "Giro seguente →" },
@@ -400,13 +409,14 @@ const CVC_STRINGS = {
   "game.tip.eval": { en: (a) => `eval ${a.e}`, it: (a) => `val. ${a.e}` },
   "game.tip.lap": { en: (a) => `orbit, lap ${a.n}`, it: (a) => `orbita, giro ${a.n}` },
   // basin.html, basin.js: Constellations
+  "basin.view": { en: (a) => `Explore orbit ${a.n} ↓`, it: (a) => `Esplora l’orbita ${a.n} ↓` },
   "basin.intro": {
     en: (a, f) => `${f.num(a.inf)} infinite games. <strong>${a.k} loops.</strong>`,
     it: (a, f) => `${f.num(a.inf)} partite infinite. <strong>${a.k} cicli.</strong>`,
   },
   "basin.intro2": {
-    en: "Follow the branches towards the centre. Once a game reaches the ring, the same sequence of tricks repeats forever. We call that loop an <b>orbit</b>.",
-    it: "Segui i rami verso il centro. Quando una partita raggiunge l’anello, la stessa sequenza di prese si ripete per sempre. Chiamiamo questo ciclo <b>orbita</b>.",
+    en: "Different deals can lead to the same loop. Pick an <b>orbit</b> and follow the branches inwards. Once you reach the ring, the same tricks repeat forever.",
+    it: "Partite diverse possono entrare nello stesso ciclo. Scegli un’<b>orbita</b> e segui i rami verso il centro. Sull’anello le stesse prese si ripetono per sempre.",
   },
   "basin.pick.h": { en: "Explore the orbits", it: "Esplora le orbite" },
   "basin.s.tricks": { en: "Tricks per lap", it: "Prese per giro" },
@@ -600,15 +610,12 @@ const CVC_STRINGS = {
   "nm.find": { en: "Show swaps", it: "Mostra gli scambi" },
   "nm.question": { en: "Can one swap break the loop?", it: "Basta uno scambio per spezzare il ciclo?" },
   "nm.answer": {
-    en: (a, f) => `<b>Yes, in ${f.num(a.pct, 2)}% of swaps between different values.</b> Try swapping the first and seventh cards in A’s hand in the infinite game we found in 2017.`,
-    it: (a, f) => `<b>Sì, nel ${f.num(a.pct, 2)}% degli scambi tra valori diversi.</b> Prova a scambiare la prima e la settima carta di A nella partita infinita che abbiamo trovato nel 2017.`,
+    en: (a, f) => `<strong>${f.num(a.pct, 2)}%</strong> of swaps between different card values turn an infinite game into a finite one. Try it on our first infinite deal by swapping A’s first and seventh cards.`,
+    it: (a, f) => `Il <strong>${f.num(a.pct, 2)}%</strong> degli scambi tra carte di valore diverso rende finita una partita infinita. Prova a scambiare la prima e la settima carta di A nella partita infinita del 2017.`,
   },
-  "nm.before": { en: "Before", it: "Prima" },
-  "nm.after": { en: "After", it: "Dopo" },
-  "nm.example": {
-    en: (a) => `From infinity to ${a.n} cards. Compare the games →`,
-    it: (a) => `Da infinita a ${a.n} carte. Confronta le partite →`,
-  },
+  "nm.before": { en: "Before · ∞", it: "Prima · ∞" },
+  "nm.after": { en: (a) => `After · ${a.n} cards`, it: (a) => `Dopo · ${a.n} carte` },
+  "nm.example": { en: "Compare the two games →", it: "Confronta le due partite →" },
   "nm.intro": {
     en: "Each dot below is an infinite deal. A line joins two deals if swapping two cards turns one into the other.",
     it: "Ogni punto rappresenta una configurazione infinita. Una linea unisce due configurazioni se basta uno scambio per passare dall’una all’altra.",
@@ -789,6 +796,14 @@ const CVC_STRINGS = {
   "nm.never": { en: "never", it: "mai" },
   "nm.compare": { en: "compare →", it: "confronta →" },
   // stats.html, stats.js: Statistics (a.unit is "cards" or "tricks")
+  "st.question": { en: "How long can a game last?", it: "Quanto può durare una partita?" },
+  "st.record.link": { en: "See the longest games ↓", it: "Scopri le partite da record ↓" },
+  "st.threshold": { en: "Cards played", it: "Carte giocate" },
+  "st.drag": { en: "Drag to explore", it: "Trascina il cursore" },
+  "st.running": {
+    en: (a, f) => `After ${f.pl(a.n, "card", "cards")}, <b>${f.num(a.pct, 1)}%</b> of games are still going.`,
+    it: (a, f) => `Dopo ${f.pl(a.n, "carta", "carte")}, <b>${f.art("il", f.num(a.pct, 1))}%</b> delle partite è ancora in corso.`,
+  },
   "st.h": { en: "Cavacamisa in numbers", it: "Cavacamisa in numeri" },
   "st.jump.aria": { en: "Sections", it: "Sezioni" },
   "st.jump.len": { en: "Length", it: "Durata" },
@@ -817,7 +832,7 @@ const CVC_STRINGS = {
     en: "A’s win rate for each of 125 starting hand types, plotted against the estimated value or count of its aces, twos and threes",
     it: "Frequenza di vittoria di A per 125 tipi di mano iniziale, in funzione del valore stimato o del numero di assi, due e tre",
   },
-  "st.len.h": { en: "How long does a game last?", it: "Quanto dura una partita?" },
+  "st.len.h": { en: "Game lengths", it: "Durata delle partite" },
   "st.count": { en: "Measure in", it: "Misura in" },
   "st.unit.aria": { en: "Length in", it: "Durata in" },
   "st.unit.cards": { en: "Cards played", it: "Carte giocate" },
@@ -894,15 +909,15 @@ const CVC_STRINGS = {
       ? `, che finora ha esaminato ${f.num(a.games)} configurazioni (${f.dec(a.pct, 2)}% del totale)` : ` su tutte le ${f.num(a.games)} configurazioni`}.`,
   },
   "st.intro.done": {
-    en: (a, f) => `We checked all <b>${f.num(a.games)}</b> deals. A plays first. Whoever runs out of cards loses.`,
-    it: (a, f) => `Abbiamo esaminato tutte le <b>${f.num(a.games)}</b> configurazioni. Inizia A. Perde chi resta senza carte.`,
+    en: (a, f) => `Half of all games end within <b>${f.num(a.median)} cards</b>. The longest finite game lasted <b>${f.num(a.max)}</b>. Out of ${f.num(a.games)} deals, <strong>${f.num(a.inf)} never end.</strong>`,
+    it: (a, f) => `Metà delle partite finisce entro <b>${f.num(a.median)} carte</b>. La più lunga tra quelle finite ne richiede <b>${f.num(a.max)}</b>. Su ${f.num(a.games)} configurazioni, <strong>${f.num(a.inf)} durano per sempre.</strong>`,
   },
   "st.fn": {
     en: (a, f) => `<b>* Estimates from ${a.games === 1e9 ? "a billion" : f.num(a.games)} random deals.</b> For starting hands and card values we used a sample. A wins ${f.num(a.pS, 3)}% of these games and ${f.num(a.pR, 4)}% of all games.`,
     it: (a, f) => `<b>* Stime su ${a.games === 1e9 ? "un miliardo di" : f.num(a.games)} configurazioni casuali.</b> Per le mani iniziali e il valore delle carte abbiamo usato un campione. A vince ${f.art("il", f.num(a.pS, 3))}% delle partite del campione e ${f.art("il", f.num(a.pR, 4))}% di tutte le partite.`,
   },
   "st.intro.all": { en: (a) => `The estimates on this page use ${a.sample}`, it: (a) => `Le stime in questa pagina si basano su ${a.sample}` },
-  "st.t.won.k": { en: "Wins for A", it: "Vittorie di A" },
+  "st.t.won.k": { en: "First player wins", it: "Vittorie di chi inizia" },
   "st.t.won.exact": { en: "Going first is a slight handicap.", it: "Chi inizia è leggermente svantaggiato." },
   "st.t.won.s": {
     en: "Estimated from the random sample.",

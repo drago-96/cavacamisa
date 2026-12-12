@@ -191,7 +191,8 @@
       stats.push([fmt(g.periodTricks), t("game.st.ptricks")], [fmt(g.periodSteps), t("game.st.pcards")],
                  [fmt(g.muTricks), t("game.st.before")]);
       explain = t("game.ex.loop", { mu: g.muTricks, swapped: g.swapped });
-      ident = `<span class="loop">∞ ${t("game.infinite")}</span>`;
+      ident = t("game.infinite");
+      $("headline").innerHTML = t("game.loop.head", { n: g.periodSteps });
       if (c) {
         stats.push([fmt(c.deals), t("game.st.basin")]);
         ident += ` · ${t("game.ident.orbit", { n: c.n, known: c.known })}`;
@@ -210,7 +211,8 @@
       // the model's estimate at the deal, beside the real winner (not for infinite games, where it would read as a fact)
       if (EVAL) stats.push([evalText(pOf(games[shown].rows[0])), t("game.st.eval")]);
       explain = t("game.ex.finite", { loser });
-      ident = `<b>${cap(t("game.wins", { p: g.outcome }))}</b> · ${t("game.ident.cards", { n: g.steps })}`;
+      ident = t("game.ident.cards", { n: g.steps });
+      $("headline").innerHTML = t("game.finite.head", { p: g.outcome, n: g.captures });
     }
     if (g.rule !== "empty") ident += ` · ${t("game.ident.must")}`;
     if (g.rule === "empty") links.push(`<a href="nearmiss.html?deal=${CVC.dealStr(g.deal)}">${t("game.link.nearmiss")}</a>`);
@@ -407,6 +409,11 @@
     renderEval();
 
     const lap = lapOf(s.steps);
+    const looping = game.outcome === "loop";
+    const fraction = lap >= 0 ? (s.steps - game.muSteps) % game.periodSteps / game.periodSteps
+      : s.steps / (looping ? game.muSteps : game.steps);
+    $("progress").setAttribute("stroke-dashoffset", 1 - fraction);
+    $("counter").textContent = lap >= 0 ? t("game.dial", { n: lap + 1 }) : fmt(s.steps);
     if (!$("lap").hidden) {
       $("lap").textContent = lap < 0 ? t("game.lap.start") : t("game.lap.jump");
       if (lap > 0 && (s.steps - game.muSteps) % game.periodSteps === 0) {

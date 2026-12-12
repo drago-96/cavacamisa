@@ -113,16 +113,22 @@ html { scrollbar-gutter: stable; }
   padding: 1rem 1.1rem;
 }
 
-/* Short introductions keep the interactive controls near the top. */
-.head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1.25rem 0 .65rem; }
-.head h1 { font-size: clamp(1.65rem, 3vw, 2.45rem); letter-spacing: -.035em; line-height: 1.15; margin: 0 auto 0 0; text-wrap: balance; }
-.head h1 strong { color: var(--loop); }
-.intro { max-width: 52rem; color: var(--ink-2); font-size: 1rem; margin: 0 0 1.35rem; }
-.intro b { color: var(--ink); font-weight: 600; }
+/* A question and an interactive illustration above the detailed results. */
+.feature { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center;
+           gap: clamp(2rem, 5vw, 5rem); max-width: 1240px; margin: clamp(2.5rem, 5vw, 4.5rem) auto; }
+.feature > * { min-width: 0; }
+.kicker { font-size: .78rem; font-weight: 650; color: var(--loop); text-transform: uppercase; letter-spacing: .1em; margin: 0 0 .85rem; }
+.feature h1 { font-size: clamp(2.4rem, 4.5vw, 4rem); line-height: 1.05; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+.feature strong { color: var(--loop); }
+.feature .intro { font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--ink-2); max-width: 32em; margin: 1.15rem 0 0; }
+.feature .intro b { color: var(--ink); }
+.feature-link { display: inline-block; margin-top: 1.25rem; padding: .75rem 1rem; color: white; font-weight: 600; background: var(--action); border-radius: .65rem; }
+.feature-link:hover { background: #5034b0; text-decoration: none; }
 a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--loop); outline-offset: 3px; }
 @media (max-width: 760px) {
-  .head { margin-top: .65rem; }
-  .intro { font-size: .94rem; margin-bottom: 1rem; }
+  .feature { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin: 1.25rem auto 2rem; }
+  .feature h1 { font-size: clamp(2rem, 9.4vw, 3rem); }
+  .feature .intro { font-size: 1rem; margin-top: .75rem; }
 }
 
 .muted { color: var(--ink-2); }

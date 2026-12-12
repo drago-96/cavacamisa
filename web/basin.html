@@ -30,11 +30,25 @@
 
   /* ---- the orbit picker: 3 by 3 on phones, one row on wide screens */
   .explore h2 { font-size: 1.15rem; letter-spacing: -.02em; margin: 0 0 0.6rem; }
-  .orbit-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
-  @media (min-width: 760px) { .orbit-pick { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
-  .orbit-pick button { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.45rem 0.2rem; min-height: 44px;
-                       border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
-  .orbit-pick button:hover { border-color: var(--axis); }
+  .feature h1 strong { display: block; }
+  .orbit-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+  .orbit-pick button { display: grid; grid-template-columns: 46% 1fr; align-items: center; text-align: left;
+                       padding: .6rem .45rem; gap: .1rem .35rem; border: 1px solid var(--border); border-radius: 12px;
+                       background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+  .orbit-pick button:hover { border-color: var(--loop); }
+  .orbit-pick svg { width: 100%; grid-row: span 2; color: var(--loop); }
+  .orbit-pick button > b { align-self: end; }
+  .orbit-pick button > span { align-self: start; }
+  @media (max-width: 1050px) {
+    .orbit-pick button { display: flex; flex-direction: column; padding: .35rem .1rem; }
+    .orbit-pick svg { width: 42px; }
+    .orbit-pick button > b, .orbit-pick button > span { align-self: center; }
+  }
+  @media (max-width: 760px) {
+    .feature h1 strong { display: inline; }
+    .orbit-pick button span { display: none; }
+    .orbit-pick { gap: .35rem; }
+  }
   .orbit-pick button b { font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
   .orbit-pick button span { font-size: 0.74rem; color: var(--ink-2); white-space: nowrap; }
   .orbit-pick button[aria-pressed="true"] { background: color-mix(in srgb, var(--loop) 9%, var(--surface)); border-color: var(--loop); box-shadow: inset 0 0 0 1px var(--loop); }
@@ -203,15 +217,19 @@
 </header>
 
 <div class="wrap">
-  <div class="head"><h1 id="intro" data-t="nav.basin"></h1></div>
-  <p class="intro" data-t="basin.intro2"></p>
+  <div class="feature">
+    <div>
+      <div class="kicker" data-t="basin.pick.h"></div>
+      <h1 id="intro" data-t="nav.basin"></h1>
+      <p class="intro" data-t="basin.intro2"></p>
+      <a class="feature-link" href="#explore" id="view-orbit"></a>
+    </div>
+    <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
+  </div>
 
   <div class="layout">
     <!-- the orbits to pick from, the picked one's numbers and its constellation -->
     <section class="card explore" id="explore">
-      <h2 data-t="basin.pick.h"></h2>
-      <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
-      <hr class="split">
       <h2 class="orbit-h" id="orbit-h"></h2>
       <div class="stats" id="stats"></div>
       <p class="note" id="orbit-note"></p>
