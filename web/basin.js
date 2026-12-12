@@ -83,7 +83,6 @@ if (typeof module !== "undefined" && module.exports) {
       if (!C) return;
       const run = D.run, done = !!run && run.fraction === 1, inf = C.reduce((s, c) => s + c.deals, 0);
       $("intro").innerHTML = done ? t("basin.intro", { inf, k: C.length }) : t("nav.basin");
-      $("view-orbit").textContent = t("basin.view", { n: cur });
       $("pick").innerHTML = C.map((c) => `<button type="button" data-n="${c.n}" aria-pressed="${c.n === cur}">
         ${preview(c.n)}<b>${t("basin.orbit", { n: c.n })}</b><span>${t("basin.tricks", { n: c.period_tricks })}${
           c.known ? "" : ` <span class="new">${t("basin.cat.new")}</span>`}</span></button>`).join("");
@@ -437,6 +436,9 @@ if (typeof module !== "undefined" && module.exports) {
         if (!b) return;
         pick(+b.dataset.n);
         $("pick").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+        if (window.matchMedia("(max-width: 760px)").matches && e.detail > 0) {
+          $("explore").scrollIntoView({ behavior: reduced.matches ? "auto" : "smooth" });
+        }
       });
       // a row of the catalog (at the bottom) draws its orbit above, and brings it into view
       $("catalog").addEventListener("click", (e) => {

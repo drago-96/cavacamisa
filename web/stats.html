@@ -39,12 +39,11 @@
     }
   }
   .wrap { max-width: 1280px; }
-  #survival { color: var(--loop); }
+  #survival { color: var(--ink); }
   #survival svg { display: block; width: 100%; overflow: visible; }
-  #survival input { width: 100%; margin: 0; height: 32px; accent-color: var(--loop); cursor: ew-resize; }
+  #survival input { width: 100%; margin: 0; height: 32px; accent-color: var(--ink); cursor: ew-resize; }
   #survival label { display: flex; justify-content: space-between; gap: .5rem; color: var(--ink-2); font-size: .85rem; }
   #survival output { display: block; font-size: 1.05rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; margin-bottom: .8rem; }
-  #survival output b { color: var(--loop); }
   #survival label span:nth-child(2) { text-align: center; }
   @media (max-width: 760px) { #survival output { min-height: 3em; } }
   section.card { margin-bottom: 1rem; scroll-margin-top: 0.8rem; }
@@ -58,7 +57,7 @@
   /* shortcuts to the four sections */
   .jump { padding-block: .6rem; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.86rem; }
   .jump a { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); }
-  .jump a:hover { text-decoration: none; border-color: var(--loop); color: var(--loop); }
+  .jump a:hover { text-decoration: none; border-color: var(--ink); color: var(--ink); }
   @media (max-width: 540px) {
     .jump { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); text-align: center; }
     .jump a { padding: .5rem .3rem; border-radius: 8px; }
@@ -107,10 +106,10 @@
   .chart .line { stroke: var(--ink); stroke-width: 2; fill: none; }
   .chart .line.cmp { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 5 3; }
   .chart .area { fill: var(--ink); opacity: 0.1; }
-  .chart .fit { stroke: var(--loop); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .chart .fit { stroke: var(--v1); stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
   .chart .mark { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; }
   .chart .label { fill: var(--ink); font-size: 11px; }
-  .chart .label.loop { fill: var(--loop); }
+  .chart .label.fitted { fill: var(--v1); }
   .chart .cross { stroke: var(--ink-2); stroke-width: 1; }
   .chart .hit { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
   .chart .dot { stroke: var(--dot-edge); stroke-width: 1; }
@@ -203,7 +202,6 @@
   .duo .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); padding: 0.55rem 0.8rem; }
   .duo .box .v { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .duo .box .k { font-size: 0.8rem; color: var(--ink-2); }
-  .duo .box.loop .v { color: var(--loop); }
   details.list { border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); margin: 0.6rem 0 0; max-width: none; color: var(--ink); }
   details.list > summary { padding: 0.55rem 0; }
   details.list[open] > summary { margin-bottom: 0.3rem; }
@@ -224,18 +222,18 @@
   }
   /* endings: the longest game of each group (a line over a light band as wide as the deals on it) and a
      branch and a dot for every other deal, in the violet of the infinite games: these come closest to them */
-  .chart .band, .legend-row .band { fill: var(--loop); opacity: 0.16; }
-  .chart .trunk, .legend-row .trunk { stroke: var(--loop); stroke-width: 1.5; fill: none; }
-  .chart .branch, .legend-row .branch { stroke: var(--loop); stroke-width: 1; fill: none; opacity: 0.6; }
-  .chart .start, .legend-row .start { fill: var(--loop); }
-  .chart .src { fill: var(--loop); stroke: var(--surface); stroke-width: 1.5; }
+  .chart .band, .legend-row .band { fill: var(--v1); opacity: 0.16; }
+  .chart .trunk, .legend-row .trunk { stroke: var(--v1); stroke-width: 1.5; fill: none; }
+  .chart .branch, .legend-row .branch { stroke: var(--v1); stroke-width: 1; fill: none; opacity: 0.6; }
+  .chart .start, .legend-row .start { fill: var(--v1); }
+  .chart .src { fill: var(--v1); stroke: var(--surface); stroke-width: 1.5; }
   .chart .route { stroke: var(--ink); stroke-width: 2; fill: none; pointer-events: none; }
   .chart .rl { fill: var(--ink-2); }
   #ends-svg.over { cursor: pointer; }
   .tip .minideal { margin-top: 0.3rem; }
   .fn { font-size: 0.75em; vertical-align: super; line-height: 0; margin-left: 0.1em; color: var(--ink-2); text-decoration: none; }
   .fn:hover, .fn:focus-visible { color: var(--ink); }
-  .footnote { font-size: .92rem; color: var(--ink-2); max-width: 55rem; margin: 1.75rem 0 1.25rem; padding-left: .9rem; border-left: 3px solid var(--loop); }
+  .footnote { font-size: .92rem; color: var(--ink-2); max-width: 55rem; margin: 1.75rem 0 1.25rem; padding-left: .9rem; border-left: 2px solid var(--axis); }
   .footnote b { color: var(--ink); }
   footer { font-size: 0.78rem; color: var(--ink-2); margin-top: 1.5rem; }
 </style>
@@ -253,7 +251,6 @@
       <div class="kicker" data-t="st.h"></div>
       <h1 data-t="st.question"></h1>
       <p class="intro" id="intro"></p>
-      <a class="feature-link" href="#longest" id="record-link" data-t="st.record.link" hidden></a>
     </div>
     <div id="survival" hidden>
       <output for="threshold" id="share"></output>

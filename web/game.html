@@ -24,37 +24,29 @@
 <style>
 
   /* ---- the choice of a game (presets, a random one, copy link), then what the game on the table does */
-  .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.6rem 0 0.45rem; }
-  .pick select { flex: 0 1 24rem; min-width: 0; }
-  .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; margin: 1.8rem 0; }
-  .stage h1 { font-size: clamp(2.1rem, 3.8vw, 3.65rem); line-height: 1.06; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
-  .stage h1 strong { color: var(--loop); }
-  .stage .kicker { margin-bottom: .6rem; }
-  .stage .pick { margin: 1.2rem 0 0; }
-  .dashboard { display: flex; align-items: center; gap: 1.35rem; padding-right: 1rem; }
-  .dial { width: 9rem; height: 9rem; display: grid; place-items: center; }
+  .stage h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+           gap: 1rem; margin: 1rem 0; }
+  .pick { display: flex; align-items: center; gap: .5rem; }
+  .pick select { min-width: 0; width: 18rem; font-weight: 600; }
+  #detail { margin: .4rem 0 0; color: var(--ink-2); }
+  .dial { width: 5rem; aspect-ratio: 1; display: grid; place-items: center; color: var(--ink); }
+  .dial.loop { color: var(--loop); }
   .dial > * { grid-area: 1/1; }
-  .dial svg { width: 100%; color: var(--loop); }
-  #counter { font-weight: 650; letter-spacing: -.03em; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-  #lap { margin: 0; border: 0; font-size: .92rem; cursor: pointer; }
-  .table { background: linear-gradient(115deg, color-mix(in srgb, var(--loop) 5%, var(--surface)), var(--surface)); }
-  @media (max-width: 1000px) {
-    .stage { gap: .75rem; margin: 1rem 0; }
-    .dashboard { flex-direction: column; gap: .3rem; padding: 0; }
-    .dial { width: 6rem; height: 6rem; }
-    #counter { font-size: 1rem; }
+  .dial svg { width: 100%; }
+  #counter { font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) {
+    .stage { gap: .6rem; margin: .5rem 0 .85rem; }
+    .dial { width: 3.9rem; }
+    #counter, #detail { font-size: .82rem; }
   }
-  @media (max-width: 760px) {
-    .stage { grid-template-columns: minmax(0, 1fr) 4.5rem; gap: .5rem; }
-    .stage h1 { font-size: clamp(1.55rem, 6vw, 2rem); text-wrap: pretty; }
-    .stage .kicker { font-size: .68rem; margin-bottom: .25rem; }
-    .stage .pick { grid-column: 1/-1; margin: .25rem 0 0; }
-    .dashboard, .stage > div:first-child { display: contents; }
-    .dial { grid-row: 1; grid-column: 2; width: 4.5rem; height: 4.5rem; }
-    #counter { font-size: .82rem; }
-    .main { gap: .65rem; }
-    #lap { grid-column: 1/-1; padding: .25rem 0; background: none; color: var(--loop); text-align: left; }
+  .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #lap { background: none; padding: .35rem 0; font-size: .88rem; font-weight: 600; color: var(--ink); border: 0; cursor: pointer; }
+  #lap:hover { text-decoration: underline; }
+  @media (max-width: 350px) {
+    .stage { margin-inline: -.5rem; gap: .35rem; }
+    .pick { gap: .25rem; }
+    .pick select { font-size: .875rem; }
   }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 34px; }
   .seg label { display: flex; align-items: center; padding: 0 0.7rem; cursor: pointer; font-size: 0.88rem; color: var(--ink-2); background: var(--surface); }
@@ -132,12 +124,12 @@
               border: 1px solid var(--border); background: var(--surface); border-radius: 8px; cursor: pointer; padding: 0; color: var(--ink); }
   .icon-btn:hover { border-color: var(--axis); }
   .icon-btn svg { width: 16px; height: 16px; fill: currentColor; }
-  .icon-btn.play { width: 48px; background: var(--action); color: white; border-color: var(--action); }
+  .icon-btn.play { width: 48px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
   .speed { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; font-size: 0.8rem; color: var(--ink-2); }
   .speed input { width: 110px; margin: 0; }
   #speed-v { min-width: 3.2em; font-variant-numeric: tabular-nums; }
   .scrub { display: block; width: 100%; margin: 0.8rem 0 0.2rem; }
-  .scrub, .speed input { cursor: pointer; accent-color: var(--loop); }
+  .scrub, .speed input { cursor: pointer; accent-color: var(--ink); }
   .narration { min-height: 3em; margin: 0.25rem 0 0; font-size: 0.98rem; }  /* two lines */
   .status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; }
   .status { font-size: 0.82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -189,15 +181,16 @@
   @media (prefers-reduced-motion: reduce) { .table .tile.won { animation: none; } .sec > summary::after { transition: none; } }
   /* ---- phones: icons alone beside the presets, larger play buttons sharing the width, the speed on its own row */
   @media (max-width: 640px) {
-    .pick select { flex: 1 1 0; height: 44px; }
-    .pick .btn { width: 44px; height: 44px; padding: 0; }
+    .pick select { flex: 1 1 0; height: 44px; padding-inline: .25rem; }
+    .pick .btn { width: clamp(38px, 12vw, 44px); height: 44px; padding: 0; }
     .pick .btn .ico { width: 18px; height: 18px; }
     .pick .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .transport { gap: 0.25rem; }
     .transport .icon-btn { flex: 1 1 0; min-width: 0; width: auto; height: 44px; }
     .transport .icon-btn.play { flex-grow: 1.5; }
+    #lap { font-size: .82rem; }
     .speed { flex-basis: 100%; margin: 0.55rem 0 0; }
-    .speed input { flex: 1; width: auto; }
+    .speed input { flex: 1; min-width: 3rem; width: 0; }
     .keys { display: none; }
   }
 
@@ -261,26 +254,21 @@
 
 <div class="wrap">
   <div class="stage">
+    <h1 data-t="nav.game"></h1>
     <div>
-      <div>
-        <div class="kicker" id="ident"></div>
-        <h1 id="headline" aria-live="polite"></h1>
-      </div>
       <div class="pick">
         <select id="presets" data-t-attr="aria-label=game.presets.aria"></select>
         <button class="btn" type="button" id="random"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h2.2c2.1 0 3 1.2 3.8 3.5s1.7 3.5 3.8 3.5H14M2 11.5h2.2c1 0 1.7-.3 2.3-.9M9.5 5.4c.6-.6 1.3-.9 2.3-.9H14M12.2 2.6 14 4.5l-1.8 1.9M12.2 9.6l1.8 1.9-1.8 1.9"/></svg><span data-t="game.random"></span></button>
         <button class="btn" type="button" id="copy" data-t-attr="title=game.copy.title"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4l2.8-2.8M7.3 4.6l1.1-1.1a2.6 2.6 0 0 1 3.7 3.7l-1.1 1.1M8.7 11.4l-1.1 1.1a2.6 2.6 0 0 1-3.7-3.7l1.1-1.1"/></svg><span data-t="game.copy"></span></button>
       </div>
+      <p id="detail" aria-live="polite"></p>
     </div>
-    <div class="dashboard">
-      <div class="dial" aria-hidden="true">
-        <svg viewBox="0 0 120 120" fill="none" stroke-width="7">
-          <circle cx="60" cy="60" r="52" stroke="var(--hairline)"/>
-          <circle id="progress" cx="60" cy="60" r="52" stroke="currentColor" pathLength="1" stroke-dasharray="1" stroke-linecap="round" transform="rotate(-90 60 60)"/>
-        </svg>
-        <span id="counter"></span>
-      </div>
-      <button id="lap" class="feature-link" type="button" hidden></button>
+    <div class="dial" id="dial" aria-hidden="true">
+      <svg viewBox="0 0 100 100" fill="none" stroke-width="6">
+        <circle cx="50" cy="50" r="46" stroke="var(--hairline)"/>
+        <circle id="progress" cx="50" cy="50" r="46" stroke="currentColor" pathLength="1" stroke-dasharray="1" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+      </svg>
+      <span id="counter"></span>
     </div>
   </div>
 
@@ -323,7 +311,9 @@
           <button class="icon-btn" id="b-ntrick" data-t-attr="title=game.b.ntrick"><svg viewBox="0 0 16 16"><path d="M1 2v12l7-6zM8 2v12l7-6z"/></svg></button>
           <button class="icon-btn" id="b-end"><svg viewBox="0 0 16 16"><path d="M2 2v12l8-6zM11 2h2v12h-2z"/></svg></button>
           <div class="speed"><label for="speed" data-t="game.speed"></label>
-            <input type="range" id="speed" min="0" max="11" step="1" value="3"><span id="speed-v">5/s</span></div>
+            <input type="range" id="speed" min="0" max="11" step="1" value="3"><span id="speed-v">5/s</span>
+            <button id="lap" type="button" hidden></button>
+          </div>
         </div>
         <input class="scrub" type="range" id="scrub" min="0" value="0" data-t-attr="aria-label=game.scrub.aria">
         <p class="narration" id="narration"></p>

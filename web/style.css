@@ -17,7 +17,6 @@
   --v2: #f47230;
   --v3: #00b894;
   --loop: #6a4ce2;
-  --action: #6142cf;
   --win-a: #4f7715;
   --win-b: #9e4573;
   --critical: #dc3c3d;
@@ -67,7 +66,7 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .brand { font-weight: 650; letter-spacing: -0.01em; font-size: 1.05rem; color: var(--ink); }
 .topbar nav { display: flex; gap: 1rem; font-size: 0.92rem; }
 .topbar nav a { color: var(--ink-2); }
-.topbar nav a[aria-current="page"] { color: var(--loop); font-weight: 600; }
+.topbar nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .topbar { flex-wrap: wrap; row-gap: 0.4rem; }
 .topbar nav { flex-wrap: wrap; row-gap: 0.2rem; }
 /* the code on GitHub, then the EN/IT switch (i18n.js), at the right of the top bar */
@@ -115,16 +114,14 @@ html { scrollbar-gutter: stable; }
 
 /* A question and an interactive illustration above the detailed results. */
 .feature { display: grid; grid-template-columns: 1.08fr 1fr; align-items: center;
-           gap: clamp(2rem, 5vw, 5rem); max-width: 1240px; margin: clamp(2.5rem, 5vw, 4.5rem) auto; }
+           gap: clamp(2rem, 5vw, 5rem); max-width: 1240px; margin: clamp(1.75rem, 3.5vw, 3rem) auto; }
 .feature > * { min-width: 0; }
-.kicker { font-size: .78rem; font-weight: 650; color: var(--loop); text-transform: uppercase; letter-spacing: .1em; margin: 0 0 .85rem; }
+.kicker { font-size: .78rem; font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: .1em; margin: 0 0 .85rem; }
 .feature h1 { font-size: clamp(2.4rem, 4.5vw, 4rem); line-height: 1.05; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
 .feature strong { color: var(--loop); }
 .feature .intro { font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--ink-2); max-width: 32em; margin: 1.15rem 0 0; }
 .feature .intro b { color: var(--ink); }
-.feature-link { display: inline-block; margin-top: 1.25rem; padding: .75rem 1rem; color: white; font-weight: 600; background: var(--action); border-radius: .65rem; }
-.feature-link:hover { background: #5034b0; text-decoration: none; }
-a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--loop); outline-offset: 3px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--v1); outline-offset: 3px; }
 @media (max-width: 760px) {
   .feature { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin: 1.25rem auto 2rem; }
   .feature h1 { font-size: clamp(2rem, 9.4vw, 3rem); }
@@ -169,7 +166,7 @@ select, input[type="text"] {
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
 .tile-stat { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
              box-shadow: var(--shadow); padding: 0.7rem 0.9rem; color: var(--ink); }
-a.tile-stat:hover { text-decoration: none; border-color: var(--loop); }
+a.tile-stat:hover { text-decoration: none; border-color: var(--ink-2); }
 a.tile-stat:focus-visible { outline: 2px solid var(--v1); outline-offset: 1px; }
 .tile-stat .v { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .tile-stat .k { font-size: 0.85rem; }

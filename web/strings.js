@@ -179,10 +179,10 @@ const CVC_STRINGS = {
   "game.presets.aria": { en: "Example deals", it: "Partite di esempio" },
   "game.presets.head": { en: "Example deals…", it: "Partite di esempio…" },
   "game.preset": {
-    en: (p, f) => (p.kind === "cycle" ? `Orbit ${p.n}${p.known ? "" : " (new)"}: repeats every ${f.pl(p.period, "card", "cards")}`
-      : p.kind === "long" ? `${f.pl(p.steps, "card", "cards")} · ${p.outcome} wins` : "The 2017 infinite game"),
-    it: (p, f) => (p.kind === "cycle" ? `Orbita ${p.n}${p.known ? "" : " (nuova)"}: si ripete ogni ${f.pl(p.period, "carta", "carte")}`
-      : p.kind === "long" ? `${f.pl(p.steps, "carta", "carte")} · vince ${p.outcome}` : "La partita infinita del 2017"),
+    en: (p, f) => (p.kind === "cycle" ? `Orbit ${p.n}${p.known ? "" : " (new)"}`
+      : p.kind === "long" ? f.pl(p.steps, "card", "cards") : "2017 · Orbit 1"),
+    it: (p, f) => (p.kind === "cycle" ? `Orbita ${p.n}${p.known ? "" : " (nuova)"}`
+      : p.kind === "long" ? f.pl(p.steps, "carta", "carte") : "2017 · Orbita 1"),
   },
   "game.rule.h": { en: "Who loses", it: "Condizione di sconfitta" },
   "game.rule.empty": { en: "Out of cards", it: "Resta senza carte" },
@@ -258,8 +258,7 @@ const CVC_STRINGS = {
     it: (a) => `La partita finisce quando ${a.loser} resta senza carte.`,
   },
   "game.link.nearmiss": { en: "Swap two cards →", it: "Scambia due carte →" },
-  "game.ident.orbit": { en: (a) => `orbit ${a.n}${a.known ? "" : " (new)"}`, it: (a) => `orbita ${a.n}${a.known ? "" : " (nuova)"}` },
-  "game.ident.cards": { en: (a, f) => `${f.pl(a.n, "card", "cards")} played`, it: (a, f) => f.pl(a.n, "carta giocata", "carte giocate") },
+  "game.ident.orbit": { en: (a) => `Orbit ${a.n}${a.known ? "" : " (new)"}`, it: (a) => `Orbita ${a.n}${a.known ? "" : " (nuova)"}` },
   "game.ident.must": { en: "rule: can’t play loses", it: "regola: perde chi non può giocare" },
   "game.table.aria": { en: "The table", it: "Il tavolo" },
   "game.toplay": { en: "to play", it: "di turno" },
@@ -267,13 +266,13 @@ const CVC_STRINGS = {
   "game.pile.empty": { en: "empty pile", it: "nessuna carta in tavola" },
   "game.owes": { en: (a, f) => `${a.p} owes <b>${f.pl(a.n, "card", "cards")}</b>`, it: (a, f) => `${a.p} deve pagare <b>${f.pl(a.n, "carta", "carte")}</b>` },
   "game.dial": { en: (a, f) => `Lap ${f.num(a.n)}`, it: (a, f) => `Giro ${f.num(a.n)}` },
-  "game.loop.head": {
-    en: (a, f) => `<strong>${f.num(a.n)} cards</strong> per lap. Forever.`,
-    it: (a, f) => `<strong>${f.num(a.n)} carte</strong> a ogni giro. Per sempre.`,
+  "game.loop.detail": {
+    en: (a, f) => `${f.pl(a.cards, "card", "cards")} · ${f.pl(a.tricks, "trick", "tricks")} per lap`,
+    it: (a, f) => `${f.pl(a.cards, "carta", "carte")} · ${f.pl(a.tricks, "presa", "prese")} per giro`,
   },
-  "game.finite.head": {
-    en: (a, f) => `<strong>${a.p} wins.</strong> ${f.pl(a.n, "trick", "tricks")} taken.`,
-    it: (a, f) => `<strong>Vince ${a.p}.</strong> ${f.pl(a.n, "presa", "prese")} in tutto.`,
+  "game.finite.detail": {
+    en: (a, f) => `${f.pl(a.tricks, "trick", "tricks")} · ${a.p} wins`,
+    it: (a, f) => `${f.pl(a.tricks, "presa", "prese")} · vince ${a.p}`,
   },
   "game.info.loop": { en: "Model estimate · Nobody wins this game", it: "Stima del modello · Nessun vincitore" },
   "game.lap.start": { en: "Skip to loop →", it: "Vai al ciclo →" },
@@ -409,7 +408,6 @@ const CVC_STRINGS = {
   "game.tip.eval": { en: (a) => `eval ${a.e}`, it: (a) => `val. ${a.e}` },
   "game.tip.lap": { en: (a) => `orbit, lap ${a.n}`, it: (a) => `orbita, giro ${a.n}` },
   // basin.html, basin.js: Constellations
-  "basin.view": { en: (a) => `Explore orbit ${a.n} ↓`, it: (a) => `Esplora l’orbita ${a.n} ↓` },
   "basin.intro": {
     en: (a, f) => `${f.num(a.inf)} infinite games. <strong>${a.k} loops.</strong>`,
     it: (a, f) => `${f.num(a.inf)} partite infinite. <strong>${a.k} cicli.</strong>`,
@@ -610,8 +608,8 @@ const CVC_STRINGS = {
   "nm.find": { en: "Show swaps", it: "Mostra gli scambi" },
   "nm.question": { en: "Can one swap break the loop?", it: "Basta uno scambio per spezzare il ciclo?" },
   "nm.answer": {
-    en: (a, f) => `<strong>${f.num(a.pct, 2)}%</strong> of swaps between different card values turn an infinite game into a finite one. Try it on our first infinite deal by swapping A’s first and seventh cards.`,
-    it: (a, f) => `Il <strong>${f.num(a.pct, 2)}%</strong> degli scambi tra carte di valore diverso rende finita una partita infinita. Prova a scambiare la prima e la settima carta di A nella partita infinita del 2017.`,
+    en: (a, f) => `<b>${f.num(a.pct, 2)}%</b> of swaps between different card values turn an infinite game into a finite one. Try it on our first infinite deal by swapping A’s first and seventh cards.`,
+    it: (a, f) => `Il <b>${f.num(a.pct, 2)}%</b> degli scambi tra carte di valore diverso rende finita una partita infinita. Prova a scambiare la prima e la settima carta di A nella partita infinita del 2017.`,
   },
   "nm.before": { en: "Before · ∞", it: "Prima · ∞" },
   "nm.after": { en: (a) => `After · ${a.n} cards`, it: (a) => `Dopo · ${a.n} carte` },
@@ -797,7 +795,6 @@ const CVC_STRINGS = {
   "nm.compare": { en: "compare →", it: "confronta →" },
   // stats.html, stats.js: Statistics (a.unit is "cards" or "tricks")
   "st.question": { en: "How long can a game last?", it: "Quanto può durare una partita?" },
-  "st.record.link": { en: "See the longest games ↓", it: "Scopri le partite da record ↓" },
   "st.threshold": { en: "Cards played", it: "Carte giocate" },
   "st.drag": { en: "Drag to explore", it: "Trascina il cursore" },
   "st.running": {

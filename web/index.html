@@ -25,14 +25,13 @@
   .wrap { max-width: 1280px; }
   .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem; align-items: center; padding: 2.5rem 0 3rem; }
   .hero h1 { font-size: clamp(2.5rem, 5vw, 4.45rem); line-height: 1.04; letter-spacing: -.035em; text-wrap: balance; margin: 0 0 1.25rem; }
-  .meta { font-size: .78rem; font-weight: 650; letter-spacing: .1em; color: var(--loop); text-transform: uppercase; margin-bottom: .85rem; }
   .lead, #project { font-size: clamp(1.05rem, 1.45vw, 1.25rem); max-width: 31em; }
   .lead { color: var(--ink-2); margin: 0 0 1.25rem; }
   #project strong { display: block; color: var(--loop); font-size: 1.5em; letter-spacing: -.035em; }
   #project small { display: block; color: var(--ink-2); margin-top: .2rem; }
   .actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem 1.4rem; margin-top: 1.5rem; }
-  .watch { background: var(--action); color: white; font-weight: 650; padding: .8rem 1.15rem; border-radius: .65rem; }
-  .watch:hover { background: #5034b0; text-decoration: none; }
+  .watch { background: var(--ink); color: var(--page); font-weight: 600; padding: .6rem .95rem; border-radius: .65rem; }
+  .watch:hover { opacity: .85; text-decoration: none; }
   .watch::before { content: "▶"; font-size: .82em; margin-right: .65rem; }
   .rules summary { font-weight: 600; cursor: pointer; padding: .65rem 0; width: fit-content; }
   .rules p { margin: .4rem 0 .85rem; }
@@ -49,10 +48,10 @@
   }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 3rem; }
   .grid a { display: flex; flex-direction: column; padding: 1.35rem; color: var(--ink); }
-  .grid a:hover, .grid a:focus-visible { text-decoration: none; border-color: var(--loop); }
+  .grid a:hover, .grid a:focus-visible { text-decoration: none; border-color: var(--ink-2); }
   .grid b { font-size: 2rem; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
   .grid p { margin: .25rem 0 1.3rem; color: var(--ink-2); }
-  .grid span { margin-top: auto; font-weight: 600; color: var(--loop); }
+  .grid span { margin-top: auto; font-weight: 600; color: var(--ink); }
   .grid svg { width: 2.1rem; height: 2.1rem; margin-bottom: .75rem; }
   h2 { font-size: 1.45rem; letter-spacing: -.03em; margin: 0 0 1rem; }
   .story h2 { font-size: 1.25rem; }
@@ -98,7 +97,7 @@
 <div class="wrap">
   <section class="hero">
     <div>
-      <div class="meta" hidden id="meta" data-t="home.meta"></div>
+      <div class="kicker" hidden id="meta" data-t="home.meta"></div>
       <h1 data-t="home.question"></h1>
       <p class="lead" data-t="home.lead"></p>
       <div id="project"></div>
@@ -256,11 +255,11 @@
     $("glance").hidden = !done;
     if (done) {
       const tile = (href, value, text, label, icon) => `<a class="card" href="${href}">
-        <svg viewBox="0 0 36 36" fill="none" stroke="var(--loop)" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">${icon}</svg>
+        <svg viewBox="0 0 36 36" fill="none" stroke="var(--ink-2)" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">${icon}</svg>
         <b>${value}</b><p>${text}</p><span>${label}</span></a>`;
       $("tiles").innerHTML = [
         tile("basin.html", t("home.loops", { n: orbits }), t("home.basin", { inf: run.loop }), t("home.catalog"),
-          '<path d="M18 18C-2 -10 -2 46 18 18S38 46 18 18Z"/>'),
+          '<path stroke="var(--loop)" d="M18 18C-2 -10 -2 46 18 18S38 46 18 18Z"/>'),
         longest ? tile(`game.html?deal=${longest.deal}`, t("home.cards", { n: longest.steps }), t("home.game", { mean: run.mean }), t("home.longest"),
           '<path d="M3 30V19M9 30V6M15 30V12M21 30V21M27 30V26M33 30V29"/>') : "",
         tile("stats.html", num(100 * run.A / run.games, 2) + "%", t("home.stats"), t("home.statslink"),

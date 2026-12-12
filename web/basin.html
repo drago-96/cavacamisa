@@ -82,7 +82,7 @@
   .catalog .num { text-align: right; }
   .catalog tbody tr { cursor: pointer; }
   .catalog tbody tr:hover { background: var(--page); }
-  .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .catalog tbody tr.on { background: var(--page); box-shadow: inset 3px 0 0 var(--ink-2); }
   .catalog .pick { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
   .catalog .note { font-size: 0.84rem; color: var(--ink-2); margin: 0.6rem 0 0; max-width: 60rem; }
   .find { position: relative; margin: 0 0 0.6rem; }
@@ -153,7 +153,7 @@
   #sel-slot .sel { box-shadow: none; background: var(--page); margin-top: 0.6rem; }
   /* the basin: how many of its positions games reach, as a bar */
   .bnum { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-  .bnum .v { font-size: 1.5rem; font-weight: 650; color: var(--loop); font-variant-numeric: tabular-nums; }
+  .bnum .v { font-size: 1.5rem; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
   .bnum .k { font-size: 0.8rem; color: var(--ink-2); }
   .bnum .pct { font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; }
   .bbar { height: 10px; border-radius: 5px; background: var(--hairline); overflow: hidden; margin: 0.4rem 0 0.35rem; }
@@ -191,7 +191,7 @@
   /* each deal as its two hands of tiles (A above B); the row selects it in the drawing, the round button plays it */
   .deal-list { list-style: none; margin: 0; padding: 0; }
   .deal-list li { display: flex; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--hairline); }
-  .deal-list li.on { background: var(--page); box-shadow: inset 3px 0 0 var(--loop); }
+  .deal-list li.on { background: var(--page); box-shadow: inset 3px 0 0 var(--ink-2); }
   .deal-list .pick-deal { flex: 1; min-width: 0; display: block; border: 0; background: none; color: var(--ink); cursor: pointer;
                           padding: 0.5rem 0.2rem 0.45rem 0.35rem; font: inherit; text-align: left; }
   .deal-list .row { display: grid; grid-template-columns: 0.8rem repeat(20, minmax(0, 1fr)); gap: 2px; align-items: center; margin-bottom: 2px; }
@@ -222,7 +222,6 @@
       <div class="kicker" data-t="basin.pick.h"></div>
       <h1 id="intro" data-t="nav.basin"></h1>
       <p class="intro" data-t="basin.intro2"></p>
-      <a class="feature-link" href="#explore" id="view-orbit"></a>
     </div>
     <div class="orbit-pick" id="pick" role="group" data-t-attr="aria-label=basin.pick.h"></div>
   </div>

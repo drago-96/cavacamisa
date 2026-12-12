@@ -246,14 +246,15 @@ if (typeof module !== "undefined" && module.exports) {
           `<span class="tile v${v}">${v || ""}</span>`).join("") + "</span>";
         const before = row();
         [cards[0], cards[6]] = [cards[6], cards[0]];
-        const diagram = $("diagram"), example = $("example");
-        diagram.href = example.href = `game.html?deal=${first.deal}&vs=${CVC.dealStr(cards)}`;
+        const diagram = $("diagram");
+        diagram.href = `game.html?deal=${first.deal}&vs=${CVC.dealStr(cards)}`;
         diagram.innerHTML = `<b>${t("nm.before")}</b>${before}
           <svg viewBox="0 0 500 84" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path d="M31 2C31 66 469 18 469 82M31 82C31 18 469 66 469 2" stroke-dasharray="6 4"/>
             <path d="M26 70L31 81L42 75M458 75L469 81L474 70"/>
-          </svg>${row()}<b>${t("nm.after", { n: CVC.play(cards).steps })}</b>`;
-        diagram.hidden = example.hidden = false;
+          </svg>${row()}<b>${t("nm.after", { n: CVC.play(cards).steps })}</b>
+          <span class="compare-link">${t("nm.example")}</span>`;
+        diagram.hidden = false;
       }
       $("map-stats").innerHTML = `
         <div class="stats">

@@ -55,14 +55,17 @@
   /* ---- the map */
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: 1.5rem 0 1rem; }
   .head h1 { font-size: clamp(1.45rem, 3vw, 2rem); margin: 0 auto 0 0; letter-spacing: -.03em; }
-  .example { display: block; width: min(94%, 490px); justify-self: center; color: var(--loop); }
+  .example { display: block; width: min(94%, 405px); justify-self: center; color: var(--ink-2); text-align: center; }
   .example:hover { text-decoration: none; }
+  .example b:first-child { color: var(--loop); }
+  .example .compare-link { color: var(--v1); font-weight: 600; }
+  .example:hover .compare-link { text-decoration: underline; }
   .example .sample { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2%; }
   .sample .tile { width: 100%; height: auto; aspect-ratio: 5/7; border-radius: 12%; font-size: clamp(1rem, 2vw, 1.6rem); }
-  .sample .tile:first-child, .sample .tile:last-child { outline: 2px solid currentColor; outline-color: var(--loop); outline-offset: 3px; }
+  .sample .tile:first-child, .sample .tile:last-child { outline: 2px solid var(--ink-2); outline-offset: 3px; }
   .example svg { display: block; width: 100%; margin: 2% 0; }
   .example b { display: block; font-size: 1.1rem; margin: .85rem 0; text-align: center; }
-  .example b:last-child { color: var(--ink); }
+  .example b:last-of-type { color: var(--ink); }
   #map-stats .stats { gap: .75rem; margin: 0 0 .75rem; }
   #map-stats .stat { background: var(--surface); padding: 1rem; border: 1px solid var(--border); }
   #map-stats .v { font-size: clamp(1.5rem, 2.5vw, 2rem); letter-spacing: -.03em; }
@@ -151,7 +154,6 @@
         <div class="kicker" data-t="nav.nearmiss"></div>
         <h1 data-t="nm.question"></h1>
         <p class="intro" id="answer"></p>
-        <a id="example" class="feature-link" hidden data-t="nm.example"></a>
       </div>
       <a class="example" id="diagram" hidden data-t-attr="aria-label=nm.example"></a>
     </div>

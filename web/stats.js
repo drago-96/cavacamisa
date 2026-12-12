@@ -165,7 +165,6 @@ if (typeof module !== "undefined" && module.exports) {
       slider.addEventListener("input", update);
       update();
       $("survival").hidden = false;
-      $("record-link").hidden = false;
     }
 
     function renderTop() {
@@ -284,8 +283,8 @@ if (typeof module !== "undefined" && module.exports) {
       const curve = (g, from, to) => d3.range(13).map((s) => { const v = from + ((to - from) * s) / 12; return [v, g.y(v)]; });
       const line = d3.line();
 
-      const box = (v, k, cls) => `<div class="box${cls ? ` ${cls}` : ""}"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`;
-      $("ends-duo").innerHTML = box(all.length, t("st.ends.n.k", { min: shortest })) + box(ALL.length, t("st.ends.k.k"), "loop");
+      const box = (v, k) => `<div class="box"><div class="v">${fmt(v)}</div><div class="k">${k}</div></div>`;
+      $("ends-duo").innerHTML = box(all.length, t("st.ends.n.k", { min: shortest })) + box(ALL.length, t("st.ends.k.k"));
       const svg = d3.select("#ends-svg").attr("viewBox", [0, 0, W, Hh])
         .attr("aria-label", t("st.ends.aria", { games: all.length, k: ALL.length, shown: RV.length }));
       svg.selectAll("*").remove();
@@ -635,7 +634,7 @@ if (typeof module !== "undefined" && module.exports) {
       svg.append("path").attr("class", "line").attr("d", d3.line().x((p) => x(p[0])).y((p) => y(p[1]))(obs));
       svg.append("path").attr("class", "fit")
         .attr("d", d3.line().x((n) => x(n)).y((n) => y(M.fitAt(tl, n)))([tl.lo, done ? s.max : far]));
-      const fitLabel = svg.append("text").attr("class", "label loop").text(t("st.fit", { h: tl.halving, unit }));
+      const fitLabel = svg.append("text").attr("class", "label fitted").text(t("st.fit", { h: tl.halving, unit }));
       const at = Math.max(tl.lo, Math.min(tl.hi, x.invert(LW - lm.r - 8 - textWidth(fitLabel))));  // along the line, to fit
       fitLabel.attr("x", x(at) + 8).attr("y", y(M.fitAt(tl, at)) - 8);
       const pts = [R ? [s.max, 1 / N, t("st.pt.longest", { partial, n: s.max }), "end", -12, 4]
