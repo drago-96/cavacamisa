@@ -1,12 +1,13 @@
 # cavacamisa
 
-Tools for analysing the card game *cavacamisa* (a.k.a. *straccia camicia*, the
-Italian beggar-my-neighbour), with one main goal: find **all infinite games**
-and collect statistics on the finite ones along the way.
+We enumerated all **193,584,473,082,000** distinct deals of *cavacamisa*
+(*straccia camicia*, the Italian variant of beggar-my-neighbour). Under the
+default `empty` rule, **162 deals** lead to **9 cycles**. The longest finite
+game lasts **4,663 cards**.
 
-**Website: <https://drago-96.github.io/cavacamisa/>**: watch any deal, explore the
-infinite games and every deal that leads into them, swap two cards and see what
-changes, and the statistics of all 193,584,473,082,000 deals (English and Italian).
+[Explore the results](https://drago-96.github.io/cavacamisa/) in English or
+Italian, or use the [merged data](results/full/) and [list of infinite deals](results/known_cycles.txt)
+to reproduce the analysis.
 
 ## The game, as simulated here
 
@@ -29,9 +30,9 @@ changes, and the statistics of all 193,584,473,082,000 deals (English and Italia
 There are C(40,12) × 12!/(4!·4!·4!) = 5,586,853,480 × 34,650 =
 **193,584,473,082,000** distinct deals.
 
-## Known infinite games
+## Infinite games
 
-The first infinite game was found on 2017-02-17 (see `infinite/20170217.txt`;
+The first infinite game was found on 2017-02-17 (see [original record](legacy/20170217.txt);
 it is also the configuration quoted on Wikipedia):
 
 ```
@@ -41,9 +42,9 @@ B: 0 0 1 0 0 2 0 0 0 0 2 0 0 0 0 0 0 0 1 0
 
 Five more infinite deals were found later. Together with the 2017 one they fall
 into 3 distinct cycles. The exhaustive search (2026, every deal, rule `empty`)
-found **162 infinite deals in 9 cycles**, and no others. `cycles.py` runs the game
+found **162 infinite deals in 9 cycles**, and no others. [cycles.py](cavacamisa/cycles.py) runs the game
 backwards from each cycle and lists *every* deal that ends in it: the same 162
-deals, all checked by playing them forward (`infinite/known_cycles.txt`).
+deals, all checked by playing them forward (`results/known_cycles.txt`).
 
 | cycle | period (steps / tricks) | deals ending in it |
 |---|---|---|
@@ -63,7 +64,7 @@ numbered by period, then by cycle id (`cycles.cycle_id`).
 ## Results of the exhaustive search
 
 All 193,584,473,082,000 deals, rule `empty`, A leading, computed on an RTX 5090
-(`orchestrate.py`, 4096 shards; `orchestrate.py check` and `merge`):
+([orchestrate.py](cavacamisa/orchestrate.py), 4096 shards; `python3 -m cavacamisa.orchestrate check` and `merge`):
 
 | outcome | deals | share |
 |---|---|---|
@@ -88,10 +89,10 @@ The shortest games last 28 cards, and 181,828,531 games end before anyone takes 
 trick. The share of games lasting at least n cards halves every 107.8 cards
 (17.6 tricks) over most of the range. Further out it falls faster: an exponential
 fit would put the longest game near 5,150 cards. 1,740 games last 4,000 cards or
-more. The merged data is in `results/full/` (below), and `./viz.py hist` draws
+more. The merged data is in `results/full/` (below), and `python3 -m cavacamisa.viz hist` draws
 both distributions from it.
 
-The longest finite games (checked with `reference.py`):
+The longest finite games (checked with [reference.py](cavacamisa/reference.py)):
 
 | deal | winner | cards | tricks |
 |---|---|---|---|
@@ -101,46 +102,72 @@ The longest finite games (checked with `reference.py`):
 | `0001000000000002200100023302030010000103` | A | 4,653 | 753 |
 | `0002330230010000103000100000000000200102` | B | 4,650 | 753 |
 
-The run keeps no counts by starting hand. How the court cards in A's hand affect
-the winner comes from the 10⁹ random deals (`./viz.py wins`, the site's
-statistics page): a 1 is worth about twice a 2, and a 3 a little less
-(1 : 0.49 : 0.37).
+The exhaustive run records overall wins. Estimates by starting hand come
+from a separate sample of 10⁹ random deals. The relative weights of aces,
+twos and threes in that sample are approximately 1 : 0.49 : 0.37.
 
 ## Layout
 
 | path | what |
 |---|---|
-| `reference.py` | Slow, step-by-step simulator with exact loop detection. The ground truth for the rules. |
-| `cvc_engine.h` | Fast game engine: header-only C, also compiles as CUDA. |
-| `cvc_check.c` | Runs deals through the engine (to compare with `reference.py`) and benchmarks it. |
-| `cvc_enum.c`, `cvc_enum_common.h` | Exhaustive enumerator on CPU threads, with checkpoints and `--resume`. |
-| `cvc_gpu.cu`, `cvc_flat.h` | The same enumerator on an NVIDIA GPU (same arguments, same output files). |
-| `gpu_check.sh` | On a GPU server: checks `cvc_gpu` against `cvc_enum`, then benchmarks it. |
-| `orchestrate.py` | Splits the deal space into shards, runs them, merges the results. |
-| `cycles.py` | Cycle of an infinite deal, and every deal that leads into it. |
-| `infinite/` | Infinite games found so far. |
-| `legacy/` | The 2017 code (Python 2 and C++), kept for history. |
+| [reference.py](cavacamisa/reference.py) | Slow, step-by-step simulator with exact loop detection. The ground truth for the rules. |
+| [engine/](engine/) | Native sources. `cvc_engine.h` plays a deal and `cvc_check.c` checks or benchmarks the engine. |
+| `engine/cvc_enum.c`, `engine/cvc_gpu.cu` | CPU and CUDA enumerators with the same arguments, checkpoints and output files. |
+| `engine/cvc_enum_common.h`, `engine/cvc_flat.h` | Shared enumeration code and the GPU event loop. |
+| `engine/cvc_sample.c` | Uniform random sampling and win counts by starting hand. |
+| `gpu_check.sh` | Compares CPU and GPU output and benchmarks the GPU. |
+| [orchestrate.py](cavacamisa/orchestrate.py) | Splits the deal space into shards, runs them and merges the results. |
+| [cycles.py](cavacamisa/cycles.py), [results/known_cycles.txt](results/known_cycles.txt) | Backward search and the complete list of infinite deals under `empty`. |
+| [results/](results/) | Merged enumeration, random sample statistics and model data. |
+| [analysis.py](cavacamisa/analysis.py), [position.py](cavacamisa/position.py), [notebooks/](notebooks/) | Analysis of game lengths, hands and positions. |
+| [viz.py](cavacamisa/viz.py), [web/](web/) | Figure generation, site build and interactive pages. |
+| [tests/](tests/), [web/tests/](web/tests/) | Checks for the sampler, position analysis and website. |
+| [legacy/](legacy/) | The 2017 game record, Python 2 and C++ programs and the 2025 CUDA sampler. |
 
 ## Usage
 
-```sh
-make            # builds cvc_enum and cvc_check
-make test       # engine vs reference.py on 20000 random deals
+Run commands from the repository root with `python3 -m cavacamisa.<module>`.
+No package installation is required. The Python simulator and cycle search
+need only Python 3. The native CPU tools need Make and a C compiler with
+POSIX threads. Make writes the executables in the repository root.
 
-./reference.py 0030202030310000031000100200002000000010           # play one deal
-./reference.py --trace 0030202030310000031000100200002000000010   # every card
-./cycles.py 0030202030310000031000100200002000000010              # its cycle and basin
+```sh
+make              # builds cvc_enum, cvc_check and cvc_sample
+make test         # engine vs reference.py on 20,000 random deals
+make test-sample  # sampler vs reference.py under both rules
+
+python3 -m cavacamisa.reference 0030202030310000031000100200002000000010           # play one deal
+python3 -m cavacamisa.reference --trace 0030202030310000031000100200002000000010   # every card
+python3 -m cavacamisa.cycles 0030202030310000031000100200002000000010              # its cycle and basin
+python3 -m cavacamisa.cycles --file results/known_cycles.txt                       # verify all 162 deals
 
 ./cvc_check --bench=20000000                # single-thread speed on random deals
 ./cvc_enum --out=runs/x --start=0 --count=1000   # all deals of masks 0..999
 
-./orchestrate.py plan --dir runs/sample --sample 50   # 50 random blocks: unbiased stats
-./orchestrate.py plan --dir runs/full                 # the whole space, 4096 shards
-./orchestrate.py run --dir runs/full --hours 8        # interrupt and rerun any time
-./orchestrate.py status --dir runs/full
-./orchestrate.py merge --dir runs/full                # totals, histograms, records, infinite.txt
-./orchestrate.py check --dir runs/full                # consistency + infinite deals vs basins
+python3 -m cavacamisa.orchestrate plan --dir runs/sample --sample 50   # 50 random blocks: unbiased stats
+python3 -m cavacamisa.orchestrate plan --dir runs/full                 # the whole space, 4096 shards
+python3 -m cavacamisa.orchestrate run --dir runs/full --hours 8        # interrupt and rerun any time
+python3 -m cavacamisa.orchestrate status --dir runs/full
+python3 -m cavacamisa.orchestrate merge --dir runs/full                # totals, histograms, records, infinite.txt
+python3 -m cavacamisa.orchestrate check --dir runs/full                # consistency + infinite deals vs basins
 ```
+
+## Reproduce the website and figures
+
+The tracked [results/](results/) directory contains the inputs for these commands.
+No GPU or new enumeration is needed.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m cavacamisa.viz site                       # open site/index.html
+.venv/bin/python -m cavacamisa.viz hist                       # exact length distributions
+.venv/bin/python -m cavacamisa.viz wins --dir results/random  # estimates from the sample
+make test-web                                                    # also needs Node.js
+```
+
+Figures go to `figures/`. Run `make vendor` once with internet access to make
+the D3 charts available offline.
 
 ## Running on a GPU server
 
@@ -149,15 +176,15 @@ You need the CUDA toolkit (`nvcc`), `make`, a C compiler and `python3`.
 ```sh
 make cvc_enum cvc_gpu             # ARCH=sm_90 for H100, sm_80 A100, sm_89 L4/4090 (default: native)
 ./gpu_check.sh                    # validate, then benchmark; output also in gpu_check_report.txt
-./orchestrate.py plan --dir runs/full
-./orchestrate.py run --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
+python3 -m cavacamisa.orchestrate plan --dir runs/full
+python3 -m cavacamisa.orchestrate run --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
 ```
 
 `gpu_check.sh validate` runs `cvc_enum` (CPU) and `cvc_gpu` on the same slices:
 both rules, `--stop-lower`, both ends of the deal space, and the mask of the
 2017 infinite deal. The output files must be byte-identical. `gpu_check.sh bench`
-times 4 slices of 2.3·10⁹ games each, and also the 2025 random sampler if its
-source is present (`OLD_CUDA=path/to/cavacamisa_cuda.cu`). Compare games/s
+times 4 slices of 2.3·10⁹ games each and the 2025 random sampler in
+`legacy/cavacamisa_cuda.cu`. Set `OLD_CUDA` to override that path. Compare games/s
 together with the average steps per game, since that is the work per game.
 
 How the GPU version works: thread *t* of a launch plays mask *t*/30, one
@@ -175,13 +202,13 @@ Each run folder contains `summary.txt` (counts per outcome), `steps_hist.csv`
 and `captures_hist.csv` (exact), and `records.txt`. `records.txt` lists every
 infinite deal and every finite game with at least 4096 steps or 1024 captures.
 
-`orchestrate.py merge` sums the shards of a run into `merged/` with the same four
+`python3 -m cavacamisa.orchestrate merge` sums the shards of a run into `merged/` with the same four
 files, plus `infinite.txt` (the infinite deals grouped by cycle). `results/full/`
 holds the merged output of the full search (148 KB). `analysis.load_run` reads a
 merged folder like a run folder; the 4096 shards themselves (180 MB) are not in
 the repository. The website's other inputs are here too: `results/random/` (the 10⁹
 random deals of `./cvc_sample --games=1e9 --seed=2026`) and
-`results/position/formula_density.json` (`./position.py formula`), so `./viz.py site`
+`results/position/formula_density.json` (`python3 -m cavacamisa.position formula`), so `python3 -m cavacamisa.viz site`
 builds it from the repository alone, as GitHub does on every push to master
 (`.github/workflows/pages.yml`).
 
@@ -202,12 +229,12 @@ builds it from the repository alone, as GitHub does on every push to master
   lower saves ~35% of the work and still finds every cycle, because the lowest
   deal of each basin is always played to the end. Stopped games get no length
   statistics.
-- **Backward search** (`cycles.py`). One trick can be undone in a few
+- **Backward search** ([cycles.py](cavacamisa/cycles.py)). One trick can be undone in a few
   ways: try every pile size and who led, and check each candidate by playing
   it forward. Basins are tiny (a few hundred to ~1200 states), so one deal per
   cycle is enough to list every deal that ends in that cycle.
 
-All of this is cross-checked: the engine matches `reference.py` exactly
+All of this is cross-checked: the engine matches [reference.py](cavacamisa/reference.py) exactly
 (winner, steps, captures) on 250,006 deals under both rules. The enumerator
 matches an independent Python enumeration, and its results don't change with
 batch size. On an RTX 5090, `cvc_gpu` gives byte-identical output files to
@@ -235,11 +262,17 @@ the deals, which costs ~0.3 ns per deal against ~360 ns to play it.
   40 for an empty pile. Harmless where it is used (long-game detection), but
   don't reuse it for winner statistics: B wins collecting the last pile would
   be counted wrong. The true split on random deals is about 49.7% A / 50.3% B.
-- `legacy/` uses "more than 100 captures" (C++) or "more than 100 tricks"
-  (Python) as a sign of an infinite game. Finite games reach 744 captures.
+- Some 2017 programs flag games after 100 captures as potentially infinite.
+  Finite games reach [757 captures](results/full/captures_hist.csv).
+- The [2025 CUDA sampler](legacy/cavacamisa_cuda.cu) is kept for historical
+  benchmarks. Its `Ring40` treats a full hand as empty because the tail wraps
+  around to the head. When B collects all 40 cards, both hands appear empty
+  and the sampler credits A with the win. Use [cvc_sample](engine/cvc_sample.c)
+  for win estimates. The exhaustive search used a separate engine.
 
 ## History
 
 - 2017: Python scripts based on https://github.com/matthewmayer/beggarmypython,
   adapted to the Italian deck. Then C++ versions, and the first infinite game.
+- 2025: CUDA random sampler (`legacy/cavacamisa_cuda.cu`).
 - 2026: new engine, exact exhaustive enumerator, cycle and basin analysis.

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Cycles and basins of infinite Cavacamisa games.
 
 At every trick boundary the game state is just (leader's hand, follower's hand)
@@ -14,14 +13,14 @@ So from one deal on a cycle we can walk backwards and list *every* boundary
 state that ends in that cycle, and in particular every deal (leader has 20
 cards) that does.  This is exact and takes seconds, because basins are tiny.
 
-  ./cycles.py DEAL [DEAL...]        cycle + full basin of each deal's cycle
-  ./cycles.py --file known.txt      same, deals read from a file
+  python3 -m cavacamisa.cycles DEAL [DEAL...]        cycle + full basin of each deal's cycle
+  python3 -m cavacamisa.cycles --file results/known_cycles.txt      same, deals read from a file
 """
 import argparse
 import sys
 import time
 
-import reference as R
+from . import reference as R
 
 
 def cycle_states(deal, rule):
@@ -98,7 +97,11 @@ def main(argv):
 
     deals = [R.parse_deal(d) for d in args.deals]
     if args.file:
-        deals += [R.parse_deal(l.split()[0]) for l in open(args.file) if l.strip()]
+        with open(args.file) as source:
+            for line in source:
+                fields = line.partition("#")[0].split()
+                if fields:
+                    deals.append(R.parse_deal(fields[0]))
 
     cycles = {}  # cycle id -> (states, basin)
     for d in deals:

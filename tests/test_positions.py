@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Checks the position tools of position.py (make test-positions):
 
 - position.walk plays like reference.play (outcome, steps, captures; both rules), and its trick
@@ -15,20 +14,18 @@
   first challenge of real tricks, next_trick matches trace, and the formula's hand terms change
   sign when the hands are swapped.
 
-  python3 tests/test_positions.py [--games N]
+  python3 -m tests.test_positions [--games N]
 """
 import argparse
 import os
 import random
 import subprocess
-import sys
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
-import position as P  # noqa: E402
-import reference as R  # noqa: E402
+from cavacamisa import ROOT
+from cavacamisa import position as P
+from cavacamisa import reference as R
 
 DEAL_2017 = "0030202030310000031000100200002000000010"
 

@@ -1,7 +1,7 @@
 // nav.js - links between the pages and where each page keeps its state.
 //
 // Normally a page keeps its state in the query string (game.html?deal=...). When the site is
-// published as a claude.ai artifact (./viz.py site --artifact), the address can only keep a plain
+// published as a claude.ai artifact (python3 -m cavacamisa.viz site --artifact), the address can only keep a plain
 // #name, so index.html becomes a router: it shows the other pages in a frame and keeps their
 // state in its own hash. Hash names:
 //   #game  #game-<40 digits>  #game-random  (+ -vs<40 digits> to compare, -must for the other end rule)

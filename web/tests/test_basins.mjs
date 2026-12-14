@@ -1,4 +1,4 @@
-// Checks the basin data of the pages (data/basins.js, written by ./viz.py site from cycles.py)
+// Checks the basin data of the pages (data/basins.js, written by python3 -m cavacamisa.viz site from cycles.py)
 // with web/cvc.js, independently of the Python that wrote it, and the layout of basin.js.
 //   node web/tests/test_basins.mjs SITE_DIR
 import { readFileSync, existsSync } from "node:fs";
@@ -96,7 +96,7 @@ for (const b of BASINS) {
 }
 
 // The known cycles file: every deal listed there is in the basin of the cycle with its number.
-const known = readFileSync(path.join(here, "..", "..", "infinite", "known_cycles.txt"), "utf8").split("\n")
+const known = readFileSync(path.join(here, "..", "..", "results", "known_cycles.txt"), "utf8").split("\n")
   .filter((l) => l && !l.startsWith("#")).map((l) => l.split(/\s+/));
 for (const [deal, n] of known) if (allDeals.get(deal) !== +n) fail(`known deal ${deal} (cycle ${n}) is not in basin ${n}`);
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reference Cavacamisa simulator: slow, step-by-step, meant to be obviously correct.
 
 Cards: 0 = plain card, 1/2/3 = asso/due/tre (the opponent must pay 1/2/3 cards).

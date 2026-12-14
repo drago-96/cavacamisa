@@ -1,5 +1,5 @@
 // nearmiss.js - near-misses (nearmiss.html): what swapping two cards of a deal does to its game.
-// Without ?deal: the swap map of every infinite deal of data/basins.js (./viz.py site), two
+// Without ?deal: the swap map of every infinite deal of data/basins.js (python3 -m cavacamisa.viz site), two
 // deals linked when one swap of two cards turns one into the other. With ?deal=X: the 40 x 40
 // matrix of X's 384 swaps, each game played here with cvc.js. Texts: strings.js, "nm." keys (a cycle
 // is an orbit on the site, a basin a constellation).

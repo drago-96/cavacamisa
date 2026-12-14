@@ -1,13 +1,12 @@
-#!/usr/bin/env python3
 """Runs the exhaustive enumeration in resumable shards and merges the results.
 
-  ./orchestrate.py plan   --dir runs/full --shards 4096        # whole deal space
-  ./orchestrate.py plan   --dir runs/sample --sample 20        # 20 random blocks of 160 masks (unbiased stats)
-  ./orchestrate.py run    --dir runs/full [--threads 10] [--hours 8]
-  ./orchestrate.py run    --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
-  ./orchestrate.py status --dir runs/full
-  ./orchestrate.py merge  --dir runs/full                      # totals, records + infinite deals by cycle
-  ./orchestrate.py check  --dir runs/full                      # consistency + infinite deals vs basins
+  python3 -m cavacamisa.orchestrate plan   --dir runs/full --shards 4096        # whole deal space
+  python3 -m cavacamisa.orchestrate plan   --dir runs/sample --sample 20        # 20 random blocks of 160 masks (unbiased stats)
+  python3 -m cavacamisa.orchestrate run    --dir runs/full [--threads 10] [--hours 8]
+  python3 -m cavacamisa.orchestrate run    --dir runs/full --exe ./cvc_gpu --gpus 0,1,2,3   # one worker per GPU
+  python3 -m cavacamisa.orchestrate status --dir runs/full
+  python3 -m cavacamisa.orchestrate merge  --dir runs/full                      # totals, records + infinite deals by cycle
+  python3 -m cavacamisa.orchestrate check  --dir runs/full                      # consistency + infinite deals vs basins
 
 The space is the 5,586,853,480 court-card masks (x 34,650 value patterns each).
 A shard is a range of masks run by ./cvc_enum (CPU) or ./cvc_gpu (GPU) in its
@@ -27,7 +26,8 @@ import time
 from collections import Counter
 from math import comb
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from . import KNOWN_CYCLES, ROOT
+
 NMASKS = 5_586_853_480
 NPAT = 34_650
 
@@ -87,9 +87,9 @@ def cmd_plan(a):
 
 def cmd_run(a):
     plan = load_plan(a.dir)
-    exe = os.path.abspath(a.exe) if a.exe else os.path.join(HERE, "cvc_enum")
+    exe = os.path.abspath(a.exe) if a.exe else os.path.join(ROOT, "cvc_enum")
     if not os.path.exists(exe):
-        subprocess.run(["make", "-C", HERE, os.path.basename(exe)], check=True)
+        subprocess.run(["make", "-C", ROOT, os.path.basename(exe)], check=True)
     deadline = time.time() + a.hours * 3600 if a.hours else None
     todo = queue.Queue()
     for i, sh in enumerate(plan["shards"]):
@@ -141,9 +141,8 @@ def cmd_status(a):
 
 
 def cmd_merge(a):
-    sys.path.insert(0, HERE)
-    import cycles
-    import reference as R
+    from . import cycles
+    from . import reference as R
 
     plan = load_plan(a.dir)
     counts, steps, caps = Counter(), Counter(), Counter()
@@ -212,7 +211,7 @@ def cmd_merge(a):
         for st, deal, outcome, cp in sorted(longest, reverse=True)[:5]:
             print(f"  {deal} {outcome} steps={st} captures={cp}")
     print(f"infinite deals: {len(loops)} in {len(by_cycle)} cycles -> {out}/infinite.txt (numbered by cycle id, "
-          "not as in infinite/known_cycles.txt)")
+          "not as in results/known_cycles.txt)")
     print(f"totals, histograms and records -> {out}/ (analysis.load_run reads it)")
 
 
@@ -257,9 +256,8 @@ def cmd_check(a):
     """Checks every checkpointed shard, then compares the infinite deals found with
     the basins of their cycles and of the known cycles (cycles.py). A missed deal is
     caught only if its cycle is known or has some other deal found."""
-    sys.path.insert(0, HERE)
-    import cycles
-    import reference as R
+    from . import cycles
+    from . import reference as R
 
     plan = load_plan(a.dir)
     problems, covered, found = [], [], set()
@@ -294,7 +292,7 @@ def cmd_check(a):
 
     # Seeds: every infinite deal found, plus the known cycles.
     known, seeds = {}, [(deal, True) for deal in sorted(found)]
-    for line in open(os.path.join(HERE, "infinite", "known_cycles.txt")):
+    for line in open(KNOWN_CYCLES):
         if line.startswith("# cycle"):
             p = line.split()
             known[p[3]] = p[2].rstrip(":")
@@ -336,7 +334,7 @@ def cmd_check(a):
     problems += [f"{x} is infinite and in the masks done, but was not found" for x in missing]
     new = sum(c not in known for c in basins)
     print(f"infinite deals found: {len(found)}, in {sum(any(x in found for x in basins[c][1]) for c in basins)} "
-          f"cycles; {new} cycle(s) not in infinite/known_cycles.txt")
+          f"cycles; {new} cycle(s) not in results/known_cycles.txt")
 
     if problems:
         print(f"{len(problems)} problem(s):")

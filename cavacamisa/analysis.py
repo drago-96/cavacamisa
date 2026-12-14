@@ -1,24 +1,22 @@
 """Shared analysis code for viz.py, the notebooks and the data of the web pages.
 
-  import analysis as A
+  from cavacamisa import analysis as A
   run = A.load_run("runs/full")     # totals, histograms, records of a (partial) run
   A.length_summary(run["steps"]), A.tail_fit(run["steps"])   # game lengths
   g = A.game("0030202030310000031000100200002000000010")
-  cyc = A.known_cycles()            # infinite/known_cycles.txt
+  cyc = A.known_cycles()            # results/known_cycles.txt
 
 Game logic lives in reference.py and cycles.py, run files in orchestrate.py;
 this module only reads and reshapes their results.
 """
 import os
-import sys
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import cycles  # noqa: E402,F401  (re-exported for notebooks)
-import orchestrate as O  # noqa: E402
-import reference as R  # noqa: E402
+from . import KNOWN_CYCLES, ROOT
+from . import cycles
+from . import orchestrate as O
+from . import reference as R
 
 
 def _read_hist(path, into):
@@ -66,7 +64,7 @@ def run_records(run_dir, shards=None):
 
 
 def all_cycles(run_dir=None, rule="empty"):
-    """Every cycle in infinite/known_cycles.txt or reached by an infinite deal of the
+    """Every cycle in results/known_cycles.txt or reached by an infinite deal of the
     run, with its whole basin (cycles.basin). Returns a list of dicts: n, id, known,
     period_steps, period_tricks, swapped, states (number of boundary states in the
     basin), deals (the infinite deals, lowest first in the --stop-lower order), cycle
@@ -367,7 +365,7 @@ def game(deal, rule="empty"):
     return r
 
 
-def known_cycles(path=os.path.join(HERE, "infinite", "known_cycles.txt")):
+def known_cycles(path=KNOWN_CYCLES):
     """The known cycles: {number: {id, period_steps, period_tricks, deals}}."""
     out = {}
     for line in open(path):
@@ -503,7 +501,7 @@ def swaps(deal):
 def play_many(deals, rule="empty"):
     """(outcome, steps, captures) for each deal string: with ./cvc_check if it is built (make;
     checked against reference.py by make test), else with reference.py. Loops: steps = captures = -1."""
-    exe = os.path.join(HERE, "cvc_check")
+    exe = os.path.join(ROOT, "cvc_check")
     out = []
     if os.path.exists(exe):
         import subprocess

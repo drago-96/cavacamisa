@@ -1,5 +1,5 @@
 // Checks the statistics page (web/stats.js): what StatsModel derives from data/stats.js must match
-// the numbers analysis.py computed (data/stats.js `check`, written by ./viz.py site), and the data
+// the numbers analysis.py computed (data/stats.js `check`, written by python3 -m cavacamisa.viz site), and the data
 // must add up.
 //   node web/tests/test_stats.mjs SITE_DIR
 import { readFileSync, existsSync } from "node:fs";

@@ -1,5 +1,5 @@
 // game.js - the game watcher (game.html). Game logic is in cvc.js; data/summary.js
-// (written by `./viz.py site`) adds presets and the list of known cycles (orbits, on the site).
+// (written by `python3 -m cavacamisa.viz site`) adds presets and the list of known cycles (orbits, on the site).
 // The texts are in strings.js ("game." keys).
 //
 // The table tracks every physical card (id = its position in the deal), so any change
@@ -12,7 +12,7 @@
 //
 // Evaluation (when data/summary.js has `eval`, local builds only): the rough chance that A wins at
 // the start of each trick, by the card-worth model of the statistics page (CVC.evaluate). When it
-// also has `evalDensity` (./position.py formula), a switch under the table changes it to the density
+// also has `evalDensity` (python3 -m cavacamisa.position formula), a switch under the table changes it to the density
 // model (CVC.evaluateDensity: court cards, cards held, close pairs); the choice is remembered.
 (() => {
   "use strict";

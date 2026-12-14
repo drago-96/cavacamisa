@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gpu_check.sh - check the GPU enumerator against cvc_enum, then benchmark it
-# and the old random sampler (cavacamisa_new/cavacamisa_cuda.cu, if present).
+# and the old random sampler (legacy/cavacamisa_cuda.cu, if present).
 #
 #   ./gpu_check.sh                  build, validate, benchmark (on a GPU server)
 #   ./gpu_check.sh validate [EXE]   only the comparison; EXE defaults to ./cvc_gpu
@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 WORK=gpu_check_runs
 ARCH=${ARCH:-native}
-OLD_CUDA=${OLD_CUDA:-cavacamisa_new/cavacamisa_cuda.cu}
+OLD_CUDA=${OLD_CUDA:-legacy/cavacamisa_cuda.cu}
 NP=$(getconf _NPROCESSORS_ONLN)
 mkdir -p $WORK
 exec > >(tee -a gpu_check_report.txt) 2>&1

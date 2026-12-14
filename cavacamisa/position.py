@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
 """Position research (POSITION_RESEARCH.md): how much does the order of the cards decide the winner?
 
-  ./position.py depth [--deals 200000] [--replays 4] [--seed 1] [--rule empty]
+  python3 -m cavacamisa.position depth [--deals 200000] [--replays 4] [--seed 1] [--rule empty]
                       [--out runs/position] [--fig figures]
       Experiment 1. For fresh uniform deals, keep the top (or the bottom) k cards of both hands,
       shuffle the rest of each hand independently and replay; the fraction of (original, replay)
       pairs with different winners, for k = 0..19. Loops are left out of the comparison and counted.
       Writes OUT/depth.csv and FIG/position_depth.png and prints a table.
 
-  ./position.py positions [--games 1000000] [--rate 0.0333] [--replays 2] [--seed 1] [--rule empty]
+  python3 -m cavacamisa.position positions [--games 1000000] [--rate 0.0333] [--replays 2] [--seed 1] [--rule empty]
                           [--sample runs/random] [--out runs/position]
       A1. Positions at trick boundaries of uniform games (each boundary kept with probability rate),
       each replayed with both hands reshuffled (keeping sizes and cards) and with the pile the
@@ -16,19 +15,19 @@
       (fitted on runs/random) against both, and the "smaller hand at an even evaluation" check.
       Writes OUT/positions.npz and FIG/position_boundaries.png.
 
-  ./position.py variants [--replays 2] [--seed 1] [--out runs/position]
+  python3 -m cavacamisa.position variants [--replays 2] [--seed 1] [--out runs/position]
       A2. Replays every position of OUT/positions.npz after rearranging both hands so that only one
       kind of information survives: nothing more than counts and sizes (U), the gaps between court
       cards as a set (G), the sequence of ranks (S), the positions of the court cards (R), the top
       4 cards (T). Half the disagreement with the real game ~ the best Brier score from that
       information. Writes OUT/variants.npz.
 
-  ./position.py models [--out runs/position] [--fig figures]
+  python3 -m cavacamisa.position models [--out runs/position] [--fig figures]
       A2. Nested logistic models of the leader's win (counts, sizes, first court card, second gap,
       density), fitted on even-numbered games and scored on odd ones; density measures one by one;
       calibration. Writes FIG/position_models.png (with the variants, if run).
 
-  ./position.py density [--games 100000] [--seed 1] [--rule empty] [--out runs/position] [--fig figures]
+  python3 -m cavacamisa.position density [--games 100000] [--seed 1] [--rule empty] [--out runs/position] [--fig figures]
       Do dense areas last? Every trick of uniform games (the first games of `positions`), every card
       followed: court cards per won pile and answered challenges; close pairs of court cards in the
       hands against a random order of each hand, through the game; the fate of each court card by
@@ -36,13 +35,13 @@
       density stays correlated; the effect of a close pair on the cards held d tricks later.
       Writes OUT/density.npz and FIG/position_density.png.
 
-  ./position.py pairs [--out runs/position]
+  python3 -m cavacamisa.position pairs [--out runs/position]
       Features of both hands together, from their layouts alone: who plays the first court card,
       its rank, whether it can be answered, the cards it nets if not, whether the answer can be
       answered back (pair_features); nested models on the positions of OUT/positions.npz, and, as a
       diagnostic only, the models applied after playing the next trick exactly.
 
-  ./position.py formula [--out runs/position] [--replicate SEED [--games 1000000]]
+  python3 -m cavacamisa.position formula [--out runs/position] [--replicate SEED [--games 1000000]]
       The compact evaluation formula (formula_terms: court cards, cards, excess close pairs, the
       first challenge; a cubic link), fitted on even games and scored on odd ones, with its
       calibration. Writes OUT/formula.json, and OUT/formula_density.json: the game page's "+ density"
@@ -70,7 +69,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from . import ROOT
+
 DECK = np.array([0] * 28 + [1] * 4 + [2] * 4 + [3] * 4, dtype=np.uint8)
 A_WINS, B_WINS, LOOP = 0, 1, 2
 
@@ -80,7 +80,7 @@ def outcomes(deals, rule="empty", jobs=None, split=None):
     2 = loop (exact loop detection). Runs ./cvc_check on `jobs` processes.
     With split (n sizes): each row is a trick-boundary position, the leader's split[i] cards then
     the follower's; then 0 = the leader wins, 1 = the follower wins."""
-    exe = os.path.join(HERE, "cvc_check")
+    exe = os.path.join(ROOT, "cvc_check")
     if not os.path.exists(exe):
         raise SystemExit("./cvc_check not built: run make")
     deals = np.ascontiguousarray(deals, dtype=np.uint8)
@@ -187,7 +187,7 @@ def depth_figure(res, path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from viz import COLORS as C
+    from .viz import COLORS as C
 
     fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=150)
     fig.patch.set_facecolor(C["surface"])
@@ -310,7 +310,7 @@ POSITION_FIELDS = ("game", "deal", "pos", "split", "t", "nb", "lead", "pile", "w
 
 def _sample_chunk(args):
     """One block of sample_positions: games first .. first + n - 1, from the random stream (seed, block)."""
-    import reference as R
+    from . import reference as R
     seed, block, first, n, rule, rate = args
     rng = np.random.default_rng([seed, block])
     deals = random_deals(n, rng)
@@ -430,7 +430,7 @@ def floor_stats(P, mask=None):
 
 def cmd_positions(a):
     import time
-    import analysis
+    from . import analysis
     t0 = time.time()
     P = positions_experiment(a.games, a.seed, a.rule, a.rate, a.replays)
     fit = analysis.card_weights(analysis.load_sample(a.sample))
@@ -953,10 +953,10 @@ def logistic_se(X, y, b, game):
 def eval_positions(n, seed, rule="empty", sample_dir=None):
     """Positions of n games (sample_positions, no replays) with real (0 = the leader wins) and the
     watcher's evaluation eval, as in `positions`."""
-    import analysis
+    from . import analysis
     P = sample_positions(n, seed, rule)
     P["real"] = (P["winner"] != P["lead"]).astype(np.int8)
-    fit = analysis.card_weights(analysis.load_sample(sample_dir or os.path.join(HERE, "runs", "random")))
+    fit = analysis.card_weights(analysis.load_sample(sample_dir or os.path.join(ROOT, "runs", "random")))
     P["eval"] = leader_eval(fit, leader_counts(P["pos"], P["split"]))
     return P
 
@@ -1230,7 +1230,7 @@ def cmd_formula(a):
 def load_positions(out):
     path = os.path.join(out, "positions.npz")
     if not os.path.exists(path):
-        raise SystemExit(f"{path} missing: run ./position.py positions first")
+        raise SystemExit(f"{path} missing: run python3 -m cavacamisa.position positions first")
     return dict(np.load(path))
 
 
@@ -1264,7 +1264,7 @@ def models_figure(res, var, path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from viz import COLORS as C
+    from .viz import COLORS as C
 
     items = [(name, b, pm, "model") for name, b, pm, *_ in res["rows"]]
     if var:
@@ -1361,7 +1361,7 @@ def positions_figure(P, path, min_n=1000):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from viz import COLORS as C
+    from .viz import COLORS as C
 
     sizes = [n for n in range(1, 40) if (P["split"] == n).sum() >= min_n]
     st = {n: floor_stats(P, P["split"] == n) for n in sizes}
@@ -1505,7 +1505,7 @@ PAIR_FIELDS = ("x", "y", "gap")
 
 def _density_chunk(args):
     """One block of density_experiment: games first .. first + n - 1, the deals of sample_positions."""
-    import reference as R
+    from . import reference as R
     from itertools import chain
     seed, block, first, n, rule = args
     deals = random_deals(n, np.random.default_rng([seed, block]))
@@ -1756,7 +1756,7 @@ def density_figure(D, by_t, pers, eff, path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from viz import COLORS as C
+    from .viz import COLORS as C
 
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.3), dpi=150)
     fig.patch.set_facecolor(C["surface"])
@@ -1911,8 +1911,8 @@ def main():
     s.add_argument("--replays", type=int, default=4)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--rule", default="empty", choices=["empty", "must"])
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
-    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(ROOT, "figures"))
     s.set_defaults(func=cmd_depth)
     s = sub.add_parser("positions", help="A1: positions at trick boundaries, replayed reshuffled")
     s.add_argument("--games", type=int, default=1000000)
@@ -1920,26 +1920,26 @@ def main():
     s.add_argument("--replays", type=int, default=2)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--rule", default="empty", choices=["empty", "must"])
-    s.add_argument("--sample", default=os.path.join(HERE, "runs", "random"), help="cvc_sample output (eval fit)")
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
-    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.add_argument("--sample", default=os.path.join(ROOT, "runs", "random"), help="cvc_sample output (eval fit)")
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(ROOT, "figures"))
     s.set_defaults(func=cmd_positions)
     s = sub.add_parser("variants", help="A2: replays keeping only gaps, court positions, rank sequence or top cards")
     s.add_argument("--replays", type=int, default=2)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--rule", default="empty", choices=["empty", "must"])
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
     s.set_defaults(func=cmd_variants)
     s = sub.add_parser("models", help="A2: nested evaluation models, fitted on even games, scored on odd games")
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
-    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(ROOT, "figures"))
     s.set_defaults(func=cmd_models)
     s = sub.add_parser("pairs", help="features of both hands together: the first challenge, its answer")
     s.add_argument("--rule", default="empty", choices=["empty", "must"])
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
     s.set_defaults(func=cmd_pairs)
     s = sub.add_parser("formula", help="the compact evaluation formula: fit, score, calibration")
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
     s.add_argument("--replicate", type=int, default=None, metavar="SEED",
                    help="also fit on all of OUT/positions.npz and score on the positions of GAMES new games of SEED")
     s.add_argument("--games", type=int, default=1000000)
@@ -1948,8 +1948,8 @@ def main():
     s.add_argument("--games", type=int, default=100000)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--rule", default="empty", choices=["empty", "must"])
-    s.add_argument("--out", default=os.path.join(HERE, "runs", "position"))
-    s.add_argument("--fig", default=os.path.join(HERE, "figures"))
+    s.add_argument("--out", default=os.path.join(ROOT, "runs", "position"))
+    s.add_argument("--fig", default=os.path.join(ROOT, "figures"))
     s.set_defaults(func=cmd_density)
     a = p.parse_args()
     a.func(a)

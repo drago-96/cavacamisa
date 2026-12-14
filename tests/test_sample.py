@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Checks cvc_sample (make test-sample), for both end rules:
 
 - every dumped deal is a shuffle of the 40 cards, none is drawn twice, and reference.py gives the same
@@ -9,7 +8,7 @@
 - each position holds a court card about 30% of the time (a coarse check that the
   deals are uniform; the notebook checks the hands of the big run).
 
-  python3 tests/test_sample.py [--games N]
+  python3 -m tests.test_sample [--games N]
 """
 import argparse
 import os
@@ -18,9 +17,8 @@ import sys
 import tempfile
 from collections import Counter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
-import reference as R  # noqa: E402
+from cavacamisa import ROOT
+from cavacamisa import reference as R
 
 FILES = ("wins.csv", "steps_hist.csv", "captures_hist.csv")
 

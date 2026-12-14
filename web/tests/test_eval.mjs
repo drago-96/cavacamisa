@@ -1,6 +1,6 @@
 // Checks the density alternative of the watcher's evaluation (CVC.evaluateDensity, web/cvc.js) against
-// position.py: the coefficients in data/summary.js (`evalDensity`, written by ./viz.py site) are those
-// of runs/position/formula_density.json (./position.py formula), the page gives the probabilities that
+// position.py: the coefficients in data/summary.js (`evalDensity`, written by python3 -m cavacamisa.viz site) are those
+// of runs/position/formula_density.json (python3 -m cavacamisa.position formula), the page gives the probabilities that
 // position.density_eval gave for the positions in its `check`, and B leading mirrors A leading.
 //   node web/tests/test_eval.mjs SITE_DIR FORMULA_JSON
 import { readFileSync, existsSync } from "node:fs";
@@ -13,7 +13,7 @@ const CVC = require("../cvc.js");
 const [site, formula] = process.argv.slice(2);
 const summary = path.join(site, "data/summary.js");
 if (!existsSync(summary) || !existsSync(formula)) {
-  console.log("no data/summary.js or no formula_density.json (./position.py formula): density evaluation not checked");
+  console.log("no data/summary.js or no formula_density.json (python3 -m cavacamisa.position formula): density evaluation not checked");
   process.exit(0);
 }
 const ctx = { window: {} };

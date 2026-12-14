@@ -168,8 +168,8 @@ const CVC_STRINGS = {
       ? `: sono le stesse ${f.num(a.inf)} trovate dalla ricerca` : ""}.`,
   },
   "home.nodata": {
-    en: "No data: run <code>./viz.py site</code> and open the generated <code>site/index.html</code>.",
-    it: "Nessun dato: esegui <code>./viz.py site</code> e apri il file generato <code>site/index.html</code>.",
+    en: "No data: run <code>python3 -m cavacamisa.viz site</code> and open the generated <code>site/index.html</code>.",
+    it: "Nessun dato: esegui <code>python3 -m cavacamisa.viz site</code> e apri il file generato <code>site/index.html</code>.",
   },
   "home.footer": { en: (a, f) => `Data generated ${f.date(a.date)}.`, it: (a, f) => `Dati generati ${f.art("il", f.date(a.date))}.` },
   // game.html, game.js: Replay
@@ -519,12 +519,12 @@ const CVC_STRINGS = {
   "basin.none": { en: "No deal of this orbit matches.", it: "Nessuna configurazione di quest’orbita corrisponde." },
   "basin.play": { en: "Watch the game", it: "Guarda la partita" },
   "basin.nod3": {
-    en: "<p>D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.</p>",
-    it: "<p>Manca D3: esegui <code>make vendor</code> e poi <code>./viz.py site</code>.</p>",
+    en: "<p>D3 is missing: run <code>make vendor</code>, then <code>python3 -m cavacamisa.viz site</code>.</p>",
+    it: "<p>Manca D3: esegui <code>make vendor</code> e poi <code>python3 -m cavacamisa.viz site</code>.</p>",
   },
   "basin.nodata": {
-    en: "<p>No data: run <code>./viz.py site</code> and open the generated <code>site/basin.html</code>.</p>",
-    it: "<p>Nessun dato: esegui <code>./viz.py site</code> e apri il file generato <code>site/basin.html</code>.</p>",
+    en: "<p>No data: run <code>python3 -m cavacamisa.viz site</code> and open the generated <code>site/basin.html</code>.</p>",
+    it: "<p>Nessun dato: esegui <code>python3 -m cavacamisa.viz site</code> e apri il file generato <code>site/basin.html</code>.</p>",
   },
   "basin.doctitle": { en: (a) => `Constellation of orbit ${a.n} · cavacamisa`, it: (a) => `Costellazione dell'orbita ${a.n} · cavacamisa` },
   "basin.orbit": { en: (a) => `Orbit ${a.n}`, it: (a) => `Orbita ${a.n}` },
@@ -601,8 +601,8 @@ const CVC_STRINGS = {
     it: (a, f) => `Vince ${a.p} dopo ${f.pl(a.steps, "carta giocata", "carte giocate")}. <a href="${a.href}">Guarda la partita →</a>`,
   },
   "basin.notdata": {
-    en: "That deal is infinite, but its orbit is not in the data (rerun <code>./viz.py site</code>).",
-    it: "Questa configurazione è infinita, ma la sua orbita non è nei dati (riesegui <code>./viz.py site</code>).",
+    en: "That deal is infinite, but its orbit is not in the data (rerun <code>python3 -m cavacamisa.viz site</code>).",
+    it: "Questa configurazione è infinita, ma la sua orbita non è nei dati (riesegui <code>python3 -m cavacamisa.viz site</code>).",
   },
   "basin.found": {
     en: (a) => `That deal is in the constellation of orbit ${a.n}.`,
@@ -650,8 +650,8 @@ const CVC_STRINGS = {
   "nm.inf.h": { en: "Swaps that yield infinite games", it: "Scambi che danno partite infinite" },
   "nm.long.h": { en: "Longest finite games after a swap", it: "Le partite finite più lunghe dopo uno scambio" },
   "nm.nodata": {
-    en: '<p class="note">No data: run <code>./viz.py site</code> and open the generated <code>site/nearmiss.html</code>.</p>',
-    it: '<p class="note">Nessun dato: esegui <code>./viz.py site</code> e apri il file generato <code>site/nearmiss.html</code>.</p>',
+    en: '<p class="note">No data: run <code>python3 -m cavacamisa.viz site</code> and open the generated <code>site/nearmiss.html</code>.</p>',
+    it: '<p class="note">Nessun dato: esegui <code>python3 -m cavacamisa.viz site</code> e apri il file generato <code>site/nearmiss.html</code>.</p>',
   },
   "nm.badaddr": {
     en: "Not a valid deal in the address: showing every infinite deal instead.",
@@ -865,14 +865,14 @@ const CVC_STRINGS = {
     it: "Quota di partite che durano almeno n, in scala logaritmica, con il modello esponenziale",
   },
   "st.nod3": {
-    en: "D3 is missing: run <code>make vendor</code>, then <code>./viz.py site</code>.",
-    it: "Manca D3: esegui <code>make vendor</code> e poi <code>./viz.py site</code>.",
+    en: "D3 is missing: run <code>make vendor</code>, then <code>python3 -m cavacamisa.viz site</code>.",
+    it: "Manca D3: esegui <code>make vendor</code> e poi <code>python3 -m cavacamisa.viz site</code>.",
   },
   "st.nodata": {
     en: "No data: this page needs the random-deal sample (<code>./cvc_sample … --out=runs/random</code>), then "
-      + "<code>./viz.py site</code> (not with <code>--known-only</code>).",
+      + "<code>python3 -m cavacamisa.viz site</code> (not with <code>--known-only</code>).",
     it: "Nessun dato: questa pagina ha bisogno del campione di partite a caso (<code>./cvc_sample … --out=runs/random</code>), poi "
-      + "<code>./viz.py site</code> (non con <code>--known-only</code>).",
+      + "<code>python3 -m cavacamisa.viz site</code> (non con <code>--known-only</code>).",
   },
   // "A: two aces, one two, no threes · B: two aces, three twos, all four threes"
   "st.hand": {

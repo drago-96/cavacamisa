@@ -1,4 +1,4 @@
-// stats.js - statistics of random deals (stats.html). Data: data/stats.js (./viz.py site, from the
+// stats.js - statistics of random deals (stats.html). Data: data/stats.js (python3 -m cavacamisa.viz site, from the
 // output of cvc_sample in runs/random): per starting hand of A (n1, n2, n3 court cards of each
 // kind) the games and A's wins, the length histograms, and the fits of analysis.py (card worth,
 // exponential tail).

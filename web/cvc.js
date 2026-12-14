@@ -313,7 +313,7 @@ const CVC = (() => {
     return k < 2 ? 0 : (k - 1) * (1 - binom(Math.max(n - g - 1, 0), k) / binom(n, k));
   }
 
-  // The density alternative to evaluate (position.py density_eval, fitted by ./position.py formula):
+  // The density alternative to evaluate (position.py density_eval, fitted by python3 -m cavacamisa.position formula):
   // the parts of A's score minus B's, in logits - court cards (weights w for 1s, 2s, 3s), cards held
   // (a cost per card), close pairs beyond what a random order of the hand would give (adjacent, and
   // at most one plain card apart).

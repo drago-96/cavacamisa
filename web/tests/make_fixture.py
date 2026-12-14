@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """Writes reference.py results as JSON lines, for test_engine.mjs.
 
-  python3 web/tests/make_fixture.py [--random N] [--seed S] [--runs results/full] > fixture.txt
+  python3 -m web.tests.make_fixture [--random N] [--seed S] [--runs results/full] > fixture.txt
 
-Deals: N random deals, every deal of infinite/known_cycles.txt and, if a run
+Deals: N random deals, every deal of results/known_cycles.txt and, if a run
 folder (orchestrate.py's, or its merged results) is given and exists, its infinite deals and
 long games (records.txt).
 Each deal is played under both rules.
@@ -13,12 +12,10 @@ import glob
 import json
 import os
 import random
-import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, ROOT)
-import cycles  # noqa: E402
-import reference as R  # noqa: E402
+from cavacamisa import KNOWN_CYCLES
+from cavacamisa import cycles
+from cavacamisa import reference as R
 
 
 def main():
@@ -30,7 +27,7 @@ def main():
 
     rng = random.Random(a.seed)
     deals = [R.deal_str(R.random_deal(rng)) for _ in range(a.random)]
-    for line in open(os.path.join(ROOT, "infinite", "known_cycles.txt")):
+    for line in open(KNOWN_CYCLES):
         if line.strip() and not line.startswith("#"):
             deals.append(line.split()[0])
     if a.runs and os.path.isdir(a.runs):

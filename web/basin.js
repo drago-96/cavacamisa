@@ -1,5 +1,5 @@
 // basin.js - the basin explorer (basin.html; on the site a basin is a constellation, a cycle an orbit;
-// texts in strings.js, "basin." keys). Data: data/basins.js (./viz.py site): for each
+// texts in strings.js, "basin." keys). Data: data/basins.js (python3 -m cavacamisa.viz site): for each
 // cycle, every boundary state (two hands, empty pile) whose game ends in it, as
 // [leader's hand, follower's hand, next, dist]; the cycle's own states come first, in order.
 //

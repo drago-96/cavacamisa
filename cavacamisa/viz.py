@@ -1,17 +1,16 @@
-#!/usr/bin/env python3
 """Figures (PNG) and the static web pages.
 
-  ./viz.py site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
+  python3 -m cavacamisa.viz site [--out site] [--runs runs/full]   web/ + data/{summary,basins}.js -> open site/index.html
        [--sample runs/random]                      (cycles of the run and one swap away; stats.html from the sample)
        [--known-only] [--long N] [--artifact [--url URL]]
                                                    only known_cycles.txt (+ N long games); for a claude.ai artifact
-  ./viz.py game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
-  ./viz.py hist [--dir results/full] [--out figures]
+  python3 -m cavacamisa.viz game DEAL [--rule must] [--out figures] the trick-by-trick strip of one game, as PNG
+  python3 -m cavacamisa.viz hist [--dir results/full] [--out figures]
                                                    game lengths (steps, captures): PNGs + summary; --dir is a
                                                    merged run (tracked) or a run folder such as runs/full
-  ./viz.py wins [--dir runs/random] [--by 1] [--out figures]
+  python3 -m cavacamisa.viz wins [--dir runs/random] [--by 1] [--out figures]
                                                    P(A wins) by A's court cards, from cvc_sample: PNGs + table
-  ./viz.py nearmiss [--runs runs/full] [--sample runs/random] [--controls 10] [--no-search]
+  python3 -m cavacamisa.viz nearmiss [--runs runs/full] [--sample runs/random] [--controls 10] [--no-search]
                                                    swaps of two cards of every infinite deal: PNGs + table
 """
 import argparse
@@ -21,9 +20,8 @@ import math
 import os
 import shutil
 
-import analysis as A
+from . import ROOT, analysis as A
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 ALL_DEALS = math.comb(40, 12) * A.O.NPAT  # 193,584,473,082,000: court-card masks x patterns of the court cards
 DEAL_2017 = "0030202030310000031000100200002000000010"
 
@@ -51,7 +49,7 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
     run or swaps. known_only: only the cycles of known_cycles.txt, no run progress and no
     random-deal statistics; long_games: how many of the run's longest finite games become
     presets; sample_dir: output of cvc_sample, for the lengths of random deals and the watcher's
-    evaluation; position_dir: output of ./position.py formula (formula_density.json), for the
+    evaluation; position_dir: output of python3 -m cavacamisa.position formula (formula_density.json), for the
     evaluation's density alternative."""
     have_run = bool(run_dir) and os.path.isdir(run_dir)
     cyc = A.all_cycles(None if known_only else run_dir)
@@ -110,7 +108,7 @@ def site_data(run_dir, known_only=False, long_games=3, sample_dir=None, position
         # the game watcher's rough evaluation (CVC.evaluate): the card-worth fit of the stats page
         f = A.card_weights(smp)
         out["eval"] = dict(c=f["c"], w=[float(x) for x in f["w"]], games=smp["summary"]["games"])
-        # its switchable alternative (CVC.evaluateDensity): ./position.py formula, if run
+        # its switchable alternative (CVC.evaluateDensity): python3 -m cavacamisa.position formula, if run
         dpath = os.path.join(position_dir or "", "formula_density.json")
         if position_dir and os.path.exists(dpath):
             with open(dpath) as fh:
@@ -197,12 +195,12 @@ def stats_data(sample_dir, run_dir=None):
 def cmd_site(a):
     # the pages load D3 from the CDN, pinned by hash, and fall back to web/vendor (make vendor) offline
     for page in ("basin.html", "stats.html"):
-        html = open(os.path.join(HERE, "web", page)).read()
+        html = open(os.path.join(ROOT, "web", page)).read()
         assert f'src="{D3_CDN}" integrity="{D3_SRI}"' in html, f"web/{page}: D3 is not {D3_CDN} with {D3_SRI}"
-    if not a.artifact and not os.path.exists(os.path.join(HERE, "web", "vendor", "d3.min.js")):
+    if not a.artifact and not os.path.exists(os.path.join(ROOT, "web", "vendor", "d3.min.js")):
         print("note: web/vendor/d3.min.js is missing (make vendor): offline, the pages that need D3 won't work")
     skip = ("tests", "vendor") if a.artifact else ("tests",)
-    shutil.copytree(os.path.join(HERE, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
+    shutil.copytree(os.path.join(ROOT, "web"), a.out, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*skip))
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
     long_games = a.long if a.long is not None else 0 if a.known_only else 3
     data, basins = site_data(a.runs, a.known_only, long_games, a.sample, a.position)
@@ -851,13 +849,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("site")
-    p.add_argument("--out", default=os.path.join(HERE, "site"))
+    p.add_argument("--out", default=os.path.join(ROOT, "site"))
     # by default the tracked results/ (copies of runs/full/merged, runs/random, runs/position): GitHub builds from them
-    p.add_argument("--runs", default=os.path.join(HERE, "results", "full"), help="run folder (or its merge) for new cycles and long games")
-    p.add_argument("--sample", default=os.path.join(HERE, "results", "random"), help="cvc_sample output, for random deals")
-    p.add_argument("--position", default=os.path.join(HERE, "results", "position"),
-                   help="./position.py formula output (formula_density.json), for the density evaluation")
-    p.add_argument("--known-only", action="store_true", help="only the cycles of infinite/known_cycles.txt, no run data")
+    p.add_argument("--runs", default=os.path.join(ROOT, "results", "full"), help="run folder (or its merge) for new cycles and long games")
+    p.add_argument("--sample", default=os.path.join(ROOT, "results", "random"), help="cvc_sample output, for random deals")
+    p.add_argument("--position", default=os.path.join(ROOT, "results", "position"),
+                   help="python3 -m cavacamisa.position formula output (formula_density.json), for the density evaluation")
+    p.add_argument("--known-only", action="store_true", help="only the cycles of results/known_cycles.txt, no run data")
     p.add_argument("--long", type=int, help="how many of the run's longest finite games to offer (default 3, 0 with --known-only)")
     p.add_argument("--artifact", action="store_true", help="build for a claude.ai artifact (hash routing, D3 from the CDN)")
     p.add_argument("--url", help="the artifact's address, for shareable links (with --artifact)")
@@ -865,24 +863,24 @@ def main():
     p.add_argument("deal")
     p.add_argument("--rule", choices=("empty", "must"), default="empty")
     p.add_argument("--laps", type=int, default=2, help="laps of the cycle to draw (infinite games)")
-    p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p.add_argument("--out", default=os.path.join(ROOT, "figures"))
     p = sub.add_parser("wins")
-    p.add_argument("--dir", default=os.path.join(HERE, "runs", "random"), help="output folder of cvc_sample")
+    p.add_argument("--dir", default=os.path.join(ROOT, "runs", "random"), help="output folder of cvc_sample")
     p.add_argument("--by", type=int, choices=(1, 2, 3), default=1, help="heatmap panels by the number of 1s, 2s or 3s")
-    p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p.add_argument("--out", default=os.path.join(ROOT, "figures"))
     p = sub.add_parser("nearmiss")
-    p.add_argument("--runs", default=os.path.join(HERE, "runs", "full"), help="run folder, for the new cycles")
-    p.add_argument("--sample", default=os.path.join(HERE, "runs", "random"), help="cvc_sample output, for random deals")
+    p.add_argument("--runs", default=os.path.join(ROOT, "runs", "full"), help="run folder, for the new cycles")
+    p.add_argument("--sample", default=os.path.join(ROOT, "runs", "random"), help="cvc_sample output, for random deals")
     p.add_argument("--controls", type=int, default=10, help="matched random deals per infinite deal")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--no-search", action="store_true", help="only the cycles of known_cycles.txt and the run")
-    p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p.add_argument("--out", default=os.path.join(ROOT, "figures"))
     p = sub.add_parser("hist")
-    p.add_argument("--dir", default=os.path.join(HERE, "results", "full"),
+    p.add_argument("--dir", default=os.path.join(ROOT, "results", "full"),
                    help="merged run (orchestrate.py merge) or run folder")
-    p.add_argument("--out", default=os.path.join(HERE, "figures"))
+    p.add_argument("--out", default=os.path.join(ROOT, "figures"))
     p = sub.add_parser("preview")
-    p.add_argument("--out", default=os.path.join(HERE, "web"))
+    p.add_argument("--out", default=os.path.join(ROOT, "web"))
     a = ap.parse_args()
     {"site": cmd_site, "game": cmd_game, "hist": cmd_hist, "wins": cmd_wins,
      "nearmiss": cmd_nearmiss, "preview": cmd_preview}[a.cmd](a)
